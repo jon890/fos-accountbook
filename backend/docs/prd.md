@@ -24,9 +24,9 @@
 | **category**     | 지출/수입 분류 체계, 기본 카테고리 관리      | Category             |
 | **expense**      | 지출 기록, 검색, 예산 제외 플래그            | Expense              |
 | **income**       | 수입 기록, 검색                              | Income               |
-| **recurring**    | 반복 지출 템플릿, 자동 생성 스케줄러         | RecurringExpense     |
+| **recurring**    | 반복 지출 템플릿, 반복 수입 설정과 월별 처리 이력, 자동 생성·기록 스케줄러 | RecurringExpense, RecurringIncome, RecurringIncomeRun |
 | **invitation**   | 가족 초대 링크 생성/수락                     | Invitation           |
-| **notification** | 예산 알림, 반복 지출 알림                    | Notification         |
+| **notification** | 예산 알림, 반복 지출 알림, 반복 수입 일별 알림 | Notification         |
 | **budgetitem**   | 예산 항목(이름, 월 한도, 카테고리 묶음) 관리 | BudgetItem, BudgetItemCategory |
 | **installment**  | 할부 기록과 진행 상황 계산. 예산과 집계에 넣지 않는다 | Installment |
 | **dashboard**    | 월별/일별 통계, 카테고리별 집계, 예산 요약 (read model) | —         |

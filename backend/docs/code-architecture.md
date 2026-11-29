@@ -17,7 +17,7 @@ com.bifos.accountbook
 ├── income/                  수입 (동일 레이어 구조)
 ├── category/                카테고리
 ├── family/                  가족, 멤버십. application/access/ 에 가족 접근 검증 AOP(@ValidateFamilyAccess, FamilyAccessAspect, FamilyValidationService)
-├── recurring/               반복 지출, 스케줄러
+├── recurring/               반복 지출과 반복 수입 설정, 자동 기록 스케줄러
 ├── invitation/              초대
 ├── notification/            알림, 예산 알림
 ├── budgetitem/              예산 항목 (이름, 월 한도, 카테고리 묶음. ADR-B25)
@@ -71,7 +71,7 @@ user ◄── family ──► category
   │                    ├── income
   │                    │
   │                    └── recurring ──► notification
-  │                              (event)
+  │                              (반복 지출: event, 반복 수입: 같은 트랜잭션 안의 동기 호출, ADR-B29)
   └── dashboard (read model, 여러 도메인 조회)
 ```
 
@@ -81,9 +81,11 @@ user ◄── family ──► category
 | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
 | ExpenseService          | CategoryService, UserService, FamilyValidationService                     |                                      |
 | IncomeService           | CategoryService, UserService, FamilyValidationService                     |                                      |
-| CategoryService         | ExpenseService, RecurringExpenseService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
+| CategoryService         | ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
 | FamilyService           | UserService, CategoryService, UserProfileService, FamilyValidationService | 가족 생성 시 카테고리/프로필         |
 | RecurringExpenseService | CategoryService                                                           |                                      |
+| RecurringIncomeService  | CategoryService, FamilyValidationService                                  | 가족 행 잠금 뒤 설정 변경            |
+| RecurringIncomeGenerator | CategoryService, IncomeService, RecurringIncomeNotificationService       | 설정 하나를 수입·이력·알림과 한 트랜잭션에 기록 |
 | InvitationService       | UserService                                                               | FamilyRepository 직접 참조           |
 | NotificationService     | FamilyValidationService                                                   |                                      |
 | BudgetAlertService      | —                                                                         | Repository 직접 참조 (이벤트 구독자) |
@@ -95,7 +97,7 @@ user ◄── family ──► category
 ### 결합 포인트 (향후 MSA 전환 시 해소 대상)
 
 1. **JPA `@ManyToOne` 관계**: Expense↔Family, Income↔Family, FamilyMember↔Family/User, Invitation↔Family/User
-2. **동기 호출**: FamilyService→CategoryService. CategoryService는 ObjectProvider로 ExpenseService, RecurringExpenseService, IncomeService를 조회해 삭제할 카테고리의 종류에 맞게 거래를 이관한다.
+2. **동기 호출**: FamilyService→CategoryService. CategoryService는 ObjectProvider로 ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService를 조회해 삭제할 카테고리의 종류에 맞게 거래를 이관한다.
 3. **FamilyValidationService**: 6개 서비스가 공유하는 AOP 관심사
 
 이미 잘 분리된 부분:

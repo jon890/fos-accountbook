@@ -312,8 +312,9 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
                     └─ NotificationItem 톤 매핑 (2 단계):
                             ├─ BUDGET_50_EXCEEDED / BUDGET_80_EXCEEDED → warning 톤 (bg-warning/10 + text-warning)
                             ├─ BUDGET_100_EXCEEDED                       → expense 톤 (bg-expense/10 + text-expense)
+                            ├─ RECURRING_INCOME_CREATED                 → brand 톤 + TrendingUp 아이콘 (메시지는 건수만)
                             └─ default                                    → brand 톤 (bg-brand-50 + text-brand-700)
-                    └─ 항목 탭 → 읽음 처리, 예산 알림(BUDGET_*)이면 /budget 으로 이동
+                    └─ 항목 탭 → 읽음 처리. 예산 알림(BUDGET_*)만 /budget 으로 이동하고 반복 지출·수입 알림은 이동하지 않는다
 
 [/notifications 전용 페이지]
     └─ 전체 알림 목록 + segmented (전체 / 안 읽음) + pagination
@@ -335,7 +336,7 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
             │
             └─ 일반 카테고리 → 종류별 거래 이관 후 Soft Delete. 예산 항목에 속해 있었으면 그 항목에서도 빠진다
                     ├─ EXPENSE → 삭제 이력을 포함한 지출과 ACTIVE 고정지출을 '미분류'로 이동
-                    ├─ INCOME → 삭제 이력을 포함한 수입을 '기타 수입'으로 이동
+                    ├─ INCOME → 삭제 이력을 포함한 수입과 ACTIVE 정기 수입 설정을 '기타 수입'으로 이동
                     └─ revalidatePath → 목록 갱신
 ```
 
@@ -436,7 +437,7 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 
 ---
 
-## 12. 반복 지출 수정/삭제
+## 12. 반복 지출 수정/삭제 (정기 등록 > 지출)
 
 ```
 [반복 지출 공용 행 탭 → EditTransactionDialog]

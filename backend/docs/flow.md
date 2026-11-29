@@ -117,7 +117,7 @@ CategoryService.deleteCategory()
     ├─ 기본 카테고리 여부 체크 (is_default=true → 삭제 불가)
     ├─ 종류별 기본 카테고리 조회 (지출: 미분류, 수입: 기타 수입)
     ├─ EXPENSE → 지출 전체 이력과 ACTIVE 반복 지출을 미분류로 이관
-    ├─ INCOME → 수입 전체 이력을 기타 수입으로 이관
+    ├─ INCOME → 수입 전체 이력과 반복 수입 설정을 기타 수입으로 이관 (설정은 활성 상태 유지)
     ├─ EXPENSE → 예산 항목에서 이 카테고리를 뺀다 (budget_item_categories 행 삭제)
     └─ Category status → DELETED + 캐시 무효화
 ```
