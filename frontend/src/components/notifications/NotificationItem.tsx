@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, AlertCircle, XCircle } from "lucide-react";
+import { AlertTriangle, AlertCircle, TrendingUp, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/client/utils";
 import { useAppRouter } from "@/lib/client/navigation";
@@ -58,6 +58,8 @@ const getNotificationIcon = (type: NotificationType) => {
       return <AlertCircle className={`w-5 h-5 ${fgClass}`} />;
     case "BUDGET_100_EXCEEDED":
       return <XCircle className={`w-5 h-5 ${fgClass}`} />;
+    case "RECURRING_INCOME_CREATED":
+      return <TrendingUp aria-hidden="true" data-icon="recurring-income" className={`w-5 h-5 ${fgClass}`} />;
     default:
       return <AlertCircle className={`w-5 h-5 ${fgClass}`} />;
   }

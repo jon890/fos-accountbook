@@ -25,6 +25,7 @@ export const notificationSchema = z.object({
     "BUDGET_80_EXCEEDED",
     "BUDGET_100_EXCEEDED",
     "RECURRING_EXPENSE_CREATED",
+    "RECURRING_INCOME_CREATED",
   ]),
   typeDisplayName: z.string(),
   title: z.string(),
