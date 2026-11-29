@@ -18,6 +18,9 @@ public interface FamilyRepository {
   /** UUID로 활성화된 가족 조회 (삭제되지 않은) */
   Optional<Family> findActiveByUuid(CustomUuid uuid);
 
+  /** 활성 가족 행에 쓰기 잠금을 얻는다. 쓰기 트랜잭션에서 호출한다. */
+  Optional<Family> lockActiveByUuid(CustomUuid uuid);
+
   /** 모든 활성 가족 조회 */
   List<Family> findAllActive();
 

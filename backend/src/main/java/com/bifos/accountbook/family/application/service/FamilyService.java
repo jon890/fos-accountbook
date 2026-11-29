@@ -145,16 +145,14 @@ public class FamilyService {
   /** 가족 삭제 (Soft Delete) */
   @Transactional
   public void deleteFamily(CustomUuid userUuid, CustomUuid familyUuid) {
-    // 권한 확인 (owner만 삭제 가능)
+    var lockedFamily = familyRepository.lockActiveByUuid(familyUuid);
     validateFamilyOwner(userUuid, familyUuid);
 
     Family family =
-        familyRepository
-            .findActiveByUuid(familyUuid)
-            .orElseThrow(
-                () ->
-                    new BusinessException(ErrorCode.FAMILY_NOT_FOUND)
-                        .addParameter("familyUuid", familyUuid.getValue()));
+        lockedFamily.orElseThrow(
+            () ->
+                new BusinessException(ErrorCode.FAMILY_NOT_FOUND)
+                    .addParameter("familyUuid", familyUuid.getValue()));
 
     family.delete();
     familyMemberRepository.leaveAllByFamilyUuid(familyUuid);

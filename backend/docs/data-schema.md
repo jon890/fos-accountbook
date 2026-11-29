@@ -221,6 +221,14 @@ CREATE TABLE recurring_expenses (
 );
 ```
 
+### [recurring] recurring_incomes, recurring_income_runs
+
+- `recurring_incomes`는 가족의 설정과 최초 등록자를 보존한다. `day_of_month`의 0은 말일이고 1~31은 지정일이다. `effective_from`은 일정 적용을 시작하는 한국 업무 날짜다. 종료한 설정은 `ENDED`로 남긴다.
+- `recurring_income_runs`는 설정·연월별로 한 행만 허용한다. 가족과 실제 처리일을 함께 저장하며 수입 거래와 분리해 보존한다.
+- 수입 카테고리를 삭제하면 연결된 수입 거래와 정기 수입 설정을 같은 가족의 기본 수입 카테고리로 옮긴다.
+
+[반복 수입 모델과 처리 이력](adr/ADR-B28-recurring-income-processing.md)
+
 ### [apitoken] api_tokens
 
 외부 에이전트가 사용자 대신 가계부를 부를 때 쓰는 연동 토큰이다 (ADR-B18).
@@ -335,6 +343,7 @@ CREATE TABLE installments (
 | V20261001_1200 | categories 에 type 추가, 기존 카테고리 분류, 수입 기본 카테고리 생성 (ADR-B23) |
 | V20261002_1200 | budget_items, budget_item_categories 테이블 생성 (ADR-B25) |
 | V20261004_1200 | installments 테이블 생성 (ADR-B27) |
+| V20261130_1200 | recurring_incomes, recurring_income_runs 테이블 생성 |
 
 ---
 
