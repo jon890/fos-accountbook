@@ -102,6 +102,6 @@ test("공식 서비스와 main README 링크를 유지한다", () => {
   expect(connector.link).toBe("https://accountbook.fosworld.co.kr");
   expect(connector.link_kind).toBe("service");
   expect(connector.readme_url).toBe(
-    "https://github.com/jon890/fos-agents/blob/main/accountbook/README.md",
+    "https://github.com/jon890/fos-accountbook/blob/main/plugin/README.md",
   );
 });

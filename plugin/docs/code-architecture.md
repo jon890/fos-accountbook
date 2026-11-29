@@ -1,40 +1,38 @@
-# Code Architecture: accountbook
+# Code Architecture: 가계부 플러그인
 
 ## 디렉터리
 
 ```text
-accountbook/
-├── AGENTS.md
+plugin/
+├── CLAUDE.md
 ├── README.md
 ├── .env.example
 ├── .gitignore
-├── plugin/
-│   ├── .claude-plugin/plugin.json
-│   ├── .mcp.json
-│   ├── connector.json
-│   ├── src/
-│   ├── scripts/
-│   ├── dist/accountbook-mcp.js
-│   └── skills/accountbook-api/SKILL.md
-├── docs/
-└── .claude/skills/accountbook-api
+├── .claude-plugin/plugin.json
+├── .mcp.json
+├── connector.json
+├── src/
+├── scripts/
+├── dist/accountbook-mcp.js
+├── skills/accountbook-api/SKILL.md
+└── docs/
 ```
 
 | 경로 | 책임 |
 |---|---|
 | `plugin/` | `fos-accountbook` Claude Code plugin 배포 단위. 버전 0.2.0 |
-| `plugin/connector.json` | fos-assistant 연결 화면이 읽는 입력 칸, 확인 도구, 오류 대응과 도구별 호출 정책 |
-| `plugin/src/client.ts` | Bearer HTTP client와 응답 스키마 |
-| `plugin/src/tools.ts` | MCP 도구 정의, 입력과 응답 검증, 가계부 REST 호출. 도구별 계약은 [데이터 계약](data-schema.md#mcp-계약)이 소유 |
-| `plugin/src/output-file.ts` | 검증한 목록의 JSONL 배타 생성과 24시간 지난 자기 파일 삭제 |
-| `plugin/src/screenshot-contracts.ts` | 화면 추출 입력 스키마 |
-| `plugin/src/screenshot-validation.ts` | 일별 합계 계산과 후보 식별자 생성 |
-| `plugin/src/screenshot-tools.ts` | 화면 가져오기 미리보기, 기존 기록 대조와 순차 등록 |
-| `plugin/src/server.ts` | `accountbook` 서버의 stdio MCP 실행과 도구별 읽기 전용 표시 |
-| `plugin/src/*.test.ts`, `plugin/scripts/*.test.ts` | fetch 대역으로 도는 도구 테스트, 번들 일치와 manifest 일치 검사 |
-| `plugin/scripts/build.ts`, `plugin/dist/accountbook-mcp.js` | 의존성을 포함한 단일 실행 파일 빌드와 배포 |
-| `plugin/skills/accountbook-api/` | 화면 읽기 규칙, MCP 호출 순서와 사용자 확인을 담은 단일 스킬 정본 |
-| `.claude/skills/accountbook-api` | plugin 안의 정본을 찾는 링크 |
+| `connector.json` | fos-assistant 연결 화면이 읽는 입력 칸, 확인 도구, 오류 대응과 도구별 호출 정책 |
+| `src/client.ts` | Bearer HTTP client와 응답 스키마 |
+| `src/tools.ts` | MCP 도구 정의, 입력과 응답 검증, 가계부 REST 호출. 도구별 계약은 [데이터 계약](data-schema.md#mcp-계약)이 소유 |
+| `src/output-file.ts` | 검증한 목록의 JSONL 배타 생성과 24시간 지난 자기 파일 삭제 |
+| `src/screenshot-contracts.ts` | 화면 추출 입력 스키마 |
+| `src/screenshot-validation.ts` | 일별 합계 계산과 후보 식별자 생성 |
+| `src/screenshot-tools.ts` | 화면 가져오기 미리보기, 기존 기록 대조와 순차 등록 |
+| `src/server.ts` | `accountbook` 서버의 stdio MCP 실행과 도구별 읽기 전용 표시 |
+| `src/*.test.ts`, `scripts/*.test.ts` | fetch 대역으로 도는 도구 테스트, 번들 일치와 manifest 일치 검사 |
+| `scripts/build.ts`, `dist/accountbook-mcp.js` | 의존성을 포함한 단일 실행 파일 빌드와 배포 |
+| `skills/accountbook-api/` | 화면 읽기 규칙, MCP 호출 순서와 사용자 확인을 담은 단일 스킬 정본 |
+| 저장소 루트 `.claude/skills/accountbook-api` | plugin 안의 정본을 찾는 링크 |
 | `docs/` | 제품, 흐름, 데이터 계약, 기능 스펙(`docs/features/`)과 기술 결정 |
 
 ## 처리 경계
@@ -52,7 +50,7 @@ MCP 도구는 다음 책임을 가진다.
 - 사용자가 확인한 묶음 ID와 등록 요청의 내용이 같은지 확인한 뒤 순서대로 등록한다.
 - 같은 내용의 등록 요청이 겹치면 프로세스 안의 진행 중 표시로 하나만 진행한다.
 
-에이전트의 추출 결과가 상태 변경에 쓰이기 전에 결정적 검증을 거치므로 루트 [ADR-021](../../docs/adr/ADR-021-deterministic-agent-boundary.md)을 따른다.
+에이전트의 추출 결과는 상태 변경에 쓰이기 전에 결정적 검증을 거친다([ADR-P01](adr/ADR-P01-vision-extraction-deterministic-validation.md)).
 화면 가져오기는 파일 상태를 두지 않는다([ADR-P05](adr/ADR-P05-screenshot-import-as-mcp-tools.md)).
 목록 파일 출력과 코드 실행 계산은 [ADR-P06](adr/ADR-P06-list-output-file.md)을 따른다.
 진행 중 표시는 메모리에만 있고 프로세스가 끝나면 사라진다.
@@ -65,11 +63,11 @@ MCP 도구는 다음 책임을 가진다.
 - fos-accountbook-backend의 REST API. 부르는 경로는 [데이터 계약](data-schema.md#mcp-계약)의 도구별 설명을 따른다
 
 MCP 도구는 특정 에이전트 명령줄 도구와 메시지 채널에 의존하지 않는다.
-실행 환경 선택은 루트 [ADR-019](../../docs/adr/ADR-019-runtime-framework-independence.md)를 따른다.
+실행 환경은 특정 에이전트 런타임에 묶지 않고 플러그인 밖에서 고른다.
 
 ## plugin 설치 계약
 
-fos-assistant는 `accountbook/plugin/`을 복사하거나 마운트해 manifest, `connector.json`, `skills/`와 `.mcp.json`을 읽는다.
+fos-assistant는 이 저장소의 `plugin/`을 복사하거나 마운트해 manifest, `connector.json`, `skills/`와 `.mcp.json`을 읽는다.
 `connector.json`은 `schema: 2`로 MCP 도구별 호출 정책을 선언한다.
 `tools`는 원래 MCP 도구 이름별 `risk`와 `approval`을 정한다.
 조회·미리보기는 `READ/none`, 등록·수정은 `WRITE/required`, 삭제는 `WRITE/required`와 `grant: false`다.
@@ -109,7 +107,7 @@ MCP 도구 목록이 바뀐 판을 배포하면 실행 환경이 MCP 서버를 �
 실행 파일에 의존성이 포함돼 있으므로 설치한 환경에서 `bun install`을 실행하지 않는다.
 소스를 수정한 개발자는 plugin 디렉터리에서 `bun install --frozen-lockfile`, `bun run build`를 수행하고 실행 파일도 함께 커밋한다.
 번들 일치 검사와 설치 없는 stdio 초기화 테스트가 이를 검증한다.
-스킬 본문의 길이와 링크 조건은 `plugin/scripts/connector-config.test.ts`가 검사한다.
+스킬 본문의 길이와 링크 조건은 `scripts/connector-config.test.ts`가 검사한다.
 
 plugin 형식은 [Claude Code 공식 plugin 참조](https://code.claude.com/docs/en/plugins-reference)를,
 stdio 구현은 [MCP 공식 TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/v1.x)를 따른다.

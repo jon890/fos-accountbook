@@ -20,7 +20,7 @@ MCP 서버는 profile마다 별도 프로세스와 환경 변수로 실행한다
 
 ## 화면 추출 입력
 
-스키마 정본은 [screenshot-contracts.ts](../plugin/src/screenshot-contracts.ts)다.
+스키마 정본은 [screenshot-contracts.ts](../src/screenshot-contracts.ts)다.
 `preview_screenshot_import`와 `submit_screenshot_import`는 같은 입력을 받는다.
 
 | 필드 | 형식 | 제약 |
@@ -134,7 +134,7 @@ MCP 서버는 profile마다 별도 프로세스와 환경 변수로 실행한다
 
 ## MCP 계약
 
-입력 스키마 정본은 [tools.ts](../plugin/src/tools.ts)에 있다.
+입력 스키마 정본은 [tools.ts](../src/tools.ts)에 있다.
 도구 이름은 `list_families`, `list_categories`, `list_expenses`, `list_incomes`,
 `get_expense`, `get_income`, `create_expense`, `create_income`, `update_expense`, `update_income`, `delete_expense`, `delete_income`,
 `preview_screenshot_import`, `submit_screenshot_import`, `list_recurring_expenses`, `update_recurring_expense`, `get_budget_summary`다.
@@ -225,5 +225,5 @@ Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도
 | `ACCOUNTBOOK_SUMMARY_LIMIT` | 화면 가져오기의 기존 기록 조회가 100페이지를 초과함 |
 | `ACCOUNTBOOK_UNKNOWN_TOOL`, `ACCOUNTBOOK_INTERNAL` | 지원하지 않는 도구 또는 내부 처리 실패 |
 
-fos-assistant 가 승인한 실행의 실패를 어떤 공통 어휘와 복구 어휘로 기록할지는 [connector.json](../plugin/connector.json) 의 `errors` 가 정한다.
+fos-assistant 가 승인한 실행의 실패를 어떤 공통 어휘와 복구 어휘로 기록할지는 [connector.json](../connector.json) 의 `errors` 가 정한다.
 표에 없는 코드는 `unavailable` 이다. 결과를 모르는 것으로 기록하는 코드는 `ACCOUNTBOOK_OUTCOME_UNKNOWN` 하나다.

@@ -1,6 +1,6 @@
-# accountbook
+# 가계부 플러그인
 
-토스 소비 화면 스크린샷을 가계부 거래 후보로 변환하고 검증한 뒤 등록하는 워크스페이스다.
+토스 소비 화면 스크린샷을 가계부 거래 후보로 변환하고 검증한 뒤 등록하는 MCP 플러그인이다.
 
 ## 현재 범위
 
@@ -17,7 +17,7 @@ OCR 엔진 자체를 제공하지 않으며 이미지 입력을 지원하지 않
 
 ## MCP plugin
 
-배포 단위는 `accountbook/plugin/`, plugin 이름은 `fos-accountbook` 0.2.0이다.
+배포 단위는 이 `plugin/` 디렉터리, plugin 이름은 `fos-accountbook` 0.2.0이다.
 에이전트는 단일 `accountbook-api` 스킬을 통해 MCP 도구로 화면 검증과 미리보기, 조회를 한다.
 등록·수정·삭제는 사용자가 승인 카드에서 승인한 것만 실행하며 삭제는 한 건씩 매번 승인받는다.
 fos-assistant는 [plugin 설치 계약](docs/code-architecture.md#plugin-설치-계약)과 `connector.json`을 읽고 사용자별 profile에 `accountbook` 서버를 설치한다.
@@ -26,14 +26,14 @@ fos-assistant는 [plugin 설치 계약](docs/code-architecture.md#plugin-설치-
 
 ### 공식 링크
 
-`plugin/connector.json`의 루트 필드로 링크 목적지를 선언한다.
+`connector.json`의 루트 필드로 링크 목적지를 선언한다.
 
 - `link`: [가계부 서비스](https://accountbook.fosworld.co.kr). `link_kind: service`는 실제 서비스 주소라는 뜻이다.
-- `readme_url`: [가계부 README](https://github.com/jon890/fos-agents/blob/main/accountbook/README.md). 제품 범위와 사용 방법을 안내하는 문서다.
+- `readme_url`: [가계부 README](https://github.com/jon890/fos-accountbook/blob/main/plugin/README.md). 제품 범위와 사용 방법을 안내하는 문서다.
 
 이 선택 필드를 지원하지 않는 구버전 fos-assistant에서는 링크가 표시되지 않는다. 화면에 링크를 표시하려면 새 카탈로그 reader와 UI가 함께 반영되어야 한다.
 
-각 도구의 상세 설명은 `plugin/connector.json`의 `tools.<이름>.description`을 정본으로 삼는다.
+각 도구의 상세 설명은 `connector.json`의 `tools.<이름>.description`을 정본으로 삼는다.
 MCP의 `tools/list`도 같은 설명을 반환한다. 설명은 기능과 입력, 결과, 주의할 동작을 안내하는 평문이며 승인 정책을 대신하지 않는다.
 
 ## 사용 방법
@@ -69,17 +69,18 @@ fos-assistant에서는 다음 순서로 쓴다.
 
 ### 로컬에서 MCP 서버 실행
 
-로컬에서 MCP 서버를 직접 띄울 때는 `accountbook/.env.example`의 환경 변수를 전달한다.
+로컬에서 MCP 서버를 직접 띄울 때는 `.env.example`의 환경 변수를 전달한다.
 환경 변수의 의미는 [데이터 계약](docs/data-schema.md#환경-변수)을 따른다.
 
 ## 검증
 
 ```bash
-bun install --frozen-lockfile --cwd accountbook/plugin
-bun test ./accountbook/plugin
-bun run --cwd accountbook/plugin typecheck
-bun run --cwd accountbook/plugin build
-claude plugin validate accountbook/plugin
+cd plugin
+bun install --frozen-lockfile
+bun test
+bun run typecheck
+bun run build
+claude plugin validate .
 ```
 
 위 명령은 `bun`이 PATH에 있어야 한다. 기본 설치 위치는 `~/.bun/bin`이다.
@@ -88,12 +89,12 @@ claude plugin validate accountbook/plugin
 plugin 테스트에는 원본과 배포 번들의 일치 검사, 설치 없는 stdio 초기화 검사와 스킬 본문 길이 검사가 포함된다.
 실제 운영 API를 호출하지 않으며 모든 HTTP 호출은 fetch 대역으로 검증한다.
 
-GitHub Actions의 [커넥터 계약 검증](../.github/workflows/connector-contracts.yml)은 main 대상 PR과 main push에서 위 테스트와 타입 검사를 Bun 1.3.14로 실행한다.
+GitHub Actions의 [가계부 플러그인 CI](../.github/workflows/plugin-ci.yml)은 `plugin/` 을 바꾼 main 대상 PR과 main push에서 위 테스트와 타입 검사를 Bun 1.3.14로 실행한다.
 SDK 초기화·도구 목록과 manifest 이름·정책, 번들 일치 검사를 포함하며 비밀 값이나 운영 API를 사용하지 않는다.
 
 fos-assistant 체크아웃이 있으면 외부 reader와의 계약도 확인할 수 있다.
 아래 검사는 기본적으로 해당 저장소의 `origin/main` Git object만 읽으며 작업 파일과 운영 설정을 바꾸지 않는다.
 
 ```bash
-python3 accountbook/plugin/scripts/verify-connector-policy.py --assistant-root <fos-assistant 체크아웃>
+python3 plugin/scripts/verify-connector-policy.py --assistant-root <fos-assistant 체크아웃>
 ```

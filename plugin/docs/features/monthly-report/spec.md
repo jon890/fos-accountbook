@@ -223,7 +223,7 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 
 | 요구사항 | 검증 |
 | --- | --- |
-| R1, R2, R3 | `plugin/src/tools.test.ts`, `output-file.test.ts` 의 fetch 대역 테스트. `cd accountbook/plugin && bun run typecheck && bun test && bun run build` 와 번들 일치 검사 |
+| R1, R2, R3 | `plugin/src/tools.test.ts`, `output-file.test.ts` 의 fetch 대역 테스트. `cd plugin && bun run typecheck && bun test && bun run build` 와 번들 일치 검사 |
 | R4 | fos-accountbook backend 의 `ApiTokenAccessPolicyTest` 와 연동 토큰 필터 테스트 |
 | R11 | fos-accountbook backend 의 지출·수입 목록 서비스 테스트(종료일 23:59:59.500 포함, 다음 날 00:00:00 제외) |
 | R5, R6 | `plugin/scripts/connector-config.test.ts`, `tool-metadata.test.ts` |
@@ -232,9 +232,9 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 
 ### 문서
 
-- `accountbook/docs/data-schema.md`: MCP 계약의 도구 이름 목록, 카테고리 응답, 파일 칸, `get_budget_summary`.
-- `accountbook/docs/code-architecture.md`: 도구 수 서술.
-- `accountbook/docs/adr/ADR-P07`: 플러그인이 서버 예산 규칙을 행 판정으로 옮기고 서버 합계로 대조한다는 결정(D14). ADR-P06 은 유지한다.
+- `plugin/docs/data-schema.md`: MCP 계약의 도구 이름 목록, 카테고리 응답, 파일 칸, `get_budget_summary`.
+- `plugin/docs/code-architecture.md`: 도구 수 서술.
+- `plugin/docs/adr/ADR-P07`: 플러그인이 서버 예산 규칙을 행 판정으로 옮기고 서버 합계로 대조한다는 결정(D14). ADR-P06 은 유지한다.
 - fos-accountbook `backend/docs/flow.md`, ADR-B18(D13).
 
 ## 결정
