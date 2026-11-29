@@ -183,7 +183,8 @@ test("내역 탭은 추가 버튼 없이 하단 추가 시트를 연다", async 
     await page.goto(`/transactions?tab=${tab}`);
     await expect(page.getByRole("button", { name: "+ 지출 추가" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "수입 추가" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "고정지출 추가" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "정기 지출 추가" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "정기 수입 추가" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "거래 추가" }).click();
     await expect(page.getByRole("heading", { name: "거래 추가" })).toBeVisible();

@@ -9,12 +9,15 @@ import { ExpenseSummaryWrapper } from "@/components/expenses/summary/ExpenseSumm
 import { IncomeList } from "@/components/incomes/list/IncomeList";
 import { InstallmentList } from "@/components/installment/InstallmentList";
 import { RecurringExpenseList } from "@/components/recurring-expense/RecurringExpenseList";
+import { RecurringIncomeList } from "@/components/recurring-income/RecurringIncomeList";
+import { RecurringKindTabs } from "./_components/RecurringKindTabs";
 import { TransactionsPageClient } from "./_components/TransactionsPageClient";
 import { Card, CardContent } from "@/components/ui/card";
 import type { CategoryResponse } from "@/types/category";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getRecurringExpensesAction } from "@/actions/recurring-expense";
+import { getRecurringIncomesAction } from "@/actions/recurring-income";
 import { getInstallmentsAction } from "@/actions/installment/get-installments-action";
 import { getSelectedFamilyAction } from "@/actions/family/get-selected-family-action";
 import { getFamilyMembersAction } from "@/actions/family/get-family-members-action";
@@ -29,6 +32,7 @@ export const dynamic = "force-dynamic";
 
 interface SearchParams {
   tab?: string | string[];
+  kind?: string | string[];
   categoryId?: string;
   startDate?: string;
   endDate?: string;
@@ -99,6 +103,11 @@ export default async function TransactionsPage({
 
   // 현재 월 (YYYY-MM 형식)
   const currentMonth = startDate.slice(0, 7);
+  // 정기 수입의 처리 여부는 백엔드가 한국 시간 기준으로 판정한다(ADR-B21). 조회 월을 고르지 않았으면 서울 기준 이번 달이다.
+  const recurringIncomeMonth = resolvedSearchParams.startDate
+    ? resolvedSearchParams.startDate.slice(0, 7)
+    : getMonthRange("Asia/Seoul").startDate.slice(0, 7);
+  const recurringKind = resolvedSearchParams.kind === "income" ? "income" : "expense";
 
   return (
     <TransactionsPageClient
@@ -192,7 +201,14 @@ export default async function TransactionsPage({
               </Card>
             }
           >
-            <RecurringExpenseListWrapper month={currentMonth} />
+            <div className="space-y-3 md:space-y-4">
+              <RecurringKindTabs activeKind={recurringKind} />
+              {recurringKind === "income" ? (
+                <RecurringIncomeListWrapper month={recurringIncomeMonth} />
+              ) : (
+                <RecurringExpenseListWrapper month={currentMonth} />
+              )}
+            </div>
           </Suspense>
         ) : null
       }
@@ -232,6 +248,22 @@ async function RecurringExpenseListWrapper({ month }: { month: string }) {
   }
 
   return <RecurringExpenseList data={result.data} />;
+}
+
+async function RecurringIncomeListWrapper({ month }: { month: string }) {
+  const result = await getRecurringIncomesAction(month);
+
+  if (!result.success) {
+    return (
+      <Card className="w-full">
+        <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">
+          <p className="text-fg-muted text-sm">정기 수입을 불러올 수 없습니다</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return <RecurringIncomeList data={result.data} month={month} />;
 }
 
 async function InstallmentListWrapper({

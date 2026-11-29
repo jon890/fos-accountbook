@@ -7,6 +7,9 @@ import { getUserProfileAction } from "@/actions/user/get-user-profile-action";
 import { getCachedSession } from "@/lib/server/cache";
 import { getMonthRange } from "@/lib/utils/date-timezone";
 import { redirect } from "next/navigation";
+import { getRecurringExpensesAction } from "@/actions/recurring-expense";
+import { getRecurringIncomesAction } from "@/actions/recurring-income";
+import type { ReactElement } from "react";
 
 jest.mock("@/lib/server/cache", () => ({ getCachedSession: jest.fn() }));
 jest.mock("@/lib/utils/date-timezone", () => ({ getMonthRange: jest.fn() }));
@@ -27,6 +30,15 @@ jest.mock("@/actions/user/get-user-profile-action", () => ({
 }));
 jest.mock("@/actions/recurring-expense", () => ({
   getRecurringExpensesAction: jest.fn(),
+}));
+jest.mock("@/actions/recurring-income", () => ({
+  getRecurringIncomesAction: jest.fn(),
+}));
+jest.mock("@/components/recurring-income/RecurringIncomeList", () => ({
+  RecurringIncomeList: jest.fn(() => null),
+}));
+jest.mock("@/app/(authenticated)/transactions/_components/RecurringKindTabs", () => ({
+  RecurringKindTabs: jest.fn(() => null),
 }));
 jest.mock("@/actions/installment/get-installments-action", () => ({
   getInstallmentsAction: jest.fn(),
@@ -282,5 +294,60 @@ describe("내역 페이지", () => {
       data: [],
     });
     await pagePromise;
+  });
+
+  describe("정기 등록 탭", () => {
+    type Slot = ReactElement<{ children: ReactElement<{ children: ReactElement[] }> }>;
+
+    /** Suspense → 감싼 div → [종류 탭, 목록 wrapper] */
+    async function recurringSlot(searchParams: Record<string, string>) {
+      const page = await TransactionsPage({ searchParams: Promise.resolve({ tab: "recurring", ...searchParams }) });
+      const [kindTabs, list] = (page.props.recurringListContent as Slot).props.children.props.children;
+      return { kindTabs, list: list as ReactElement<{ month: string }> };
+    }
+
+    async function renderWrapper(list: ReactElement<{ month: string }>) {
+      const Wrapper = list.type as (props: { month: string }) => Promise<unknown>;
+      return Wrapper(list.props);
+    }
+
+    it("kind=income 이면 수입 목록에 조회 월을 넘기고 구성원을 조회하지 않는다", async () => {
+      jest.mocked(getRecurringIncomesAction).mockResolvedValue({ success: true, data: { items: [] } });
+
+      const { kindTabs, list } = await recurringSlot({ kind: "income", startDate: "2026-04-01", endDate: "2026-04-30" });
+
+      expect((kindTabs as ReactElement<{ activeKind: string }>).props.activeKind).toBe("income");
+      expect(list.props.month).toBe("2026-04");
+      await renderWrapper(list);
+      expect(getRecurringIncomesAction).toHaveBeenCalledWith("2026-04");
+      expect(getRecurringExpensesAction).not.toHaveBeenCalled();
+      expect(mockGetMembers).not.toHaveBeenCalled();
+    });
+
+    it("조회 월을 고르지 않았으면 서울 기준 이번 달을 조회한다", async () => {
+      mockGetMonthRange.mockImplementation((timezone?: string) =>
+        timezone === "Asia/Seoul"
+          ? { startDate: "2026-10-01", endDate: "2026-10-31" }
+          : { startDate: "2026-09-01", endDate: "2026-09-30" },
+      );
+
+      const { list } = await recurringSlot({ kind: "income" });
+
+      expect(list.props.month).toBe("2026-10");
+    });
+
+    it.each<Record<string, string>>([{}, { kind: "expense" }, { kind: "INCOME" }])("kind %j 는 기존 지출 목록을 연다", async (params) => {
+      jest.mocked(getRecurringExpensesAction).mockResolvedValue({
+        success: true,
+        data: { items: [], totalMonthlyAmount: 0 },
+      });
+
+      const { kindTabs, list } = await recurringSlot(params);
+
+      expect((kindTabs as ReactElement<{ activeKind: string }>).props.activeKind).toBe("expense");
+      await renderWrapper(list);
+      expect(getRecurringExpensesAction).toHaveBeenCalledWith("2026-09");
+      expect(getRecurringIncomesAction).not.toHaveBeenCalled();
+    });
   });
 });

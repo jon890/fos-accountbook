@@ -9,7 +9,7 @@ export type TabType = "expenses" | "incomes" | "recurring" | "installments";
 const TABS: { id: TabType; label: string }[] = [
   { id: "expenses", label: "지출" },
   { id: "incomes", label: "수입" },
-  { id: "recurring", label: "반복지출" },
+  { id: "recurring", label: "정기 등록" },
   { id: "installments", label: "할부" },
 ];
 
@@ -35,6 +35,8 @@ export function TransactionsTabs({ activeTab, onChange }: TransactionsTabsProps)
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
     params.delete("limit");
+    // 정기 등록 안의 종류는 그 탭에서만 쓴다
+    params.delete("kind");
     router.push(`/transactions?${params.toString()}`);
   };
 

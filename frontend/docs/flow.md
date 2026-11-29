@@ -377,10 +377,10 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 ## 10. 반복 지출 등록
 
 ```
-[거래내역 > 고정지출 탭]
+[거래내역 > 정기 등록 탭]
     │
     └─ 하단 탭 가운데 추가 버튼
-            └─ AddTransactionDialog 열림 → 고정지출 종류 선택
+            └─ AddTransactionDialog 열림 → 정기 등록 → 지출 선택
                     └─ TransactionFormFields의 공용 입력
                             ├─ AmountInput: 금액
                             ├─ CategoryGrid: 카테고리
@@ -399,10 +399,12 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 
 ---
 
-## 11. 고정지출 탭 조회
+## 11. 정기 등록 탭 조회
+
+`tab=recurring` 은 「정기 등록」 탭이다. 그 안의 종류 탭(지출·수입)은 `kind` 로 고른다. `kind=income` 이면 수입 설정, 그 밖이나 생략이면 지출 설정을 연다. 메뉴의 「정기 등록」 과 분석의 고정지출 카드는 기존 주소 그대로 지출 쪽을 연다. 다른 거래내역 탭으로 옮기면 `kind` 를 지운다.
 
 ```
-[거래내역 > 고정지출 탭 접근] (Server Component)
+[거래내역 > 정기 등록 탭 > 지출] (Server Component)
     │
     └─ getRecurringExpensesAction(month)
             └─ GET /families/{uuid}/recurring-expenses?month=YYYY-MM
@@ -414,7 +416,23 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
                                     ├─ TransactionRow: 이름, 카테고리와 매월 N일, 금액
                                     ├─ generatedThisMonth=true → 「이번 달 반영됨」 배지
                                     └─ 항목 클릭 → EditTransactionDialog
+
+[거래내역 > 정기 등록 탭 > 수입] (Server Component, kind=income)
+    │
+    └─ getRecurringIncomesAction(month)   # startDate 의 연월, 없으면 서울 기준 이번 달
+            └─ GET /families/{uuid}/recurring-incomes?month=YYYY-MM
+                    └─ { items[] } (등록 순)
+                            ├─ TransactionRow: 이름, 「매월 N일」 또는 「매월 말일」, 금액(수입 색)
+                            ├─ 「N월 기록됨」 / 「N월 기록 전」 배지 (processedForMonth, 조회한 달 기준)
+                            ├─ 불러오기 실패 → 「정기 수입을 불러올 수 없습니다」
+                            └─ 항목 클릭 → EditRecurringIncomeDialog
+                                    ├─ 이름·금액·수입 카테고리·일정 수정 → updateRecurringIncomeAction() (바뀐 필드만 PUT)
+                                    │       └─ 일정을 바꾸면 「내일부터 새 날짜가 적용돼요」 안내
+                                    └─ 종료 → AlertDialog 「이 정기 수입을 종료할까요? 이미 기록된 수입은 그대로 남아요.」
+                                            └─ endRecurringIncomeAction() → DELETE (ENDED)
 ```
+
+자동으로 기록된 수입은 일반 수입이라 수입 탭에서 고치거나 지운다. 지워도 그달에 다시 기록하지 않는다.
 
 ---
 
@@ -693,7 +711,7 @@ Teal 디자인을 적용하고 인라인 style을 제거하며 빈 상태 표시
     └─ 전체  → /menu
 
 [/menu] 전체 메뉴 (Server Component, 목록형)
-    ├─ 가계부: 카테고리 → /categories, 예산 → /budget, 고정지출 → /transactions?tab=recurring, 할부 → /transactions?tab=installments
+    ├─ 가계부: 카테고리 → /categories, 예산 → /budget, 정기 등록 → /transactions?tab=recurring, 할부 → /transactions?tab=installments
     ├─ 가족: 가족 전환(Sheet), 구성원 초대(InviteFamilyDialog)
     ├─ 알림 → /notifications
     └─ 설정 → /settings (프로필, 기본 가족, 예산, 외부 연동)
