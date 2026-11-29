@@ -96,7 +96,7 @@ webtoon-maker-v1에서 누적된 critic 지적 6 + 회귀 버그 분석에서 �
 **FE3. revalidatePath 누락**
 - write Server Action이 데이터 변경 후 `revalidatePath`를 호출하지 않으면 stale UI
 
-### backend-fos (Spring Boot 4 / Java 21 / Gradle)
+### backend-fos (Spring Boot 4 / Java 25 / Gradle)
 
 **BE1. `@Transactional` 경계 누락**
 - write Service 메서드가 `@Transactional` 없이 여러 repository 호출 → 부분 커밋 위험

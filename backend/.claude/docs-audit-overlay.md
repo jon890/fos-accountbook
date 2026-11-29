@@ -1,7 +1,6 @@
 # docs-audit 오버레이 — fos-accountbook-backend
 
-설치된 `docs-audit` 스킬에 fos-accountbook-backend 특화를 주입한다.
-코어에 없는 항목만 채운다 — 6축 정의·Hybrid 실행 모델 등 코어와 겹치는 내용은 반복하지 않는다.
+설치된 `docs-audit` 스킬에 fos-accountbook-backend 특화를 주입한다. 코어에 없는 항목만 채운다.
 
 ## 저장소 배치
 
@@ -44,7 +43,7 @@ python3 ../scripts/check-adr-links.py
 
 ## 부패 (A축) 검사 grep — 레포 특화 대상
 
-- **엔티티 ↔ `data-schema.md`**: `src/main/java/com/bifos/accountbook/**/domain/*.java` 의 `@Entity`/`@Column` 필드와 `docs/data-schema.md` 테이블 정의 대조.
+- **엔티티 ↔ `data-schema.md`**: `src/main/java/com/bifos/accountbook/*/domain/entity/*.java` 의 `@Entity`/`@Column` 필드와 `docs/data-schema.md` 테이블 정의 대조.
 - **엔드포인트 ↔ `flow.md`/`code-architecture.md`**: Controller 의 `@GetMapping`/`@PostMapping` 등 경로가 문서 예시와 일치하는지.
 - **삭제된 식별자 잔존 검사**:
 
