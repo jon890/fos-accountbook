@@ -9,12 +9,12 @@ import re
 from urllib.parse import unquote, urlsplit
 
 
-ADR_DIRS = ("docs/adr", "frontend/docs/adr", "backend/docs/adr")
+ADR_DIRS = ("docs/adr", "frontend/docs/adr", "backend/docs/adr", "plugin/docs/adr")
 SKIP_DIRS = {".git", "node_modules", ".next", ".venv", "__pycache__"}
 INLINE_LINK = re.compile(r"\[([^\]]*)\]\(\s*(<[^>]+>|[^\s)]+)(?:\s+[^)]*)?\)")
 REFERENCE_DEFINITION = re.compile(r'^\s{0,3}\[([^\]]+)\]:\s*(<[^>]+>|\S+)', re.MULTILINE)
 REFERENCE_LINK = re.compile(r"\[([^\]]+)\]\[([^\]]*)\]")
-ADR_NUMBER = re.compile(r"ADR-[FBM]\d+", re.IGNORECASE)
+ADR_NUMBER = re.compile(r"ADR-[FBMP]\d+", re.IGNORECASE)
 
 
 def reference_key(label):
@@ -74,7 +74,7 @@ def check_repository(root):
             if url.scheme or url.netloc or not url.path:
                 continue
             path = Path(unquote(url.path))
-            adr_file = bool(re.fullmatch(r"ADR-[FBM]\d+-.+\.md", path.name, re.IGNORECASE))
+            adr_file = bool(re.fullmatch(r"ADR-[FBMP]\d+-.+\.md", path.name, re.IGNORECASE))
             adr_index = path.name == "INDEX.md" and (
                 path.parent.name == "adr" or source.parent.name == "adr"
             )
