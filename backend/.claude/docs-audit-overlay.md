@@ -11,11 +11,6 @@
 | tasks 경로 | `tasks/` |
 | plan 접두사 | `be-` |
 
-## docs-verifier 전용 에이전트 없음
-
-이 레포에는 `.claude/agents/` 가 없다 — docs-audit 전용 검증 에이전트를 억지로 만들지 않는다.
-코어의 "무거운 의미 검사" 위임은 범용 read-only 에이전트(`oh-my-claudecode:architect` 또는 `verifier`)로 대신한다.
-
 ## docs 구조
 
 제품과 설계 문서는 `docs/` 바로 아래에 둔다.
@@ -58,11 +53,3 @@ python3 ../scripts/check-adr-links.py
 # ADR 이 "제거"라고 명시한 클래스/필드명이 src/ 에 실제로 없는지 역검증 (수동 대조 — 자동 grep 은 이름 뽑아서 실행)
 grep -n "제거" docs/adr/ADR-B*.md
 ```
-
-## common-pitfalls 경로
-
-`backend/.claude/skills/_shared/common-critic-patterns.md` (파일명이 `common-pitfalls.md` 아님 — 다른 레포와 혼동 주의).
-
-## 실행 주기·핸드오프
-
-`build-with-teams` 대규모 plan 완료 후, 또는 외부 PR 머지 후 실행. 정리 대상 발견 시 별도 `chore/docs-cleanup-*` 브랜치 + PR — `main` 직접 push 는 branch protection 으로 차단된다 (`CLAUDE.md` Git & PR Conventions).

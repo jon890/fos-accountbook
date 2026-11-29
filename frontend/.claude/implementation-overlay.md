@@ -1,6 +1,6 @@
-# fos-accountbook build-with-teams 오버레이
+# fos-accountbook frontend implementation 오버레이
 
-공용 코어(`~/.claude/skills/build-with-teams`)에 fos-accountbook 특화를 주입한다.
+`implementation` 스킬에 프론트엔드 전용 값을 준다. 여기에 없는 값은 루트 `.claude/implementation-overlay.md` 에서 읽는다.
 
 ## 저장소 배치
 

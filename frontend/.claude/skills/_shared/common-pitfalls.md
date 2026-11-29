@@ -9,17 +9,6 @@
 
 전체를 매번 통독하지 않는다. 인덱스로 필요한 항목만 참조한다.
 
-## 통제 어휘 (domain 키 목록)
-
-phase 프런트매터의 `**Domain**:` 태그와 아래 인덱스 표의 작업종류 키, 각 함정의 `trigger:` 태그가 **같은 어휘를 써야** 매핑이 성립한다.
-
-| domain 키 | 대상 작업 |
-|---|---|
-| `markdown-write` | markdown / task 문서 작성 |
-| `color-token` | 색 토큰 / Tailwind 스타일 작성 |
-| `app-router` | App Router 경계 / 컴포넌트 / revalidatePath |
-| `server-action` | Server Action 작성 (현재 연결 함정: CLAUDE.md ADR 참조) |
-
 ## 작업종류→함정 인덱스
 
 | 작업 종류 | 봐야 할 함정 | 자동 점검 |
@@ -29,22 +18,11 @@ phase 프런트매터의 `**Domain**:` 태그와 아래 인덱스 표의 작업�
 | Server Action 작성 | CLAUDE.md ADR-F25, ADR-F06 참조 | — |
 | App Router 경계 / 컴포넌트 | CODE-4, CODE-5, CODE-6 | — |
 
-plan 작성과 팀 운영의 반복 함정은 공용 코어(`planning`, `build-with-teams`)의 검증기와 reference 가 소유한다.
-
-## 축적 규칙
-
-- 새로운 사고 타입 발견 시 해당 섹션에 **패턴 한 줄 + 실측 명령 + self-check** 추가
-- 함정 추가 시 인덱스 표에도 해당 행을 갱신한다 (단일 소스: trigger 태그가 진실, 인덱스는 그 뷰)
-- 같은 사고 재발 시 패턴 강화 (예시 / 체크 엄격화)
-- "왜 이 가드가 필요한지" 1줄 단서는 반드시 — 미래 AI 가 의도 모르고 우회하지 않도록
-- 사고 사례 (plan###) 는 1개로 충분, 복수 나열 금지
-
 ---
 
 ## 코드 패턴 함정
 
-`review-fix` 가 PR 리뷰 댓글 처리 후 재발 가능 패턴을 누적하는 자리.
-같은 지적이 다음 PR 에서 반복되지 않도록 도메인 코드 작성 시에도 참조한다.
+PR 리뷰에서 반복된 코드 패턴이다. 도메인 코드를 작성할 때도 참조한다.
 
 ### CODE-1 · trigger: color-token · auto-gate: —
 
@@ -97,12 +75,6 @@ revalidatePath 누락
 - **Good**: 데이터를 변경하는 모든 Server Action 끝에 `revalidatePath` 호출.
 - **검출**: `grep -rn 'revalidatePath' src/actions/` — write action 수 대비 revalidatePath 호출 수 점검.
 - **Why**: Next.js App Router 캐시가 갱신되지 않아 사용자에게 이전 데이터가 노출된다.
-
-## 코드 패턴 누적 규칙
-
-- `review-fix` 의 학습 누적 단계에서 추출해 코드 패턴 섹션에 추가한다
-- ✅ 재현 가능 패턴 — 같은 실수가 다른 코드에서도 발생 가능. 명령으로 검출 가능
-- ❌ 1회성 / 특정 plan 컨텍스트에서만 의미 / 칭찬 / 단순 확인 요청
 
 ---
 

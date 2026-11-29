@@ -1,7 +1,6 @@
-# fos-accountbook planning 오버레이
+# fos-accountbook frontend plan 오버레이
 
-공용 코어(`~/.claude/skills/planning`)에 fos-accountbook 특화를 주입한다.
-코어의 8단계 skeleton 을 이 레포의 도메인(Next.js 프론트엔드)·docs 컨벤션·검증에 맞춰 채운다.
+`plan` 스킬에 프론트엔드 전용 값을 준다. 여기에 없는 값은 루트 `.claude/plan-overlay.md` 에서 읽는다.
 
 ## 저장소 배치
 
@@ -10,25 +9,6 @@
 | docs 경로 | `frontend/docs/` |
 | tasks 경로 | `tasks/` |
 | plan 접두사 | `fe-` |
-
-## 도메인: 프론트엔드 (Next.js App Router / React / TypeScript)
-
-가계부 서비스의 프론트엔드. 백엔드(Spring Boot)는 같은 저장소의 `backend/` 에 있다. API 를 함께 바꾸는 변경은 PR 하나로 낸다(루트 `docs/adr/INDEX.md` 의 ADR-M01).
-
-- **3단계 (호출/사용자 흐름)**: 시니어 UX 리서처 관점.
-    - 화면 전환·사용자 액션·시스템 반응을 구체화한다.
-    - 엣지 케이스(에러/빈 상태/권한 충돌)를 점검한다.
-    - 백엔드 API 가 아직 없으면 같은 저장소의 `backend/` 변경을 함께 계획한다(ADR-M01).
-- **4단계 (인터페이스)**: 각 화면의 정보·기능 체크리스트, 컴포넌트 구조 초안(Server/Client 경계), 상태 관리 방식.
-- **5단계 (API/함수)**: Server Action 우선 (ADR-F04 — `actions/`와 `services/` 분리).
-    - 신규 백엔드 엔드포인트가 필요하면 5단계에서 계약(요청/응답 스키마)을 먼저 확정한다.
-    - 백엔드 변경을 함께 하면 plan 접두사를 `mono-` 로 두고 프론트와 백엔드 변경을 PR 하나에 담는다.
-- **6단계**: `src/actions → src/services → src/lib/server` 레이어 일관성 확인.
-    - 권한 검증은 ADR-F25 의 3 패턴(Single-family / Multi-family / Entity ownership) 중 하나로 명시한다.
-
-### phase 의 domain 태그
-
-phase 프런트매터의 `**Domain**:` 태그는 `frontend/.claude/skills/_shared/common-pitfalls.md` 의 「통제 어휘」 표에서 하나를 고른다.
 
 ## docs 컨벤션
 
@@ -103,5 +83,3 @@ node "$SKILL_DIR/scripts/plan_number.ts" --prefix fe- | tail -1
 find frontend/docs/adr -maxdepth 1 -name 'ADR-F*.md' | sed -E 's/.*ADR-F([0-9]+)-.*/\1/' | sort -n | tail -1
 gh pr list --state open --json number,headRefName,title --jq '.[] | "\(.headRefName) \(.title)"'
 ```
-
-서브넘버 규칙(동일 도메인 후속 작업)은 코어 기본값 그대로 (`plan{N}` → `plan{N}-2`).

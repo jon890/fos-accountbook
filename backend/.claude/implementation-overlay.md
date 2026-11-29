@@ -1,7 +1,6 @@
-# build-with-teams 오버레이 — fos-accountbook-backend
+# fos-accountbook backend implementation 오버레이
 
-공용 코어(`~/.claude/skills/build-with-teams`)에 fos-accountbook-backend 특화를 주입한다.
-코어에 없는 항목만 채운다 — 코어와 겹치는 일반 원칙(재시도 한도·worktree 격리·자발적 실행 방지 등)은 반복하지 않는다.
+`implementation` 스킬에 백엔드 전용 값을 준다. 여기에 없는 값은 루트 `.claude/implementation-overlay.md` 에서 읽는다.
 
 ## 저장소 배치
 
@@ -14,10 +13,6 @@
 ## 통합 검증 명령
 
 `CLAUDE.md` "Commands" 섹션이 단일 소스. 통합 검증은 `./gradlew qualityCheck test build --no-daemon`.
-
-## 브랜치 규칙
-
-브랜치와 PR 은 루트 `.claude/implementation-overlay.md` 를 따른다.
 
 ## 에이전트 이름
 
@@ -48,7 +43,7 @@
 }
 ```
 
-phase 파일 경로: `tasks/{plan}-{slug}/phase-{N}.md`. planning 이 이미 `plan/be-{N}-{slug}` 브랜치에 task 를 만들어 두므로, 이 스킬은 보통 별도 생성 없이 검토 후 실행만 한다.
+phase 파일 경로: `tasks/{plan}-{slug}/phase-{N}.md`.
 
 ## common-pitfalls 경로
 

@@ -1,7 +1,6 @@
-# planning 오버레이 — fos-accountbook-backend
+# fos-accountbook backend plan 오버레이
 
-공용 코어(`~/.claude/skills/planning`)에 fos-accountbook-backend 특화를 주입한다.
-코어의 8단계 skeleton 을 이 레포의 도메인(Spring Boot 백엔드)·docs 컨벤션·검증에 맞춰 채운다.
+`plan` 스킬에 백엔드 전용 값을 준다. 여기에 없는 값은 루트 `.claude/plan-overlay.md` 에서 읽는다.
 
 ## 저장소 배치
 
@@ -10,12 +9,6 @@
 | docs 경로 | `backend/docs/` |
 | tasks 경로 | `tasks/` |
 | plan 접두사 | `be-` |
-
-## 도메인: 백엔드 (Java 21 / Spring Boot / Gradle)
-
-- **3단계 (호출 흐름)**: 주요 API 호출 시퀀스를 구체화. 요청 → Service → Repository → 응답 흐름과 인증/권한 체크 지점, 에러 흐름(4xx/5xx)·빈 상태·동시성 충돌을 점검.
-- **4·5단계는 병합**: 화면이 없으므로 "엔드포인트별 요청/응답 스키마"로 한 번에 설계 (경로·메서드·DTO 필드·검증 규칙).
-- **6단계**: 엔티티/마이그레이션 변경 시 cascade·soft delete 정책(ADR-B03) 위반 여부를 반드시 점검.
 
 ## docs 컨벤션
 
@@ -102,7 +95,3 @@ ADR 번호는 `ADR-B` 접두어(backend 전용, 프론트엔드 `fos-accountbook
 ```
 
 `total_phases`/`created_at`/`current_phase`/`depends_on`/`related_docs` 필드는 이 레포에서 쓰지 않는다.
-
-## 브랜치, 커밋, 핸드오프
-
-브랜치, 커밋, 핸드오프는 루트 `.claude/plan-overlay.md` 를 따른다.

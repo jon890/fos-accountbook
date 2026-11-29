@@ -1,8 +1,6 @@
 # common-critic-patterns
 
-`build-with-teams`의 critic이 task 평가에서 **반복적으로 지적하는 패턴 모음**. plan/task 작성자(team-lead)는 사용자에게 task를 제출하기 **전**에 이 파일의 모든 패턴을 self-check하여 critic이 동일 지적을 반복하지 않도록 사전 소진한다.
-
-이 파일은 **시간이 지날수록 두꺼워지고, critic이 할 말은 줄어드는** 살아있는 문서다. critic이 **새로운 타입**의 지적을 하면 세션 종료 후 이 파일에 패턴을 추가한다.
+백엔드 계획의 critic 이 반복해서 지적한 패턴이다. plan 작성자는 계획을 내기 전에 해당 패턴을 스스로 점검한다.
 
 ---
 
@@ -122,16 +120,3 @@ webtoon-maker-v1에서 누적된 critic 지적 6 + 회귀 버그 분석에서 �
 
 **CLI3. 캐시 일관성**
 - `~/.dooray/cache/` 쓰기 후 읽기 일관성: write는 atomic(`writeFile` to temp + rename), read는 schema 검증 (Zod 등)
-
----
-
-## 패턴 추가 규칙
-
-critic이 **새로운 타입**의 지적(P1~P7 또는 레포별 +α 어디에도 해당 안 됨)을 하면:
-
-1. 세션 종료 후 이 파일 적절한 섹션에 추가
-2. 형식: **Bad / Good / Why / How to apply** 4-section
-3. **Why**에 "어떤 plan/PR에서 발견" 명시 (역추적 가능)
-4. 추가된 패턴은 다음 plan의 self-check에 포함
-
-이 파일은 3 레포에서 동기화된다 (Stage 2 합류 시). 레포 고유 패턴은 +α 섹션에만 추가.

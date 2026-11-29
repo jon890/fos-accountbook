@@ -19,14 +19,15 @@ API 를 함께 바꾸는 변경은 PR 하나로 낸다.
 
 ## 핵심 워크플로우 스킬
 
-`/planning` 으로 계획하고 docs 와 task 를 갱신한 뒤 `/build-with-teams` 로 구현한다.
+기능 작업은 orch 기능 루프가 spec → technical-design → plan → implementation → verify → docs-consolidate 순서로 조율한다.
+plan 과 implementation 은 한 worker 가 같은 브랜치에서 PR 하나로 낸다.
 
 ---
 
 ## Task 작업 규칙
 
 - phase 하나의 작업 항목은 **5개 이하**로 둔다. 넘으면 phase 를 나눈다.
-- 나머지 task 규칙은 공용 코어 `planning` 의 `task-create.md` 를 따른다.
+- 나머지 task 규칙은 `plan` 스킬의 `task-create.md` 를 따른다.
 - 구현이 끝난 계획서는 지운다. 현재 사실은 docs 와 코드가 소유하며, 지난 계획은 git 이력에서 찾는다.
 
 ---
@@ -65,12 +66,11 @@ jar 가 없으면 먼저 `cd backend && mise exec gradle@9.9.2 -- gradle wrapper
 
 | 단계 | 브랜치 | 내용 |
 |---|---|---|
-| 계획+구현 | `plan/{접두사}{N}-{slug}` (예 `plan/mono-9-installments`) | `/planning` 이 task+docs commit + push (**PR 생성 안 함**) → `/build-with-teams` 가 **같은 브랜치**에서 구현 → `plan/{접두사}{N}`→main **단일 PR** |
+| 계획+구현 | orch 지시서의 `브랜치:` 이름 (예 `plan/mono-9-installments`) | plan 이 task 와 docs 를, implementation 이 구현을 **같은 브랜치**에 커밋하고 main 으로 **단일 PR** 을 낸다 |
 | 기타 | `chore/...` · `fix/...` · `refactor/...` · `docs/...` | 일반 작업 |
 
 계획과 구현을 **단일 PR** 로 묶는다 (2026-06-02 갱신).
 계획 PR 을 따로 머지하면 그 사이 main 변경과 구현 브랜치가 충돌하기 때문이다 (#308 계획 PR 을 머지한 뒤 #311 구현 PR 이 충돌했다).
-`/planning` 은 `plan/{접두사}{N}` 브랜치 push 까지만, PR 은 `/build-with-teams` 가 계획+구현 완료 후 1개만 생성한다.
 
 ### 예시
 
