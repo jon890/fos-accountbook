@@ -46,6 +46,11 @@ public class FamilyRepositoryImpl implements FamilyRepository {
   }
 
   @Override
+  public Optional<Family> lockActiveByUuid(CustomUuid uuid) {
+    return jpaRepository.lockActiveByUuid(uuid);
+  }
+
+  @Override
   public List<Family> findAllActive() {
     return jpaRepository.findAllActive();
   }

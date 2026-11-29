@@ -84,6 +84,7 @@ public enum ErrorCode {
   // ============================================
   RECURRING_EXPENSE_NOT_FOUND(HttpStatus.NOT_FOUND, "RE001", "반복 지출을 찾을 수 없습니다"),
   INVALID_DAY_OF_MONTH(HttpStatus.BAD_REQUEST, "RE002", "반복일은 1~28 사이여야 합니다"),
+  RECURRING_INCOME_NOT_FOUND(HttpStatus.NOT_FOUND, "RI001", "반복 수입을 찾을 수 없습니다"),
 
   // ============================================
   // Notification Errors (8000~8999)

@@ -13,8 +13,10 @@ import com.bifos.accountbook.family.application.access.FamilyUuid;
 import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.income.application.service.IncomeService;
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseService;
+import com.bifos.accountbook.recurring.application.service.RecurringIncomeService;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -27,6 +29,8 @@ import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Slf4j
 @Service
@@ -35,8 +39,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class CategoryService {
 
   private final CategoryRepository categoryRepository;
+  private final FamilyRepository familyRepository;
   private final ObjectProvider<ExpenseService> expenseServiceProvider;
   private final ObjectProvider<RecurringExpenseService> recurringExpenseServiceProvider;
+  private final ObjectProvider<RecurringIncomeService> recurringIncomeServiceProvider;
   private final ObjectProvider<IncomeService> incomeServiceProvider;
   private final ObjectProvider<BudgetItemService> budgetItemServiceProvider;
   private final FamilyValidationService familyValidationService; // 가족 검증 로직
@@ -268,28 +274,13 @@ public class CategoryService {
    *
    * <p>카테고리 삭제 후 해당 가족의 캐시를 무효화합니다.
    */
-  @ValidateFamilyAccess
   @Transactional
-  public void deleteCategory(
-      @UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, String categoryUuid) {
-    CustomUuid categoryCustomUuid = CustomUuid.from(categoryUuid);
+  public void deleteCategory(CustomUuid userUuid, CustomUuid familyUuid, String categoryUuid) {
+    var family = familyRepository.lockActiveByUuid(familyUuid);
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    family.orElseThrow(() -> new BusinessException(ErrorCode.FAMILY_NOT_FOUND));
 
-    Category category =
-        categoryRepository
-            .findActiveByUuid(categoryCustomUuid)
-            .orElseThrow(
-                () ->
-                    new BusinessException(ErrorCode.CATEGORY_NOT_FOUND)
-                        .addParameter("categoryUuid", categoryCustomUuid.getValue()));
-
-    // 카테고리가 해당 가족에 속하는지 확인
-    if (!category.getFamilyUuid().equals(familyUuid)) {
-      throw new BusinessException(ErrorCode.ACCESS_DENIED)
-          .addParameter("categoryUuid", categoryUuid);
-    }
-
-    // 캐시 무효화를 위해 familyUuid 저장
-    final String familyUuidStr = familyUuid.getValue();
+    Category category = findActiveCategory(familyUuid, CustomUuid.from(categoryUuid));
 
     // 기본 카테고리는 삭제 불가
     if (category.isDefault()) {
@@ -314,14 +305,47 @@ public class CategoryService {
       incomeServiceProvider
           .getObject()
           .moveIncomesToDefaultCategory(category.getFamilyUuid(), category.getUuid());
+      recurringIncomeServiceProvider
+          .getObject()
+          .moveToDefaultCategory(familyUuid, category.getUuid());
     }
 
     category.delete();
-
-    // 캐시 무효화 (CacheManager를 직접 사용)
-    evictFamilyCache(familyUuidStr);
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            evictFamilyCache(familyUuid.getValue());
+          }
+        });
 
     log.info("Deleted category: {} by user: {}", categoryUuid, userUuid);
+  }
+
+  /** 저장 트랜잭션에서 가족의 활성 카테고리와 거래 종류를 DB에서 확인한다. */
+  public void validateActiveCategory(
+      CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
+    Category category = findActiveCategory(familyUuid, categoryUuid);
+    if (category.getType() != expectedType) {
+      throw new BusinessException(ErrorCode.CATEGORY_TYPE_MISMATCH)
+          .addParameter("categoryType", category.getType().name())
+          .addParameter("expectedCategoryType", expectedType.name());
+    }
+  }
+
+  private Category findActiveCategory(CustomUuid familyUuid, CustomUuid categoryUuid) {
+    Category category =
+        categoryRepository
+            .findActiveByUuid(categoryUuid)
+            .orElseThrow(
+                () ->
+                    new BusinessException(ErrorCode.CATEGORY_NOT_FOUND)
+                        .addParameter("categoryUuid", categoryUuid.getValue()));
+    if (!category.getFamilyUuid().equals(familyUuid)) {
+      throw new BusinessException(ErrorCode.ACCESS_DENIED)
+          .addParameter("categoryUuid", categoryUuid.getValue());
+    }
+    return category;
   }
 
   /**
