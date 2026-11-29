@@ -18,7 +18,7 @@
 | [ADR-B11](ADR-B11-api-versioning-strategy.md) | API 버전 관리 전략 | accepted |
 | [ADR-B12](ADR-B12-recurring-expense-scheduler.md) | 반복 지출 스케줄러 | accepted |
 | [ADR-B13](ADR-B13-recurring-expense-update.md) | 반복 지출 수정 전략 | accepted |
-| [ADR-B14](ADR-B14-ci-code-review.md) | CI 코드 리뷰 워크플로 (대체됨) | superseded |
+| [ADR-B14](ADR-B14-ci-code-review.md) | CI 코드 리뷰 워크플로 (ADR-M04 로 대체) | superseded |
 | [ADR-B15](ADR-B15-flyway-backtick-convention.md) | Flyway SQL 백틱 컨벤션 | accepted |
 | [ADR-B16](ADR-B16-domain-package-structure.md) | 도메인 기반 패키지 리팩토링 | accepted |
 | [ADR-B17](ADR-B17-social-login-signature.md) | 소셜 로그인 서명 | accepted |

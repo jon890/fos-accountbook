@@ -44,6 +44,7 @@ API 를 함께 바꾸는 변경은 PR 하나로 낸다.
 
 - **main 직접 push 차단**: ruleset `protect-main` 이 PR 없는 push 를 거부한다. task 파일과 docs 도 작업 브랜치와 PR 을 거친다.
 - **PR 제목**: `type(scope): description` — 절대 벗어나지 않는다.
+- PR 리뷰는 [AGENTS.md 의 Code Review Rules](AGENTS.md#code-review-rules) 를 따른다.
 - **커밋 메시지**: 제목과 본문은 한국어로 쓴다. 형식은 PR 제목과 같은 `type(scope): 설명` 이다. 본문에는 무엇을 왜 바꿨는지 쓴다.
 - **commit 전 로컬 검증 필수** — 바뀐 하위 프로젝트의 검증 명령을 로컬에서 통과시킨 후에만 commit/push. CI 왕복 (push → 실패 → 진단 → 재푸시) 비용 회피 목적. ESLint unused-variable 같은 자명한 실패는 로컬에서 잡힌다.
 

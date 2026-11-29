@@ -36,7 +36,7 @@
 | URL searchParams 기반 input/필터 | ADR-F17 — useEffect 안 setState 금지, `draft ?? current` derived value 패턴 |
 | Jest 테스트 추가 | ADR-F09 — MSW 아닌 jest.mock 방식 |
 | 실시간 업데이트 vs revalidate | ADR-F10 — Server Action + `revalidatePath` 유지 |
-| CI 코드 리뷰 워크플로 수정 | ADR-F11 — 트리거/모델/봇 허용 정책 |
+| PR 코드 리뷰 방식 수정 | ADR-M04 — Codex 클라우드 리뷰와 머지 관문 |
 | 디자인 lint 규칙 켜기 / 예외 추가 | ADR-F43 — 0건이 된 규칙만 켜고, 예외는 설정 파일에 이유와 함께 둔다 |
 
 ---
