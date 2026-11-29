@@ -19,6 +19,7 @@ jest.mock("@/actions/category/get-categories-action");
 jest.mock("@/actions/expense/create-expense-action");
 jest.mock("@/actions/income/create-income-action");
 jest.mock("@/actions/recurring-expense");
+jest.mock("@/actions/recurring-income");
 
 jest.mock("sonner", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -37,6 +38,8 @@ import { getFamilyCategoriesAction } from "@/actions/category/get-categories-act
 import { createExpenseAction } from "@/actions/expense/create-expense-action";
 import { createIncomeAction } from "@/actions/income/create-income-action";
 import { createRecurringExpenseAction } from "@/actions/recurring-expense";
+import { createRecurringIncomeAction } from "@/actions/recurring-income";
+import { within } from "@testing-library/react";
 import { AddTransactionDialog } from "@/components/transactions/dialogs/AddTransactionDialog";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -128,8 +131,11 @@ describe("AddTransactionDialog", () => {
     await user.type(dateInput, "2026-09-13");
     await user.click(screen.getByRole("radio", { name: "수입" }));
     expect(screen.getByLabelText(/날짜/)).toHaveValue("2026-09-13");
-    await user.click(screen.getByRole("radio", { name: "고정지출" }));
-    await user.click(screen.getByRole("radio", { name: "지출" }));
+    await user.click(screen.getByRole("radio", { name: "정기 등록" }));
+    // 정기 등록 안의 「지출」 과 이름이 같아 거래 종류 그룹 안에서 고른다
+    await user.click(
+      within(screen.getByRole("radiogroup", { name: "거래 종류" })).getByRole("radio", { name: "지출" }),
+    );
     expect(screen.getByLabelText(/날짜/)).toHaveValue("2026-09-13");
     rerender(
       <AddTransactionDialog open={false} onOpenChange={onOpenChange} defaultDate="2026-09-15" />,
@@ -158,13 +164,13 @@ describe("AddTransactionDialog", () => {
     });
   });
 
-  it("defaultType=recurring 으로 열리면 고정지출 추가 버튼이 렌더링된다", async () => {
+  it("defaultType=recurring 으로 열리면 정기 지출 추가 버튼이 렌더링된다", async () => {
     render(
       <AddTransactionDialog open={true} onOpenChange={onOpenChange} defaultType="recurring" />,
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /고정지출 추가/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /정기 지출 추가/ })).toBeInTheDocument();
     });
   });
 
@@ -268,7 +274,7 @@ describe("AddTransactionDialog", () => {
     }
   });
 
-  it("고정지출 토글 클릭 → 고정지출 추가 버튼 + 이름/결제일 필드 표시", async () => {
+  it("정기 등록 토글 클릭 → 정기 지출 추가 버튼 + 이름/결제일 필드 표시", async () => {
     const user = userEvent.setup();
     render(
       <AddTransactionDialog open={true} onOpenChange={onOpenChange} defaultType="expense" />,
@@ -278,9 +284,9 @@ describe("AddTransactionDialog", () => {
       expect(screen.getByRole("button", { name: /지출 추가/ })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("radio", { name: "고정지출" }));
+    await user.click(screen.getByRole("radio", { name: "정기 등록" }));
 
-    expect(screen.getByRole("button", { name: /고정지출 추가/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /정기 지출 추가/ })).toBeInTheDocument();
     expect(screen.getByLabelText(/이름/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/매월 결제일/i)).toBeInTheDocument();
   });
@@ -339,7 +345,7 @@ describe("AddTransactionDialog", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /고정지출 추가/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /정기 지출 추가/ })).toBeInTheDocument();
     });
 
     // recurring 은 wrapper 가 useActionState 에 등록되므로 모듈 정의 존재만 검증
@@ -353,7 +359,7 @@ describe("AddTransactionDialog", () => {
     render(
       <AddTransactionDialog open onOpenChange={onOpenChange} defaultType="recurring" />,
     );
-    await screen.findByRole("button", { name: "고정지출 추가" });
+    await screen.findByRole("button", { name: "정기 지출 추가" });
 
     const recurringWrapper = useActionState.mock.calls[2][0];
     const result = await recurringWrapper({ success: false, errors: {}, message: "" }, new FormData());
@@ -364,5 +370,118 @@ describe("AddTransactionDialog", () => {
       message: "",
     });
     expect(mockCreateRecurring).not.toHaveBeenCalled();
+  });
+
+  describe("정기 수입 등록", () => {
+    const mockCreateRecurringIncome = jest.mocked(createRecurringIncomeAction);
+
+    async function openRecurringIncome() {
+      const user = userEvent.setup();
+      const { useActionState } = jest.requireMock("react");
+      useActionState.mockClear();
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} defaultType="recurring" />);
+      await screen.findByRole("button", { name: "정기 지출 추가" });
+      // 바깥 거래 종류 라디오와 이름이 같아 정기 등록 종류 그룹 안에서 찾는다
+      const kindGroup = screen.getByRole("radiogroup", { name: "정기 등록 종류" });
+      await user.click(within(kindGroup).getByRole("radio", { name: "수입" }));
+      return { user, useActionState };
+    }
+
+    function incomeWrapper(useActionState: jest.Mock) {
+      const calls = useActionState.mock.calls;
+      return calls[calls.length - 1][0] as (
+        prev: unknown,
+        fd: FormData,
+      ) => Promise<{ success: boolean; errors: Record<string, string[]>; message: string }>;
+    }
+
+    function formData(values: Record<string, string>) {
+      const fd = new FormData();
+      for (const [key, value] of Object.entries(values)) fd.set(key, value);
+      return fd;
+    }
+
+    it("수입을 고르면 수입 카테고리만 보이고 기록일과 말일 선택을 보인다", async () => {
+      await openRecurringIncome();
+
+      expect(screen.getByRole("button", { name: "정기 수입 추가" })).toBeInTheDocument();
+      expect(await screen.findByText("급여")).toBeInTheDocument();
+      expect(screen.queryByText("식비")).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/매월 기록일/)).toHaveAttribute("max", "31");
+      expect(screen.getByRole("switch", { name: "매월 말일" })).toBeInTheDocument();
+    });
+
+    it("말일을 켜면 기록일 입력을 끈다", async () => {
+      const { user } = await openRecurringIncome();
+
+      await user.click(screen.getByRole("switch", { name: "매월 말일" }));
+
+      expect(screen.getByLabelText(/매월 기록일/)).toBeDisabled();
+      expect(screen.getByText("달마다 마지막 날에 기록돼요")).toBeInTheDocument();
+    });
+
+    it("31일 등록은 일자 지정 일정으로 정기 수입 action 을 부른다", async () => {
+      const { useActionState } = await openRecurringIncome();
+      mockCreateRecurringIncome.mockResolvedValue({ success: true, data: {} as never });
+
+      const result = await incomeWrapper(useActionState)(
+        {},
+        formData({
+          name: "월세 수입",
+          categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          amount: "500000",
+          dayOfMonth: "31",
+          lastDay: "false",
+        }),
+      );
+
+      expect(result.success).toBe(true);
+      expect(mockCreateRecurringIncome).toHaveBeenCalledWith({
+        name: "월세 수입",
+        categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        amount: 500000,
+        schedule: { kind: "DAY_OF_MONTH", dayOfMonth: 31 },
+      });
+      expect(mockCreateRecurring).not.toHaveBeenCalled();
+    });
+
+    it("말일 등록은 일자 없이 말일 일정으로 부른다", async () => {
+      const { useActionState } = await openRecurringIncome();
+      mockCreateRecurringIncome.mockResolvedValue({ success: true, data: {} as never });
+
+      await incomeWrapper(useActionState)(
+        {},
+        formData({
+          name: "월급",
+          categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          amount: "3200000",
+          dayOfMonth: "",
+          lastDay: "true",
+        }),
+      );
+
+      expect(mockCreateRecurringIncome).toHaveBeenCalledWith(
+        expect.objectContaining({ schedule: { kind: "LAST_DAY" } }),
+      );
+    });
+
+    it("32일은 action 을 부르지 않고 기록일 오류를 돌려준다", async () => {
+      const { useActionState } = await openRecurringIncome();
+
+      const result = await incomeWrapper(useActionState)(
+        {},
+        formData({
+          name: "월급",
+          categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          amount: "3200000",
+          dayOfMonth: "32",
+          lastDay: "false",
+        }),
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.errors.dayOfMonth).toEqual(["기록일을 1~31 중에서 입력해 주세요"]);
+      expect(mockCreateRecurringIncome).not.toHaveBeenCalled();
+    });
   });
 });

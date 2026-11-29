@@ -32,6 +32,10 @@ interface TransactionFormFieldsProps {
   onNameChange?: (s: string) => void;
   dayOfMonth?: number;
   onDayOfMonthChange?: (n: number | undefined) => void;
+  // 정기 등록의 종류. 수입이면 수입 카테고리와 1~31일·말일 일정을 받는다
+  recurringKind?: "expense" | "income";
+  lastDay?: boolean;
+  onLastDayChange?: (value: boolean) => void;
   // 공통
   isLoadingCategories: boolean;
   errors?: Record<string, string[] | undefined>;
@@ -54,15 +58,19 @@ export function TransactionFormFields({
   onNameChange,
   dayOfMonth,
   onDayOfMonthChange,
+  recurringKind = "expense",
+  lastDay = false,
+  onLastDayChange,
   isLoadingCategories,
   errors,
 }: TransactionFormFieldsProps) {
   const isRecurring = type === "recurring";
+  const isRecurringIncome = isRecurring && recurringKind === "income";
   const isExpense = type === "expense";
   const selectedCategory = categories.find((category) => category.uuid === categoryUuid);
   const isCategoryExcluded = selectedCategory?.excludeFromBudget === true;
   const isDesktop = useMediaQuery("(min-width: 768px)");
-  const categoryType = type === "income" ? "INCOME" : "EXPENSE";
+  const categoryType = type === "income" || isRecurringIncome ? "INCOME" : "EXPENSE";
   const filteredCategories = categories.filter(
     (category) => category.type === categoryType,
   );
@@ -82,7 +90,12 @@ export function TransactionFormFields({
       {/* 금액 (공용) */}
       <div className="space-y-2">
         <Label htmlFor="amount">금액 *</Label>
-        <AmountInput id="amount" type={type} value={amount} onChange={onAmountChange} />
+        <AmountInput
+          id="amount"
+          type={isRecurringIncome ? "income" : type}
+          value={amount}
+          onChange={onAmountChange}
+        />
         <input type="hidden" name="amount" value={amount} />
         {errors?.amount && <p className="text-sm text-expense">{errors.amount[0]}</p>}
       </div>
@@ -131,8 +144,68 @@ export function TransactionFormFields({
         </div>
       )}
 
-      {/* recurring 전용: 이름 + 결제일 */}
-      {isRecurring && (
+      {/* 정기 수입: 이름 + 매월 기록일(1~31) 또는 말일 */}
+      {isRecurringIncome && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="name">이름 *</Label>
+            <Input
+              id="name"
+              name="name"
+              placeholder="예: 월급, 월세 수입"
+              value={name ?? ""}
+              onChange={(e) => onNameChange?.(e.target.value)}
+              required
+            />
+            {errors?.name && <p className="text-sm text-expense">{errors.name[0]}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dayOfMonth">매월 기록일 *</Label>
+            <div className="relative">
+              <Input
+                id="dayOfMonth"
+                name="dayOfMonth"
+                type="number"
+                placeholder="25"
+                min={1}
+                max={31}
+                className="pr-8"
+                disabled={lastDay}
+                value={lastDay ? "" : (dayOfMonth ?? "")}
+                onChange={(e) =>
+                  onDayOfMonthChange?.(
+                    e.target.value === "" ? undefined : Number(e.target.value),
+                  )
+                }
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">
+                일
+              </span>
+            </div>
+            <div className="flex min-h-11 items-center justify-between gap-4">
+              <Label htmlFor="lastDay">매월 말일</Label>
+              <Switch
+                id="lastDay"
+                checked={lastDay}
+                onClick={() => onLastDayChange?.(!lastDay)}
+              />
+            </div>
+            <input type="hidden" name="lastDay" value={String(lastDay)} />
+            <p className="text-xs text-fg-subtle">
+              {lastDay
+                ? "달마다 마지막 날에 기록돼요"
+                : "1~31일 중에서 고르고, 없는 날짜는 그달 말일에 기록돼요"}
+            </p>
+            <p className="text-xs text-fg-subtle">저장한 다음 날부터 자동으로 기록돼요</p>
+            {errors?.dayOfMonth && <p className="text-sm text-expense">{errors.dayOfMonth[0]}</p>}
+            {errors?.schedule && <p className="text-sm text-expense">{errors.schedule[0]}</p>}
+          </div>
+        </>
+      )}
+
+      {/* 정기 지출: 이름 + 결제일 */}
+      {isRecurring && !isRecurringIncome && (
         <>
           <div className="space-y-2">
             <Label htmlFor="name">이름 *</Label>

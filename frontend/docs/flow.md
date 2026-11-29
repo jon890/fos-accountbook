@@ -76,38 +76,43 @@
     │
     └─ AddTransactionDialog (responsive: mobile Sheet bottom / md+ Dialog 720px)
             │
-            ├─ Segmented 3 토글: 지출 / 수입 / 고정지출 (role=radiogroup)
+            ├─ Segmented 3 토글: 지출 / 수입 / 정기 등록 (role=radiogroup)
+            │   └─ [정기 등록 일 때] 종류 토글: 지출 / 수입 (aria-label="정기 등록 종류", 기본 지출)
             │       (gradient-expense / gradient-income / gradient-primary)
             │
             ├─ TransactionFormFields (type 분기)
             │   ├─ AmountInput (₩ + 56/64px num, 빠른 추가 칩 +1k/+5k/+10k, md+ +50k, 문구는 종류별)
             │   │   └─ md 미만: 시트 안 숫자패드(1~9, 00, 0, 지우기), 기기 키보드 없음 (ADR-F40)
             │   ├─ CategoryGrid (5×2 mobile / 10×1 desktop, role=radiogroup, 방향키 이동, 칸 44px 이상, --color-cat-*-bg/-fg 톤)
-            │   │   └─ 지출·고정지출은 EXPENSE, 수입은 INCOME만 표시
+            │   │   └─ 지출·정기 지출은 EXPENSE, 수입·정기 수입은 INCOME만 표시
             │   ├─ [expense 일 때] 예산에서 제외 스위치
             │   ├─ Description input (메모, name="description")
             │   ├─ [expense/income 일 때] Date input (type="date", default: defaultDate ?? 오늘) + 「오늘」「어제」 칩
-            │   └─ [recurring 일 때]  Name input + DayOfMonth (1~28, 비우면 빈 칸 유지)
+            │   ├─ [정기 지출 일 때] Name input + DayOfMonth (1~28, 비우면 빈 칸 유지)
+            │   └─ [정기 수입 일 때] Name input + 매월 기록일 (1~31) + 「매월 말일」 스위치 (켜면 기록일 입력 비활성)
             │
-            ├─ 저장 버튼 위 안내: 첫 번째로 빠진 값 (금액, 카테고리, 날짜 또는 이름, 결제일). 빠진 값이 있으면 버튼 비활성
+            ├─ 저장 버튼 위 안내: 첫 번째로 빠진 값 (금액, 카테고리, 날짜 또는 이름, 결제일·기록일). 빠진 값이 있으면 버튼 비활성
             │
             └─ 저장 (요청 중 fieldset disabled) → type 분기
                     ├─ expense  → createExpenseAction()         → POST /families/{uuid}/expenses
                     ├─ income   → createIncomeAction()          → POST /families/{uuid}/incomes
-                    └─ recurring→ createRecurringExpenseAction()→ POST /families/{uuid}/recurring-expenses
+                    ├─ 정기 지출 → createRecurringExpenseAction() → POST /families/{uuid}/recurring-expenses
+                    └─ 정기 수입 → createRecurringIncomeAction()  → POST /families/{uuid}/recurring-incomes
+                            │      schedule: { kind: "DAY_OF_MONTH", dayOfMonth } 또는 { kind: "LAST_DAY" }
                             └─ revalidatePath → toast 성공 메시지
 ```
 
 거래 종류를 바꿔도 금액, 설명과 선택한 날짜를 유지한다.
-고정지출을 거쳐 지출이나 수입으로 돌아와도 날짜는 그대로다.
-카테고리 선택, 고정지출 이름과 결제일은 종류를 바꿀 때 초기화한다.
+정기 등록을 거쳐 지출이나 수입으로 돌아와도 날짜는 그대로다.
+카테고리 선택, 정기 등록의 이름과 일자·말일 선택은 거래 종류나 정기 등록 종류를 바꿀 때 초기화한다.
+정기 수입은 저장한 다음 날부터 기록되고, 없는 날짜는 그달 말일에 기록된다는 안내를 보인다.
 새 종류의 첫 카테고리를 자동으로 선택하지 않는다.
 
 예산 제외 카테고리는 선택 타일의 배지와 접근 이름으로 구분한다.
 지출의 「예산에서 제외」 스위치는 카테고리가 제외되면 켜진 상태로 잠긴다.
 잠금 중에도 지출 자체 플래그는 사용자가 고른 값을 그대로 전송한다.
 카테고리를 바꾸면 스위치는 사용자가 고른 이전 값으로 돌아간다.
-수입과 고정지출에는 이 스위치를 표시하지 않는다.
+수입과 정기 등록에는 이 스위치를 표시하지 않는다.
 
 ---
 
@@ -223,7 +228,7 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 날짜 머리를 누르면 해당 날짜를 선택한 달력으로 이동한다. 지출은 지출 색, 수입은 수입 색과 `+` 부호로 표시한다.
 지출·수입 탭만 구성원을 조회한다.
 구성원 조회의 인증 오류는 로그인으로 이동하고, 일반 조회 실패는 빈 목록으로 처리해 작성자를 「이전 구성원」으로 표시한다.
-거래 추가 진입은 하단 탭 가운데 버튼 하나다. 현재 탭과 관계없이 지출을 기본으로 열며, 시트에서 수입이나 고정지출로 바꿀 수 있다.
+거래 추가 진입은 하단 탭 가운데 버튼 하나다. 현재 탭과 관계없이 지출을 기본으로 열며, 시트에서 수입이나 정기 등록으로 바꿀 수 있다.
 할부는 거래가 아니라서 이 버튼으로 만들지 않는다. 할부 탭의 「할부 추가」 버튼으로 만든다(「17. 할부 탭」).
 지출·수입 탭이 아니면 필터와 검색을 숨긴다.
 
