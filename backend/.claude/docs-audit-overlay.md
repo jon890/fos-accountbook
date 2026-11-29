@@ -12,17 +12,9 @@
 
 ## docs 구조
 
-제품과 설계 문서는 `docs/` 바로 아래에 둔다.
 ADR 은 `docs/adr/ADR-BNN-{slug}.md` 파일 하나와 `docs/adr/INDEX.md` 표 한 줄로 기록한다.
 
-| 문서 | 담당 |
-|---|---|
-| `docs/prd.md` | 제품 목적 + MVP 범위 + 우선순위 |
-| `docs/flow.md` | 사용자 흐름 + 도메인 간 이벤트 흐름 |
-| `docs/adr/` | 결정별 ADR-B 파일에 기술 결정과 근거를 기록하고 `INDEX.md` 에서 찾는다 |
-| `docs/data-schema.md` | DB 테이블 + 관계 + 제약 (프론트와 공유) |
-| `docs/code-architecture.md` | 도메인 기반 패키지 구조 + 레이어 + API 전략 |
-| `docs/testing-strategy.md` | 테스트 피라미드 + OpenAPI 계약 검증 + Spring Profiles |
+문서마다 맡는 내용은 `backend/CLAUDE.md` 의 「컨텍스트 문서」 표가 소유한다.
 
 대상 파일 수집 명령:
 
@@ -33,13 +25,8 @@ ls docs/*.md docs/adr/*.md CLAUDE.md .claude/implementation-overlay.md .claude/d
 
 ## ADR Index 동기화
 
-INDEX 의 ADR 링크와 결정별 파일 목록을 대조한다.
-링크는 앵커 없이 파일로 연결한다.
-
-```bash
-# cwd: backend
-python3 ../scripts/check-adr-links.py
-```
+INDEX 와 결정별 파일의 대조는 코어가 돌리는 `adr-docs.ts check` 가 맡는다. 링크는 앵커 없이 파일로 연결한다.
+docs CI 와 같은 로컬 검사 명령은 루트 `CLAUDE.md` 가 소유한다.
 
 ## 부패 (A축) 검사 grep — 레포 특화 대상
 

@@ -27,4 +27,4 @@ cd frontend && pnpm install
 ## 반복 함정 목록
 
 `frontend/.claude/skills/_shared/common-pitfalls.md` 를 쓴다.
-critic 과 code-reviewer 는 phase 의 `domain` 태그에 해당하는 `CODE-N` 만 골라 점검한다.
+critic 과 code-reviewer 는 「작업종류→함정 인덱스」 에서 그 phase 의 작업 종류에 해당하는 `CODE-N` 만 골라 점검한다.

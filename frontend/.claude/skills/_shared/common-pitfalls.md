@@ -26,11 +26,11 @@ PR 리뷰에서 반복된 코드 패턴이다. 도메인 코드를 작성할 때
 
 ### CODE-1 · trigger: color-token · auto-gate: —
 
-CSS custom property 키는 as CSSProperties 단언 필요 (PR #81)
+CSS custom property 키는 as CSSProperties 단언 필요
 
 - **증상**: `style={{ "--my-var": value }}` 가 `Properties<>` 인덱스에 없는 키라 type-check 실패 (TS2353).
 - **Good**: `as CSSProperties` 단언은 그대로 유지. 단 값 부분에 number 직접 넣지 말고 `String(num)` 명시 변환으로 의도 명확화.
-- **Why**: claude bot 이 "단언 제거" 권장하기 쉽지만 custom property 키 자체가 단언 원인이라 제거 불가. 값 변환만이 의미 있다.
+- **Why**: custom property 키 자체가 단언 원인이라 단언을 제거할 수 없다. 값 변환만이 의미 있다.
 
 ### CODE-2 · trigger: color-token · auto-gate: —
 
@@ -42,7 +42,7 @@ inline style vs Tailwind arbitrary class (PR #81)
 
 ### CODE-3 · trigger: markdown-write · auto-gate: md-lint
 
-JSDoc/TSDoc 코멘트에 Tailwind 클래스 패턴 금지 (PR #94 관측)
+JSDoc/TSDoc 코멘트에 Tailwind 클래스 패턴 금지
 
 - **증상**: Tailwind v4 의 content scanner 가 `.ts`/`.tsx` 코멘트뿐 아니라 `frontend/` 아래 `docs/`·`.claude/skills/` 의 `.md` 파일까지 클래스 후보로 추출. arbitrary value 안에 와일드카드나 중괄호가 포함된 패턴이 layer utilities 에 invalid CSS 를 생성 → `Unexpected token` parse error → 모든 페이지 500.
 - **Good**: 클래스 패턴을 prose 로 표현 (예: "color-cat 토큰 (canonical key 별)"). 코드 예시가 필요하면 `text-[var(--color-cat-KEY)] 형태` 처럼 placeholder(KEY) 로 쓴다.
@@ -64,7 +64,6 @@ Shadcn 우회
 
 - **증상**: native `<button>` / `<select>` / `<dialog>` 직접 사용. 인라인 overlay 모달이 `Dialog` / `AlertDialog` 대신 `<div>`.
 - **Good**: `src/components/ui/` 의 Shadcn 컴포넌트 우선 사용.
-- **검출**: `grep -nE '<button|<select|<dialog' src/components/` — Shadcn 대체 없이 native 태그 직접 쓰면 의심.
 - **Why**: Shadcn 접근성 / 키보드 내비게이션 / 테마 통합이 native 직접 사용 시 무력화된다.
 
 ### CODE-6 · trigger: app-router · auto-gate: —

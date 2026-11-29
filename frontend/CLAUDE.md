@@ -55,7 +55,7 @@
 상황별 ADR 필수 참조 표의 ADR-F07, F13, F14, F15, F23 을 따른다.
 하드코딩 색상은 쓰지 않는다.
 `pnpm lint` 의 `shadcn/*` 규칙을 끄거나 낮추지 않는다. 오류 문구가 알려 주는 토큰이나 컴포넌트 변형으로 고친다(ADR-F43).
-`md` 미만에서는 화면 바깥 여백을 인증 레이아웃만 준다. 화면과 `loading.tsx` 는 모바일 바깥 여백을 다시 주지 않는다. `md` 이상의 기존 화면 여백은 유지하고, 카드 여백은 `CardHeader`, `CardContent` 가 갖는다(ADR-F35).
+화면 바깥 여백과 카드 여백은 ADR-F35 를 따른다.
 
 ---
 
@@ -65,11 +65,7 @@
 - 클라이언트 코드에 `console.log` 를 남기지 않는다. 서버 로그는 `lib/server/api/logging.ts` 를 거친다.
 - 클라이언트 코드는 `@/lib/env/server.env` 의 `serverEnv` 를 import 하지 않고, `NEXT_PUBLIC_` 이 없는 `process.env` 값을 직접 읽지 않는다.
 - Server Action 권한 검증은 ADR-F25 의 3 패턴 중 하나로 명시한다.
-  - (a) **Single-family**: `getSelectedFamilyUuid()` + 입력 familyUuid 가 있으면 session 비교 (`updateExpenseAction` 패턴)
-  - (b) **Multi-family**: `assertFamilyAccess(familyUuid)` helper (`updateFamilyAction` 패턴)
-  - (c) **Entity ownership**: entity 의 familyUuid 가 본인 소속인지 확인 (`deleteInvitationAction` 패턴)
   - `formData.get("familyUuid")` 단순 신뢰 금지 — 클라이언트 주입 시 권한 상승 위험
-  - 신규 Action 작성 시 3 패턴 분류 자체 점검 필수
 - **ActionError 코드 분리** — 권한·검증 실패 시 에러 코드를 정확히 구분한다. 클라이언트가 코드로 분기하므로 묶으면 핸들러 오동작 위험.
   - 가족 미선택 (`getSelectedFamilyUuid() === null`): `ActionError.familyNotSelected()` (F002). `ActionError.invalidInput("familyUuid", ...)` 는 쓰지 않는다.
   - 기준 패턴은 `actions/notification/mark-notification-read-action.ts` 이다.

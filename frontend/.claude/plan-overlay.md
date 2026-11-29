@@ -24,22 +24,6 @@
 | 테스트 범위·전략·우선순위 | `docs/testing-strategy.md` | — |
 | 기술 결정 근거 (왜) | `docs/adr/ADR-FNN-{slug}.md` 파일 하나와 `docs/adr/INDEX.md` 한 줄 | 다른 docs 는 해당 ADR 파일 링크 |
 
-### ADR 자명성 점검 (작성 전 필수 자문)
-
-아래 3개에 **모두 NO** 여야 ADR 로 기록. 하나라도 YES 면 대안 채널(CLAUDE.md 규칙/코드 주석/커밋 메시지/다른 docs)로 내려보낸다.
-
-1. `package.json` · lockfile · Tailwind `@theme` 토큰 정의 · 디렉터리 트리 · ESLint 설정 중 어느 하나를 보면 같은 정보를 얻는가?
-2. "왜 X 를 선택했다" 를 1~2 문장 이상으로 설명하기 어려운가?
-3. 다른 프로젝트에서도 일반적으로 하는 선택인가?
-
-**유지 적격**(3개 모두 NO):
-
-- 라이브러리 고유 함정
-- 실험 결과(수치)
-- 대안 기각 근거
-- 정책·규칙
-- 비용·성능 트레이드오프
-
 ### ADR 표기 중 이 레포에서만 다른 것
 
 구조 뼈대는 코어 `task-create.md` 의 「ADR 구조 템플릿」 이 단일 소스다.
@@ -70,9 +54,7 @@ ADR-F01 부터 ADR-F12 는 코어 뼈대가 정착하기 전에 작성됐다.
 
 ## 검증
 
-- 반복 함정 목록은 `frontend/.claude/skills/_shared/common-pitfalls.md` 다.
-    - 전체를 읽지 않고 「작업종류→함정 인덱스」 에서 해당 행만 참조한다.
-- `Server Action 작성` 은 ADR-F25(권한 3패턴)와 ADR-F06(Zod 검증)을 phase 작성 시 직접 확인한다.
+- 반복 함정 목록은 `frontend/.claude/skills/_shared/common-pitfalls.md` 의 「작업종류→함정 인덱스」 에서 해당 행만 읽는다.
 - `frontend/` 아래 markdown(`docs/`, `.claude/skills/`)은 `pnpm lint:md` 가 Tailwind arbitrary class 위험 패턴을 검출한다. 루트 `tasks/` 는 Tailwind 스캔 범위 밖이다(ADR-F29).
 
 ## plan / ADR 네이밍

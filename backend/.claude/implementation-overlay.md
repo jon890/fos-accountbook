@@ -12,35 +12,19 @@
 
 ## 통합 검증 명령
 
-`CLAUDE.md` "Commands" 섹션이 단일 소스. 통합 검증은 `./gradlew qualityCheck test build --no-daemon`.
-
-## 에이전트 이름
-
-- **executor**: 레포 전용 executor 없음 — 코어 기본값 `oh-my-claudecode:executor` 사용.
-- **docs-verifier**: 레포 전용 docs-verifier 없음 — `oh-my-claudecode:architect` (opus, read-only) 를 대신 쓴다. 검증 항목은 아래 "docs-verifier 검증 관점" 참조.
+`backend/CLAUDE.md` 의 「Commands」 에 있는 통합 검증 명령을 쓴다.
 
 ## common-pitfalls 경로
 
-`backend/.claude/skills/_shared/common-critic-patterns.md` — **파일명이 `common-pitfalls.md` 가 아니다** (다른 레포와 다름, 혼동 주의).
-
-critic·code-reviewer 는 P1~P7(공통) + "backend-fos" 절의 아래 3개를 사전 해소 점검 대상으로 쓴다:
-
-- BE1 — `@Transactional` 경계
-- BE2 — Entity-DTO 노출
-- BE3 — AOP 자기호출 우회
+critic 과 code-reviewer 는 `backend/.claude/skills/_shared/common-critic-patterns.md` 를 점검 대상으로 쓴다.
 
 ## docs-verifier 검증 관점 (architect 위임 시 전달)
 
 전용 도메인 에이전트가 없으므로, `oh-my-claudecode:architect` 스폰 시 아래 항목을 프롬프트에 명시한다:
 
 1. `docs/adr/INDEX.md` 결정사항 위반 여부 (특히 상황별 필수 ADR — `CLAUDE.md` "상황별 ADR 필수 참조" 표).
-2. 레이어 규칙 (`presentation → application → domain ← infra`, Controller 가 Repository 직접 주입 금지).
-3. 코딩 규칙 — Entity `@Data` 금지, Response DTO `static from(Entity)`, wildcard import 금지, 한국어 발음 표기 식별자 금지.
-4. 문서 부패 — 제거·변경된 기능이 `docs/*.md` 에 dead reference 로 남아 있는지 `grep -rn`.
-
-## 커밋 컨벤션
-
-`CLAUDE.md` "Git & PR Conventions" 섹션이 단일 소스 — PR 제목 `type(scope): description` 형식, phase 별 atomic commit.
+2. 한국어 발음 표기 식별자 금지. 레이어 규칙과 `@Data` 금지는 ArchUnit, Checkstyle 이 막는다.
+3. 문서 부패 — 제거·변경된 기능이 `docs/*.md` 에 dead reference 로 남아 있는지 `grep -rn`.
 
 ## worktree 직후 환경 setup
 

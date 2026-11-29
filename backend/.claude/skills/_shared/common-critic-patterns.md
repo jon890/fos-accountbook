@@ -4,9 +4,7 @@
 
 ---
 
-## 시드 패턴 (3 레포 공통)
-
-webtoon-maker-v1에서 누적된 critic 지적 6 + 회귀 버그 분석에서 추출한 1 = 총 7 시드.
+## 계획 작성 패턴
 
 ### P1. 수치 추측 금지
 
@@ -37,86 +35,35 @@ webtoon-maker-v1에서 누적된 critic 지적 6 + 회귀 버그 분석에서 �
 
 ### P4. 실행 컨텍스트 모호
 
-**Bad**: `pnpm install` (어디서?)
-**Good**: 모든 Bash 블록 위에 `# cwd: /Users/.../.claude/worktrees/{plan}` 주석
+**Bad**: `./gradlew test` (어디서?)
+**Good**: 모든 Bash 블록 위에 `# cwd: backend` 처럼 저장소 기준 위치 주석
 
-**Why**: worktree 환경에서 sub-agent가 main 워킹디렉토리에서 실행될 수 있다. cwd 모호하면 잘못된 위치에서 명령 실행 → 빌드 실패 또는 다른 plan 오염.
-
-**How to apply**: phase의 모든 Bash 명령 위에 `# cwd:` 주석 강제. critic은 cwd 누락만 봐도 REVISE.
+**How to apply**: phase의 모든 Bash 명령 위에 `# cwd:` 주석을 단다. 하위 에이전트가 다른 작업 공간에서 명령을 실행하는 것을 막는다.
 
 ### P5. "눈으로 확인" 검증 금지
 
-**Bad**: "구현 후 동작 확인", "UI 정상 표시 확인"
-**Good**: 기계 명령만 (`grep -r 'pattern' src/`, `pnpm test --run`, `git diff --stat`)
+**Bad**: "구현 후 동작 확인", "응답 정상 확인"
+**Good**: 실행 가능한 명령만 (`grep -rn 'pattern' src/`, `./gradlew test --tests "*FooTest*" --no-daemon`, `git diff --stat`)
 
 **Why**: 사람의 "확인"은 phase가 자기완결적으로 검증할 수 없다. critic이 성공 기준을 재현 불가능.
 
 **How to apply**: 성공 기준 섹션의 모든 항목을 grep/test/diff/build 명령으로 표현. 명령 + 기대 출력 명시.
 
-### P6. 외부 상태 gate 부재
-
-**Bad**: `git push origin main` (아무 상태 확인 없이)
-**Good**: push/merge/comment 등 외부 동작 앞에 상태 확인 + 롤백 절차
-
-**Why**: 원격 상태가 변했을 때 force push로 덮어쓰는 사고. PR/이슈 댓글이 잘못된 컨텍스트에 달리는 사고.
-
-**How to apply**: push 전 `git fetch && git log --oneline @..origin/main` 확인 phase. 결과가 비어있지 않으면 `PHASE_BLOCKED`. comment·merge·release 같은 외부 동작도 동일 패턴.
-
 ### P7. 새 불변식 도입 시 모든 write 경로 가드 누락
 
-**Bad**: 스키마에 `isDefault: Boolean` 추가 + 일부 경로에만 가드 + UI 가드 누락
+**Bad**: 스키마에 `is_default` 칸 추가 + 일부 경로에만 가드 + UI 가드 누락
 **Good**: 새 불변식 도입 phase는 **4면 검사 체크리스트**를 성공 기준에 포함:
-1. **Migration**: SQL 백필 + 인덱스 + 제약 (`@@unique` 등)
+1. **Migration**: SQL 백필 + 인덱스 + 제약 (UNIQUE 등)
 2. **Repository**: 모든 write 메서드(`create`/`update`/`delete`/`findOrCreate`)에 가드 (또는 동일 트랜잭션에서 보조 row 동시 생성)
 3. **Mapper / DTO**: 입력 매퍼가 새 필드를 드랍하지 않는지 (`grep`으로 확인)
 4. **UI**: 사용자가 불변식을 깨뜨릴 수 있는 액션(삭제 버튼·수정 폼)에 disable/throw
 
-**Why**: webtoon-maker-v1 ultrareview에서 plan193 `CharacterSheet.isDefault` 도입이 5개 회귀 버그(bug_002·003·007·008·010) 발생. 모두 같은 불변식 위반의 다른 표면. 구체적으로:
-- bug_007: mapper가 `isDefault` 드랍 → UI에서 만든 "기본" 시트가 `isDefault=false`로 저장
-- bug_010: UI에 isDefault 시트 삭제 가드 없어 한 번 클릭으로 generation 영구 파손
-- bug_002: write가 가드 전에 실행 → 가드 발동해도 phantom row commit
-- bug_003: load-bearing 참조의 IO 실패가 silent fail-open
+**Why**: 새 불변식은 쓰기 경로마다 따로 깨진다. 한 표면만 막으면 나머지 표면에서 같은 위반이 회귀 버그로 나온다.
 
 **How to apply**: 불변식이 load-bearing(다른 코드가 이 불변식을 가정하고 동작)이면, 4면 가드를 phase 작업 목록에 명시 항목으로 박는다. critic은 "load-bearing 불변식인가?" 질문을 우선 던진다.
 
 ---
 
-## 레포별 +α 패턴 (Stage 0 시점 시드 — Stage 1에서 critic 실측으로 확장)
+## 백엔드 코드 패턴
 
-### frontend-fos (Next.js 16 / React 19)
-
-**FE1. App Router 경계 위반**
-- `actions/`(use server)가 `lib/server/api`를 거치지 않고 `fetch`를 직접 호출하는지 grep: `grep -rn "fetch(" src/actions/`
-- `services/`가 `revalidatePath`/`requireAuth`를 호출하면 위반
-
-**FE2. Shadcn 우회**
-- native `<button>`/`<select>`/`<dialog>`를 컴포넌트에 직접 사용하는지 grep
-- 인라인 overlay 모달이 `Dialog`/`AlertDialog` 대신 `<div>`로 구현되어 있는지
-
-**FE3. revalidatePath 누락**
-- write Server Action이 데이터 변경 후 `revalidatePath`를 호출하지 않으면 stale UI
-
-### backend-fos (Spring Boot 4 / Java 25 / Gradle)
-
-**BE1. `@Transactional` 경계 누락**
-- write Service 메서드가 `@Transactional` 없이 여러 repository 호출 → 부분 커밋 위험
-- 클래스 레벨 `@Transactional(readOnly = true)` 기본 + write 메서드만 `@Transactional` 명시
-
-**BE2. Entity-DTO 노출**
-- Controller가 `@Entity`를 직접 응답으로 반환 (lazy loading 익셉션 + 무한 직렬화)
-- Response DTO + `static from(Entity)` 패턴 강제
-
-**BE3. AOP 자기호출 우회**
-- 같은 클래스 내에서 `@CacheEvict`/`@Transactional` 메서드를 자기 호출 → AOP 프록시 우회로 무효
-- 외부 호출만 어노테이션 적용 가능, 자기 호출은 `CacheManager` 직접 사용
-
-### dooray-cli (TypeScript / Commander.js / tsup)
-
-**CLI1. exitCode 누락**
-- 에러 분기에서 `process.exit(N)` 또는 `throw new DoorayCliError(msg, exitCode)` 호출 누락 → 0으로 종료되어 호출 스크립트가 실패 인지 못함
-
-**CLI2. ky 외 HTTP 클라이언트 사용**
-- `axios`/`node-fetch`/`got` import → 번들 크기 증가 + 일관성 위반
-
-**CLI3. 캐시 일관성**
-- `~/.dooray/cache/` 쓰기 후 읽기 일관성: write는 atomic(`writeFile` to temp + rename), read는 schema 검증 (Zod 등)
+트랜잭션 경계, Entity 직접 반환, 같은 클래스 안 호출의 AOP 무효는 `backend/CLAUDE.md` 의 「Service 규칙」, 「금지사항」, 「캐시 무효화」 가 소유한다. 엔드포인트와 서비스 phase 에서 그 절을 점검한다.

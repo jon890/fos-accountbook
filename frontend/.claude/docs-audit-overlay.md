@@ -20,7 +20,7 @@ ls docs/*.md docs/adr/*.md
 ```
 
 - 백엔드 ADR(`backend/docs/adr/INDEX.md`)과 루트 ADR(`docs/adr/INDEX.md`)은 이 오버레이의 감사 범위가 아니다.
-- 문서 간 책임 분리 표와 ADR 자명성 점검은 `plan-overlay.md` 의 「docs 컨벤션」 이 소유한다.
+- 문서 간 책임 분리 표는 `plan-overlay.md` 의 「docs 컨벤션」 이, ADR 자명성 점검은 technical-design 스킬의 `adr-rules.md` 가 소유한다.
 
 ## ADR 구조
 
@@ -35,15 +35,6 @@ ls docs/*.md docs/adr/*.md
 python3 ../scripts/check-adr-links.py
 ```
 
-## 코드 대조 grep
-
-```bash
-# cwd: frontend
-# data-schema.md 가 언급하는 Action 이 실제 코드에 존재하는지
-grep -oE '`[a-zA-Z][a-zA-Z0-9]*Action`' docs/data-schema.md | sort -u | while read -r fn; do
-  name=$(echo "$fn" | tr -d '`')
-  grep -rq "export.*function $name\|export const $name" src/actions/ 2>/dev/null || echo "DECAY: $name — docs/data-schema.md 언급, src/actions/ 에 없음"
-done
-```
+## 코드 대조
 
 ADR 이 결정한 컴포넌트와 경로가 실제로 있는지는 ADR 마다 grep 한다.

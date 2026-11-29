@@ -148,7 +148,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
   커넥터가 기간 전체를 검증해 JSONL 파일을 만들며, 응답에는 `file`, `count`, `from`, `to`, `columns`만 있다.
   받은 `file`을 `execute_code` 스크립트에서 읽고 행 수가 `count`와 같은지 확인한 뒤 계산한다.
   [카테고리별 합계 예시](references/category-totals.md)를 계산할 때 참고한다.
-  예산 대상 판정은 `countsTowardBudget`과 `get_budget_summary`로만 한다. 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」고 말하지 않는다.
+  예산 대상 판정은 `countsTowardBudget`과 `get_budget_summary`로만 한다. 카테고리 예산 제외와 반복지출 생성분도 예산에서 빠지므로, 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」고 말하지 않는다.
   `get_budget_summary`가 `ACCOUNTBOOK_FORBIDDEN`이면 연동 토큰이 아직 예산을 읽을 수 없다고 알리고, 예산 금액을 묻지 않고 한도 없이 답한다.
   월 리포트는 [월 리포트 절차](references/monthly-report.md)를 따르고, 읽을 수 없으면 이 원칙과 계산 원칙으로 답한다.
   모델이 직접 더한 값이나 목록 일부를 더한 값을 답하지 않는다.
