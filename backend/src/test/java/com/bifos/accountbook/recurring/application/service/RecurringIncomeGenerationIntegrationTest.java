@@ -2,8 +2,6 @@ package com.bifos.accountbook.recurring.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 
 import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
@@ -21,7 +19,6 @@ import com.bifos.accountbook.income.domain.entity.Income;
 import com.bifos.accountbook.income.domain.repository.IncomeRepository;
 import com.bifos.accountbook.income.domain.value.IncomeStatus;
 import com.bifos.accountbook.notification.application.service.NotificationService;
-import com.bifos.accountbook.notification.application.service.RecurringIncomeNotificationService;
 import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.repository.NotificationRepository;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
@@ -51,13 +48,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @DisplayName("반복 수입 자동 기록 통합 테스트")
@@ -82,7 +78,7 @@ class RecurringIncomeGenerationIntegrationTest extends TestFixturesSupport {
   @Autowired private NotificationRepository notificationRepository;
   @Autowired private NotificationService notificationService;
   @Autowired private TransactionTemplate transactionTemplate;
-  @MockitoSpyBean private RecurringIncomeNotificationService notificationSpy;
+  @Autowired private JdbcTemplate jdbcTemplate;
 
   private User owner;
   private Family family;
@@ -363,19 +359,30 @@ class RecurringIncomeGenerationIntegrationTest extends TestFixturesSupport {
   }
 
   @Test
-  @DisplayName("알림 저장이 실패하면 수입·처리 이력·알림이 함께 롤백되고 다음 실행에서 기록한다")
+  @DisplayName("뒤 구성원의 알림 저장이 DB 에서 실패하면 수입·처리 이력·앞 구성원 알림이 함께 롤백되고 다음 실행에서 기록한다")
   void rollsBackTogetherWhenNotificationFails() {
+    User member = fixtures.users.user().build();
+    familyMemberRepository.save(
+        FamilyMember.builder().familyUuid(family.getUuid()).userUuid(member.getUuid()).build());
     final CustomUuid uuid = createSalary(new RecurringIncomeSchedule(25));
-    // recordDailyCount 는 트랜잭션 안에서만 부를 수 있어 스텁도 트랜잭션 안에서 건다
-    transactionTemplate.executeWithoutResult(
-        tx ->
-            Mockito.doThrow(new IllegalStateException("알림 저장 실패"))
-                .doCallRealMethod()
-                .when(notificationSpy)
-                .recordDailyCount(any(), any(), anyLong()));
+    // 생성기는 이 순서로 구성원 알림을 저장하므로 마지막 구성원에서 실패하면 앞 구성원 알림은 이미 저장된 뒤다
+    List<FamilyMember> members = familyMemberRepository.findAllActiveByFamilyUuid(family.getUuid());
+    assertThat(members).hasSize(2);
+    String failingUser = members.getLast().getUserUuid().getValue();
     at(2026, 3, 25);
 
-    assertThat(scheduler.runOnce()).isZero();
+    jdbcTemplate.execute(
+        "ALTER TABLE notifications ADD CONSTRAINT chk_test_notification_failure "
+            + "CHECK (user_uuid IS NULL OR user_uuid <> '"
+            + failingUser
+            + "')");
+    try {
+      assertThat(scheduler.runOnce()).isZero();
+    } finally {
+      jdbcTemplate.execute(
+          "ALTER TABLE notifications DROP CONSTRAINT chk_test_notification_failure");
+    }
+
     assertThat(incomesIn(2026, 3)).isEmpty();
     assertThat(runRepository.existsByRecurringIncomeUuidAndYearMonth(uuid, YearMonth.of(2026, 3)))
         .isFalse();
@@ -383,7 +390,7 @@ class RecurringIncomeGenerationIntegrationTest extends TestFixturesSupport {
 
     assertThat(scheduler.runOnce()).isEqualTo(1);
     assertThat(incomesIn(2026, 3)).hasSize(1);
-    assertThat(dailyNotifications()).hasSize(1);
+    assertThat(dailyNotifications()).hasSize(2);
   }
 
   @Test
