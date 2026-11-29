@@ -13,26 +13,12 @@
 `implementation-overlay.md` 의 「통합 검증 명령」 을 쓴다.
 Codex 줄 댓글의 배지에서 읽은 등급은 [저장소 공통 오버레이](../../.claude/review-fix-overlay.md) 에 따라 분류한다.
 
-## 학습 누적 위치
+## 반복될 지적을 넣을 곳
 
-review-fix 의 학습 누적 단계에서 **재현 가능한 코드 패턴**을 찾으면 아래 위치에 기록한다.
-재현 가능이란, 같은 실수가 다른 코드에서도 날 수 있고 grep·lint 로 검출 가능한 경우다.
+review-fix 는 후보만 보고하고, 옮기는 일은 docs-consolidate 가 plan 의 `rule-placement.md` 로 한다. 이 저장소에서 고르는 자리는 아래다.
 
-- 파일: `frontend/.claude/skills/_shared/common-pitfalls.md` → `## 코드 패턴 함정` 섹션
-- 형식:
-
-  ```
-  ### CODE-N · trigger: <상황 키워드> · auto-gate: —
-
-  <한 줄 요약> (PR #<번호>)
-
-  - **증상**: ...
-  - **Good**: ...
-  - **검출**: <grep/lint 명령>
-  - **Why**: ...
-  ```
-
-- 1회성 오타, 특정 PR 한정 지적, 칭찬은 기록하지 않는다.
-    - 기준은 common-pitfalls.md 끝의 「코드 패턴 누적 규칙」 이다.
-
-ADR 급 결정(라이브러리와 스택 의사결정)은 `frontend/docs/adr/ADR-FNN-{slug}.md` 파일 하나로 기록하고 `frontend/docs/adr/INDEX.md` 표에 한 줄을 더한다.
+| 넣을 곳 | 고르는 때 |
+| --- | --- |
+| `frontend/eslint.config.mjs` 규칙이나 `frontend/scripts/check-tailwind-md.mjs` | lint 로 검출할 수 있다 |
+| `frontend/CLAUDE.md` 의 「코딩 규칙」, 「금지사항」 | 검사로 막을 수 없다 |
+| `frontend/docs/adr/ADR-FNN-{slug}.md` 와 `frontend/docs/adr/INDEX.md` 한 줄 | 라이브러리나 스택 결정이다 |

@@ -1,7 +1,7 @@
-# fos-accountbook build-with-teams 오버레이 (저장소 공통)
+# fos-accountbook implementation 오버레이 (저장소 공통)
 
-공용 코어(`~/.claude/skills/build-with-teams`)에 저장소 공통 규칙을 주입한다.
-검증 명령과 index.json 스키마는 하위 프로젝트 오버레이가 소유한다.
+`implementation` 스킬에 저장소 공통 값을 준다.
+검증 명령은 하위 프로젝트 오버레이가 소유한다. index.json 양식은 plan 스킬의 템플릿이 소유한다.
 
 ## 저장소 배치
 
@@ -14,17 +14,8 @@
 ## 작업 공간 준비
 
 기준 브랜치는 `main` 이다.
-
-```bash
-# cwd: <repo root>
-git fetch origin
-git worktree add .claude/worktrees/{접두사}{N} plan/{접두사}{N}-{slug}
-```
-
-- 예: `plan/mono-9-installments` 는 `.claude/worktrees/mono-9` 에 만든다.
-- 의존성 설치는 대상 하위 프로젝트 오버레이의 설치 절을 따른다.
-- `.claude/worktrees/` 는 `.gitignore` 에 있다.
-- 끝나면 `git worktree remove .claude/worktrees/{접두사}{N}` 로 정리한다.
+작업 공간은 orch 가 `worktrees/fos-accountbook/<이름>` 에 지시서의 브랜치로 만들어 둔다. 그 브랜치를 그대로 쓰고, 정리도 orch 가 한다.
+의존성 설치는 대상 하위 프로젝트 오버레이의 설치 절을 따른다.
 
 ## 에이전트 이름
 
@@ -40,4 +31,4 @@ git worktree add .claude/worktrees/{접두사}{N} plan/{접두사}{N}-{slug}
 ## 브랜치와 PR
 
 `CLAUDE.md` 의 「Git & PR Conventions」 를 따른다.
-`/planning` 이 이미 push 한 `plan/{접두사}{N}-{slug}` 브랜치를 그대로 이어 쓰고, 완료 마킹도 그 브랜치에서 커밋한다.
+plan 이 계획을 커밋한 브랜치를 그대로 이어 쓴다. 계획서의 완료 처리와 정리는 orch 가 맡는다.

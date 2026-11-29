@@ -6,6 +6,7 @@ from collections import Counter
 import os
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 
@@ -44,7 +45,42 @@ def markdown_links(text, definitions=None, include_definitions=True):
             yield label, definitions[key]
 
 
+def git_files(root):
+    """Return files git tracks or would track under root, or None outside a git work tree.
+
+    Files git ignores (.orch/ hand-off notes, worktrees/) are local state, not repository documents.
+    """
+    try:
+        top = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        if Path(top).resolve() != root:
+            return None
+        listed = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return sorted({Path(name) for name in listed.split("\0") if name})
+
+
+def is_document(relative):
+    github_text = relative.parts[0] == ".github" and relative.suffix == ".txt"
+    return relative.suffix == ".md" or github_text
+
+
 def document_paths(root):
+    files = git_files(root)
+    if files is not None:
+        for relative in files:
+            if relative.parts[0] == "tasks" or SKIP_DIRS.intersection(relative.parts):
+                continue
+            path = root / relative
+            if is_document(relative) and path.is_file():
+                yield path
+        return
     for directory, subdirs, names in os.walk(root):
         subdirs[:] = sorted(
             name for name in subdirs
@@ -52,9 +88,7 @@ def document_paths(root):
         )
         for name in sorted(names):
             path = Path(directory) / name
-            relative = path.relative_to(root)
-            github_text = relative.parts[0] == ".github" and path.suffix == ".txt"
-            if path.suffix == ".md" or github_text:
+            if is_document(path.relative_to(root)):
                 yield path
 
 

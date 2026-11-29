@@ -21,30 +21,24 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 
 | 상황 | 필수 확인 ADR |
 |---|---|
-| UUID 식별자 설계 (신규 테이블) | ADR-B02 — UUID 이중 키 전략 (`id BIGINT` + `uuid VARCHAR(36)`) |
-| Soft Delete 적용 | ADR-B03 — `status` Enum 기반 (`ACTIVE`/`DELETED`) |
-| JWT/인증 관련 변경 | ADR-B04 — HS512, access 15분/refresh 7일 |
-| `@CacheEvict`/`@Cacheable`, Caffeine 조정 | ADR-B05, ADR-B06 — Category 캐시 전략, Caffeine 로컬 캐시 |
-| 금액(Money) 계산 | ADR-B07 — BigDecimal 금액 처리 (double/float 금지) |
-| Application Event 발행 (AFTER_COMMIT 등) | ADR-B08 — 이벤트 기반 예산 알림 (알림 실패가 본 작업 막지 않도록 예외 삼킴) |
-| Family/FamilyMember 권한 검사 | ADR-B09 — 역할 기반 권한 (`@ValidateFamilyAccess` AOP) |
-| QueryDSL 동적 쿼리 추가 | ADR-B10 — 동적 쿼리 패턴 |
-| 새 엔드포인트 경로 설계 | ADR-B11 — API 버전 관리 전략 |
-| 반복 지출 스케줄/수정 | ADR-B12, ADR-B13 — `@Scheduled`, 즉시 전체 반영 정책 |
-| Flyway 마이그레이션 작성 | ADR-B15 — SQL 백틱 컨벤션 (예약어 이스케이프) |
-| 패키지/도메인 구조 변경 | ADR-B16 — 도메인 기반 패키지 리팩토링 |
-| 소셜 로그인 서명 검증 | ADR-B17 — 프론트엔드 서버 서명 필수 |
-| 외부 에이전트 연동 토큰 | ADR-B18 — 사용자별 토큰과 허용 경로 |
-| JWT 발급과 검증 | ADR-B19 — access 와 refresh 를 `typ` 클레임으로 구분, `typ` 없는 토큰 거부 |
-| 요청 응답 로깅, 예외 로그 | ADR-B20 — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
-| 업무 날짜, Clock 또는 스케줄러 시간대 변경 | ADR-B21 — 업무 날짜는 Asia/Seoul, 기본 Clock과 감사 시각은 JVM 기준 유지 |
-| 백엔드 포맷, 구조·코드 모양 검사 | ADR-B22 — Spotless, ArchUnit, Checkstyle 로 검사하고 기존 구조 위반은 기준 파일에서 관리 |
-
----
-
-## 기술 스택
-
-`test` 프로파일은 H2(MySQL 모드)를 사용한다.
+| UUID 식별자 설계 (신규 테이블) | [ADR-B02](docs/adr/ADR-B02-uuid-dual-key.md) — UUID 이중 키 전략 (`id BIGINT` + `uuid VARCHAR(36)`) |
+| Soft Delete 적용 | [ADR-B03](docs/adr/ADR-B03-soft-delete-strategy.md) — `status` Enum 기반 (`ACTIVE`/`DELETED`) |
+| JWT/인증 관련 변경 | [ADR-B04](docs/adr/ADR-B04-jwt-authentication.md) — HS512, access 15분/refresh 7일 |
+| `@CacheEvict`/`@Cacheable`, Caffeine 조정 | [ADR-B05](docs/adr/ADR-B05-category-cache-strategy.md), [ADR-B06](docs/adr/ADR-B06-caffeine-local-cache.md) — Category 캐시 전략, Caffeine 로컬 캐시 |
+| 금액(Money) 계산 | [ADR-B07](docs/adr/ADR-B07-bigdecimal-money-handling.md) — BigDecimal 금액 처리 (double/float 금지) |
+| Application Event 발행 (AFTER_COMMIT 등) | [ADR-B08](docs/adr/ADR-B08-event-budget-notifications.md) — 이벤트 기반 예산 알림 (알림 실패가 본 작업 막지 않도록 예외 삼킴) |
+| Family/FamilyMember 권한 검사 | [ADR-B09](docs/adr/ADR-B09-family-member-roles.md) — 역할 기반 권한 (`@ValidateFamilyAccess` AOP) |
+| QueryDSL 동적 쿼리 추가 | [ADR-B10](docs/adr/ADR-B10-querydsl-dynamic-queries.md) — 동적 쿼리 패턴 |
+| 새 엔드포인트 경로 설계 | [ADR-B11](docs/adr/ADR-B11-api-versioning-strategy.md) — API 버전 관리 전략 |
+| 반복 지출 스케줄/수정 | [ADR-B12](docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](docs/adr/ADR-B13-recurring-expense-update.md) — `@Scheduled`, 즉시 전체 반영 정책 |
+| Flyway 마이그레이션 작성 | [ADR-B15](docs/adr/ADR-B15-flyway-backtick-convention.md) — SQL 백틱 컨벤션 (예약어 이스케이프) |
+| 패키지/도메인 구조 변경 | [ADR-B16](docs/adr/ADR-B16-domain-package-structure.md) — 도메인 기반 패키지 리팩토링 |
+| 소셜 로그인 서명 검증 | [ADR-B17](docs/adr/ADR-B17-social-login-signature.md) — 프론트엔드 서버 서명 필수 |
+| 외부 에이전트 연동 토큰 | [ADR-B18](docs/adr/ADR-B18-agent-integration-token.md) — 사용자별 토큰과 허용 경로 |
+| JWT 발급과 검증 | [ADR-B19](docs/adr/ADR-B19-jwt-token-type-claim.md) — access 와 refresh 를 `typ` 클레임으로 구분, `typ` 없는 토큰 거부 |
+| 요청 응답 로깅, 예외 로그 | [ADR-B20](docs/adr/ADR-B20-log-body-policy.md) — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
+| 업무 날짜, Clock 또는 스케줄러 시간대 변경 | [ADR-B21](docs/adr/ADR-B21-business-date-asia-seoul.md) — 업무 날짜는 Asia/Seoul, 기본 Clock과 감사 시각은 JVM 기준 유지 |
+| 백엔드 포맷, 구조·코드 모양 검사 | [ADR-B22](docs/adr/ADR-B22-static-analysis-tools.md) — Spotless, ArchUnit, Checkstyle 로 검사하고 기존 구조 위반은 기준 파일에서 관리 |
 
 ---
 
@@ -72,7 +66,7 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 # 포맷, Checkstyle, ArchUnit 검사
 ./gradlew qualityCheck --no-daemon
 
-# 통합 검증 (CI 와 동일)
+# 통합 검증
 ./gradlew qualityCheck test build --no-daemon
 
 # 로컬 MySQL 실행 (Docker)
@@ -88,10 +82,9 @@ docker compose -f docker/compose.yml up -d
 
 ## Architecture
 
-도메인 기반 패키지 구조 (ADR-B16). 패키지 경로: `com.bifos.accountbook`.
+도메인 기반 패키지 구조 ([ADR-B16](docs/adr/ADR-B16-domain-package-structure.md)). 패키지 경로: `com.bifos.accountbook`.
 
-각 도메인 내부 의존성은 `presentation → application → domain ← infra` 이다.
-infra 는 domain 인터페이스를 구현한다. Controller 는 Repository 를 직접 주입받지 않는다.
+레이어 방향과 Controller 의 Repository 직접 의존은 ArchUnit 이 막는다(아래 「코드 스타일」 표).
 
 도메인 목록, 상세 구조, 레이어 책임은 [`docs/code-architecture.md`](docs/code-architecture.md) 의 「패키지 구조」 가 소유한다.
 
@@ -99,45 +92,9 @@ infra 는 domain 인터페이스를 구현한다. Controller 는 Repository 를 
 
 ## Key Patterns
 
-### 인증 & 소유권 검증
+인증과 소유권 검증, Repository 배치, 이벤트 발행의 코드 모양은 [`docs/code-architecture.md`](docs/code-architecture.md) 의 「핵심 패턴」 이 소유한다.
 
-```java
-// Controller: @LoginUser로 인증 사용자 주입
-public ResponseEntity<?> someEndpoint(@LoginUser LoginUserDto loginUser, ...) { }
-
-// Service: @ValidateFamilyAccess AOP로 가족 멤버십 자동 검증
-@ValidateFamilyAccess
-@Transactional
-public SomeResponse doSomething(@UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, ...) { }
-```
-
-모든 가족 리소스(지출, 카테고리, 알림 등)는 반드시 `familyUuid`를 URL에 포함하여 소유권 검증을 가능하게 한다:
-
-```
-GET    /families/{familyUuid}/categories
-POST   /families/{familyUuid}/categories
-PUT    /families/{familyUuid}/categories/{categoryUuid}
-DELETE /families/{familyUuid}/categories/{categoryUuid}
-```
-
-Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-tokens` 는 위 URL 규칙의 예외다.
-
-### Repository 패턴
-
-`{domain}/domain/repository/` 에 인터페이스를 선언하고 `{domain}/infra/repository/impl/` 에 JPA/QueryDSL 구현체를 둔다.
-Spring Data 인터페이스는 `{domain}/infra/repository/jpa/` 에 둔다.
-
-```java
-// domain - 인터페이스만
-public interface CategoryRepository {
-    Optional<Category> findActiveByUuid(CustomUuid uuid);
-}
-
-// infra - JPA + QueryDSL 구현
-@Repository
-@RequiredArgsConstructor
-public class CategoryRepositoryImpl implements CategoryRepository { ... }
-```
+Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-tokens` 는 가족 리소스 URL 에 `familyUuid` 를 넣는 규칙의 예외다.
 
 ### CustomUuid
 
@@ -152,20 +109,6 @@ public class CategoryRepositoryImpl implements CategoryRepository { ... }
 `BusinessException(ErrorCode.XXX)` 를 사용하며 HTTP 상태 코드는 `ErrorCode` 가 정한다.
 
 ### 이벤트 기반 사이드이펙트
-
-지출 생성/수정은 Spring Application Event 로 사이드이펙트(예산 알림)를 트리거한다:
-
-```java
-// Service: 이벤트 발행
-applicationEventPublisher.publishEvent(new ExpenseCreatedEvent(familyUuid, date));
-
-// Listener: 트랜잭션 커밋 후 처리 (AFTER_COMMIT)
-@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-public void handleExpenseCreated(ExpenseCreatedEvent event) {
-    budgetAlertService.checkAndCreateBudgetAlert(...);
-    // 예외는 삼킴 — 알림 실패가 지출 생성을 막으면 안 됨
-}
-```
 
 `Notification` 은 예산 50%/80%/100% 초과 시 생성된다(`BUDGET_50_EXCEEDED`, `BUDGET_80_EXCEEDED`, `BUDGET_100_EXCEEDED`).
 `(family_uuid, type, alert_month)` 기준으로 중복을 확인한다(`V9__create_notifications_table.sql`).
@@ -186,7 +129,7 @@ AFTER_COMMIT 리스너에서 DB 에 쓰려면 `@Transactional(propagation = REQU
 ### Entity 규칙
 
 - `@Entity` + `@Getter` + `@Builder` + `@NoArgsConstructor` + `@AllArgsConstructor`
-- **`@Data` 사용 금지** (equals/hashCode 연관관계 무한루프 위험)
+- `@Data` 는 Checkstyle 이 막는다(equals/hashCode 연관관계 무한루프 위험)
 - PK: `Long id` (auto_increment), 관계: UUID 기반
 - Soft Delete: `status` Enum (`ACTIVE`, `DELETED`). FamilyMember 는 `ACTIVE`, `LEFT`
 
@@ -203,7 +146,7 @@ AFTER_COMMIT 리스너에서 DB 에 쓰려면 `@Transactional(propagation = REQU
 ### 코드 스타일 (Google Java Style + Naver Convention)
 
 - 포맷은 `./gradlew spotlessApply --no-daemon` 으로 적용한다.
-- 검사는 `./gradlew qualityCheck --no-daemon` 으로 실행한다. 규칙의 근거는 ADR-B22다.
+- 검사는 `./gradlew qualityCheck --no-daemon` 으로 실행한다. 규칙의 근거는 [ADR-B22](docs/adr/ADR-B22-static-analysis-tools.md)다.
 - google-java-format 이 import를 기본으로 정렬하므로 `spotlessApply` 뒤에는 import 순서를 따로 바꾸지 않는다.
 - 한국어 발음 표기 식별자 금지 (`jibun` ❌, `address` ✅)
 
@@ -266,9 +209,9 @@ class SomeServiceTest extends TestFixturesSupport {
 
 ### 핵심 테스트 원칙
 
-- **`@Transactional` 테스트 사용 금지** — 실제 커밋 여부 검증을 위해
+- 테스트의 `@Transactional` 은 ArchUnit 이 막는다. 실제 커밋 여부를 검증하기 위해서다
 - **Service/Repository 모킹 금지** — 외부 API만 모킹
-- DB: H2 in-memory (`test` 프로파일)
+- DB: H2 in-memory, MySQL 모드 (`test` 프로파일)
 - DB 정리: `@FosSpringBootTest` 가 붙이는 `DatabaseCleanupListener`
 
 ---
@@ -285,8 +228,8 @@ class SomeServiceTest extends TestFixturesSupport {
 **주요 도메인 개념**:
 
 - `expenses.exclude_from_budget` / `categories.exclude_from_budget`: 예산 집계에서 제외하는 플래그 (예: 보험, 저축)
-- `categories.type`: `EXPENSE` 또는 `INCOME`. 지출과 반복 지출은 지출 카테고리만, 수입은 수입 카테고리만 쓴다 (ADR-B23)
-- `categories.is_default`: 종류마다 하나(지출 「미분류」, 수입 「기타 수입」). 카테고리를 지우면 지출과 반복 지출은 미분류로, 수입은 기타 수입으로 옮긴다. 기본 카테고리는 삭제 불가 (ADR-B23)
+- `categories.type`: `EXPENSE` 또는 `INCOME`. 지출과 반복 지출은 지출 카테고리만, 수입은 수입 카테고리만 쓴다 ([ADR-B23](docs/adr/ADR-B23-category-type.md))
+- `categories.is_default`: 종류마다 하나(지출 「미분류」, 수입 「기타 수입」). 카테고리를 지우면 지출과 반복 지출은 미분류로, 수입은 기타 수입으로 옮긴다. 기본 카테고리는 삭제 불가 ([ADR-B23](docs/adr/ADR-B23-category-type.md))
 
 ---
 
