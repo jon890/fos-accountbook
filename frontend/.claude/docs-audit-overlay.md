@@ -26,7 +26,7 @@ ls docs/*.md docs/adr/*.md
 
 - 결정 하나당 `docs/adr/ADR-FNN-{slug}.md` 파일 하나를 둔다.
 - `docs/adr/INDEX.md` 표에 번호, 결정, 상태를 한 줄로 기록한다.
-- 파일과 목록의 작성 규칙은 `plan-overlay.md` 의 「ADR 표기 중 이 레포에서만 다른 것」 이 소유한다.
+- 파일과 목록의 작성 규칙은 `technical-design-overlay.md` 의 「ADR 표기 중 이 레포에서만 다른 것」 이 소유한다.
 
 ## ADR Index 동기화 검증
 
