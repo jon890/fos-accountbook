@@ -1,21 +1,20 @@
 # Multi-stage build for Next.js application
 
-# Stage 1: Install dependencies
-FROM node:24.22.3-alpine AS deps
-
-RUN corepack enable && corepack prepare pnpm@10.22.0 --activate
+# Build stages share the package manager pinned in package.json
+FROM node:26.13.1-alpine AS base
 
 WORKDIR /app
+COPY package.json ./
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 
-COPY package.json pnpm-lock.yaml ./
+# Stage 1: Install dependencies
+FROM base AS deps
+
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # Stage 2: Build
-FROM node:24.22.3-alpine AS builder
-
-RUN corepack enable && corepack prepare pnpm@10.22.0 --activate
-
-WORKDIR /app
+FROM base AS builder
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -31,7 +30,7 @@ ENV SKIP_ENV_VALIDATION=true
 RUN pnpm build
 
 # Stage 3: Runtime
-FROM node:24.22.3-alpine AS runner
+FROM node:26.13.1-alpine AS runner
 
 WORKDIR /app
 
@@ -40,11 +39,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # 실행에는 Node.js만 필요하므로 패키지 도구와 캐시 제거
 RUN rm -rf /usr/local/lib/node_modules/npm \
-    /usr/local/lib/node_modules/corepack \
-    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-    /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-    /root/.cache/node/corepack /root/.npm
+    /root/.npm
 
 # 비루트 사용자 생성
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs

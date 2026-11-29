@@ -2,9 +2,9 @@
   "name": "fos-accountbook",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.22.0",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=26.13.1 <27"
   },
   "scripts": {
     "dev": "next dev",
