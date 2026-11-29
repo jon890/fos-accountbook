@@ -324,6 +324,30 @@ describe("내역 페이지", () => {
       expect(mockGetMembers).not.toHaveBeenCalled();
     });
 
+    it("세션이 만료됐으면 실패 화면 대신 로그인으로 보낸다", async () => {
+      jest.mocked(getRecurringIncomesAction).mockResolvedValue({
+        success: false,
+        error: { code: "A002", message: "세션이 만료되었습니다" },
+      });
+
+      const { list } = await recurringSlot({ kind: "income" });
+
+      await expect(renderWrapper(list)).rejects.toThrow("redirect");
+      expect(redirect).toHaveBeenCalledWith(expect.stringContaining("/auth/signin"));
+    });
+
+    it("인증 외의 조회 실패는 정기 수입 실패 화면을 보인다", async () => {
+      jest.mocked(getRecurringIncomesAction).mockResolvedValue({
+        success: false,
+        error: { code: "C003", message: "서버 오류" },
+      });
+
+      const { list } = await recurringSlot({ kind: "income" });
+
+      await expect(renderWrapper(list)).resolves.toBeTruthy();
+      expect(redirect).not.toHaveBeenCalled();
+    });
+
     it("조회 월을 고르지 않았으면 서울 기준 이번 달을 조회한다", async () => {
       mockGetMonthRange.mockImplementation((timezone?: string) =>
         timezone === "Asia/Seoul"
