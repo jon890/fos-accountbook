@@ -29,7 +29,7 @@ ADR 파일 이름과 예시는 `frontend/.claude/technical-design-overlay.md` �
 ## 검증
 
 - 반복 함정 목록은 `frontend/.claude/skills/_shared/common-pitfalls.md` 의 「작업종류→함정 인덱스」 에서 해당 행만 읽는다.
-- `frontend/` 아래 markdown(`docs/`, `.claude/skills/`)은 `pnpm lint:md` 가 Tailwind arbitrary class 위험 패턴을 검출한다. 루트 `tasks/` 는 Tailwind 스캔 범위 밖이다(ADR-F29).
+- `frontend/` 아래 markdown(`docs/`, `.claude/skills/`)은 `pnpm lint:md` 가 Tailwind arbitrary class 위험 패턴을 검출한다. 루트 `tasks/` 는 Tailwind 스캔 범위 밖이다([ADR-F29](../docs/adr/ADR-F29-tailwind-markdown-scan.md)).
 
 ## plan / ADR 네이밍
 
