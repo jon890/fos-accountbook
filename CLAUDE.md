@@ -57,7 +57,7 @@ cd plugin && bun install --frozen-lockfile && bun test && bun run typecheck
 - md 파일을 바꾸면 `python3 scripts/check-adr-links.py` 로 docs CI 와 같은 검사를 실행한다.
 
 백엔드 `gradle-wrapper.jar` 는 추적하지 않는다.
-jar 가 없으면 먼저 `cd backend && mise exec gradle@9.8.0 -- gradle wrapper --gradle-version 9.8.0` 으로 만든다. jar 는 커밋하지 않는다.
+jar 가 없으면 먼저 `cd backend && mise exec gradle@9.9.2 -- gradle wrapper --gradle-version 9.9.2` 으로 만든다. jar 는 커밋하지 않는다.
 백엔드 CI 가 매번 `gradle wrapper` 로 만드는 관례와 같다.
 
 ### 브랜치 명명

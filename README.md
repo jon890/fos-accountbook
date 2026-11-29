@@ -35,13 +35,13 @@ flowchart LR
 | 디렉터리 | 내용 | 기술 |
 | --- | --- | --- |
 | [`frontend/`](frontend/) | 웹 화면과 Server Action | Next.js 16, React 19, TypeScript, Tailwind CSS v4, shadcn/ui, NextAuth v5 |
-| [`backend/`](backend/) | REST API (`/api/v1`) | Java 21, Spring Boot 4, Spring Data JPA, QueryDSL, Flyway, MySQL 8.4 |
+| [`backend/`](backend/) | REST API (`/api/v1`) | Java 25, Spring Boot 4, Spring Data JPA, QueryDSL, Flyway, MySQL 8.4 |
 | [`plugin/`](plugin/) | 외부 에이전트가 가계부 API 를 부르는 MCP 플러그인과 스킬 | TypeScript, Bun, MCP TypeScript SDK |
 | [`docs/`](docs/) | 저장소 전체 결정 (ADR-M) | |
 
 ## 로컬 실행
 
-도구 버전은 [`.tool-versions`](.tool-versions) 가 정한다(Node 24, pnpm 10, Java 21).
+도구 버전은 [`.tool-versions`](.tool-versions) 가 정한다(Node 26, pnpm 12, Java 25).
 
 ```bash
 # 1. MySQL (호스트 포트 13306)

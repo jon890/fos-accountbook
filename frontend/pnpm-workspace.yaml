@@ -1,0 +1,3 @@
+allowBuilds:
+  # `@parcel/watcher` uses the prebuilt binary for each supported platform.
+  '@parcel/watcher': false

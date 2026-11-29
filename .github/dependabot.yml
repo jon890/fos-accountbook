@@ -4,7 +4,6 @@
 version: 2
 updates:
   # npm 의존성 업데이트 (pnpm 사용)
-  # Node.js 24 사용 중 (@types/node v24 범위 유지)
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
@@ -21,11 +20,11 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
-    # Node.js 24 사용 중이므로 @types/node v25+ 무시
+    # Node.js 26 런타임보다 높은 메이저의 타입은 받지 않는다
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-        versions: [">=25.0.0"]
+        versions: [">=27.0.0"]
       # typescript-eslint 가 TS 7 을 지원하지 않아 lint 가 멈춘다 (peer: typescript <6.1.0).
       # 지원하는 typescript-eslint 가 나오면 이 규칙을 지운다
       - dependency-name: "typescript"
@@ -130,11 +129,11 @@ updates:
       - "docker"
     commit-message:
       prefix: "chore(docker)"
-    # Java 21 버전 고정 (25 버전 업그레이드 무시)
+    # Java 25 LTS 고정
     ignore:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
-        versions: [">=22"]
+        versions: [">=26"]
 
   # Docker 이미지 업데이트 (frontend)
   - package-ecosystem: "docker"
@@ -152,7 +151,7 @@ updates:
       - "docker"
     commit-message:
       prefix: "chore(docker)"
-    # Node 24 LTS 고정 (major 업그레이드 무시, 패치와 minor 만 받는다)
+    # Node 26 LTS 고정 (major 업그레이드 무시, 패치와 minor 만 받는다)
     ignore:
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]

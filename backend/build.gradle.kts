@@ -13,7 +13,7 @@ val querydslDir = "build/generated/querydsl"
 
 group = "com.bifos"
 version = "1.0-SNAPSHOT"
-java.sourceCompatibility = JavaVersion.VERSION_21
+java.sourceCompatibility = JavaVersion.VERSION_25
 
 configurations {
     compileOnly {
