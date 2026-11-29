@@ -1,0 +1,6 @@
+.env
+private/
+data/
+logs/
+tmp/
+node_modules/

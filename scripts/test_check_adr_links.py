@@ -8,7 +8,12 @@ import unittest
 
 
 SCRIPT = Path(__file__).with_name("check-adr-links.py")
-ADR_DIRS = (("docs/adr", "M"), ("frontend/docs/adr", "F"), ("backend/docs/adr", "B"))
+ADR_DIRS = (
+    ("docs/adr", "M"),
+    ("frontend/docs/adr", "F"),
+    ("backend/docs/adr", "B"),
+    ("plugin/docs/adr", "P"),
+)
 
 
 class AdrLinksTest(unittest.TestCase):
@@ -53,6 +58,12 @@ class AdrLinksTest(unittest.TestCase):
             with self.subTest(target=target):
                 self.write("frontend/docs/adr/ADR-F01-example.md", f"[Missing]({target})\n")
                 self.assert_result(1, "missing ADR link target")
+
+    def test_plugin_adr_links_are_checked(self):
+        self.write("plugin/docs/flow.md", "[Valid](adr/ADR-P01-example.md)\n")
+        self.assert_result(0, "OK:")
+        self.write("plugin/docs/flow.md", "[Missing](adr/ADR-P02-missing.md)\n")
+        self.assert_result(1, "missing ADR link target")
 
     def test_missing_index_link_target(self):
         self.write("README.md", "[Missing](missing/adr/INDEX.md)\n")
