@@ -413,6 +413,12 @@ GET    /families/{uuid}/recurring-expenses/monthly-total      이번달 합계
 PUT    /families/{uuid}/recurring-expenses/{uuid}             수정 (즉시 전체 반영, ADR-B13)
 DELETE /families/{uuid}/recurring-expenses/{uuid}             종료 (ENDED, Soft Delete)
 
+# [recurring] 반복 수입
+POST   /families/{uuid}/recurring-incomes                     설정 등록 (schedule: DAY_OF_MONTH 1~31 또는 LAST_DAY, 다음 날부터 적용)
+GET    /families/{uuid}/recurring-incomes                     활성 목록 (month=YYYY-MM, 기본 한국 시간 이번 달, processedForMonth 포함)
+PUT    /families/{uuid}/recurring-incomes/{uuid}              보낸 필드만 수정 (일정이 바뀔 때만 적용 시작일 갱신)
+DELETE /families/{uuid}/recurring-incomes/{uuid}              종료 (ENDED, 기록된 수입 유지)
+
 # [invitation] 초대
 POST   /invitations/families/{uuid}           초대장 생성 (OWNER)
 GET    /invitations/families/{uuid}           초대장 목록

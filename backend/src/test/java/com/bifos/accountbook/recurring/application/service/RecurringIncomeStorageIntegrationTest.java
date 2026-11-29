@@ -22,6 +22,7 @@ import com.bifos.accountbook.recurring.domain.value.RecurringIncomeStatus;
 import com.bifos.accountbook.shared.TestFixturesSupport;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
+import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -138,29 +139,28 @@ class RecurringIncomeStorageIntegrationTest extends TestFixturesSupport {
                 .effectiveFrom(previousEffectiveDate)
                 .build());
     var uuid = income.getUuid();
-    var changedAmount =
-        service.update(
-            owner.getUuid(),
-            family.getUuid(),
-            uuid,
-            new Settings(null, null, BigDecimal.valueOf(200), null));
+    service.update(
+        owner.getUuid(),
+        family.getUuid(),
+        uuid,
+        new Settings(null, null, BigDecimal.valueOf(200), null));
+    var changedAmount = stored(uuid);
     assertThat(changedAmount.getEffectiveFrom()).isEqualTo(previousEffectiveDate);
     assertThat(changedAmount.getAmount()).isEqualByComparingTo("200");
 
-    var sameDate =
-        service.update(
-            owner.getUuid(),
-            family.getUuid(),
-            uuid,
-            new Settings(null, null, null, new RecurringIncomeSchedule(31)));
-    assertThat(sameDate.getEffectiveFrom()).isEqualTo(previousEffectiveDate);
+    service.update(
+        owner.getUuid(),
+        family.getUuid(),
+        uuid,
+        new Settings(null, null, null, new RecurringIncomeSchedule(31)));
+    assertThat(stored(uuid).getEffectiveFrom()).isEqualTo(previousEffectiveDate);
 
-    var lastDay =
-        service.update(
-            owner.getUuid(),
-            family.getUuid(),
-            uuid,
-            new Settings(null, null, null, RecurringIncomeSchedule.lastDay()));
+    service.update(
+        owner.getUuid(),
+        family.getUuid(),
+        uuid,
+        new Settings(null, null, null, RecurringIncomeSchedule.lastDay()));
+    var lastDay = stored(uuid);
     assertThat(lastDay.getEffectiveFrom()).isEqualTo(NEXT_BUSINESS_DATE);
     assertThat(lastDay.getDayOfMonth()).isZero();
   }
@@ -190,7 +190,7 @@ class RecurringIncomeStorageIntegrationTest extends TestFixturesSupport {
             service
                 .update(
                     member.getUuid(), family.getUuid(), uuid, new Settings(null, "급여", null, null))
-                .getName())
+                .name())
         .isEqualTo("급여");
     membership.leave();
     familyMemberRepository.save(membership);
@@ -291,10 +291,16 @@ class RecurringIncomeStorageIntegrationTest extends TestFixturesSupport {
   }
 
   private RecurringIncome createIncome() {
-    return service.create(
-        owner.getUuid(),
-        family.getUuid(),
-        new Settings(incomeCategory.getUuid(), "월세", AMOUNT, new RecurringIncomeSchedule(31)));
+    var info =
+        service.create(
+            owner.getUuid(),
+            family.getUuid(),
+            new Settings(incomeCategory.getUuid(), "월세", AMOUNT, new RecurringIncomeSchedule(31)));
+    return stored(CustomUuid.from(info.uuid()));
+  }
+
+  private RecurringIncome stored(CustomUuid uuid) {
+    return repository.findActiveByFamilyUuidAndUuid(family.getUuid(), uuid).orElseThrow();
   }
 
   @TestConfiguration

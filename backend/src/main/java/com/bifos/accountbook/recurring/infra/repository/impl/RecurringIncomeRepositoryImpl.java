@@ -5,6 +5,7 @@ import com.bifos.accountbook.recurring.domain.repository.RecurringIncomeReposito
 import com.bifos.accountbook.recurring.domain.value.RecurringIncomeStatus;
 import com.bifos.accountbook.recurring.infra.repository.jpa.RecurringIncomeJpaRepository;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -25,6 +26,12 @@ public class RecurringIncomeRepositoryImpl implements RecurringIncomeRepository 
       CustomUuid familyUuid, CustomUuid uuid) {
     return jpaRepository.findByFamilyUuidAndUuidAndStatus(
         familyUuid, uuid, RecurringIncomeStatus.ACTIVE);
+  }
+
+  @Override
+  public List<RecurringIncome> findAllActiveByFamilyUuid(CustomUuid familyUuid) {
+    return jpaRepository.findAllByFamilyUuidAndStatusOrderByIdAsc(
+        familyUuid, RecurringIncomeStatus.ACTIVE);
   }
 
   @Override

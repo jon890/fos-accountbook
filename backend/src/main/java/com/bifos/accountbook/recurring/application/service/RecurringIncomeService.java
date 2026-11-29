@@ -1,13 +1,16 @@
 package com.bifos.accountbook.recurring.application.service;
 
+import com.bifos.accountbook.category.application.dto.CategoryInfo;
 import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.repository.CategoryRepository;
 import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
+import com.bifos.accountbook.recurring.application.dto.RecurringIncomeInfo;
 import com.bifos.accountbook.recurring.domain.entity.RecurringIncome;
 import com.bifos.accountbook.recurring.domain.repository.RecurringIncomeRepository;
+import com.bifos.accountbook.recurring.domain.repository.RecurringIncomeRunRepository;
 import com.bifos.accountbook.recurring.domain.value.RecurringIncomeSchedule;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
@@ -16,6 +19,11 @@ import com.bifos.accountbook.shared.value.CustomUuid;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,9 +31,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class RecurringIncomeService {
 
   private final RecurringIncomeRepository recurringIncomeRepository;
+  private final RecurringIncomeRunRepository recurringIncomeRunRepository;
   private final CategoryService categoryService;
   private final CategoryRepository categoryRepository;
   private final FamilyRepository familyRepository;
@@ -36,7 +46,7 @@ public class RecurringIncomeService {
       CustomUuid categoryUuid, String name, BigDecimal amount, RecurringIncomeSchedule schedule) {}
 
   @Transactional
-  public RecurringIncome create(CustomUuid userUuid, CustomUuid familyUuid, Settings settings) {
+  public RecurringIncomeInfo create(CustomUuid userUuid, CustomUuid familyUuid, Settings settings) {
     lockFamilyForMember(userUuid, familyUuid);
     if (settings.categoryUuid() == null
         || settings.name() == null
@@ -45,20 +55,22 @@ public class RecurringIncomeService {
       throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "반복 수입 설정의 필수 값이 누락되었습니다");
     }
     validateSettings(familyUuid, settings);
-    return recurringIncomeRepository.save(
-        RecurringIncome.builder()
-            .familyUuid(familyUuid)
-            .categoryUuid(settings.categoryUuid())
-            .userUuid(userUuid)
-            .name(settings.name())
-            .amount(settings.amount())
-            .schedule(settings.schedule())
-            .effectiveFrom(nextBusinessDate())
-            .build());
+    RecurringIncome saved =
+        recurringIncomeRepository.save(
+            RecurringIncome.builder()
+                .familyUuid(familyUuid)
+                .categoryUuid(settings.categoryUuid())
+                .userUuid(userUuid)
+                .name(settings.name())
+                .amount(settings.amount())
+                .schedule(settings.schedule())
+                .effectiveFrom(nextBusinessDate())
+                .build());
+    return toInfo(familyUuid, saved);
   }
 
   @Transactional
-  public RecurringIncome update(
+  public RecurringIncomeInfo update(
       CustomUuid userUuid, CustomUuid familyUuid, CustomUuid uuid, Settings settings) {
     lockFamilyForMember(userUuid, familyUuid);
     RecurringIncome income = findActive(familyUuid, uuid);
@@ -69,7 +81,27 @@ public class RecurringIncomeService {
         settings.amount(),
         settings.schedule(),
         nextBusinessDate());
-    return income;
+    return toInfo(familyUuid, income);
+  }
+
+  /** 활성 설정 목록과 요청 월의 처리 여부. month 가 null 이면 한국 시간 이번 달이다. */
+  public List<RecurringIncomeInfo> getAll(
+      CustomUuid userUuid, CustomUuid familyUuid, YearMonth month) {
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    YearMonth target = month != null ? month : currentMonth();
+    List<RecurringIncome> incomes = recurringIncomeRepository.findAllActiveByFamilyUuid(familyUuid);
+    Set<CustomUuid> processed =
+        recurringIncomeRunRepository.findProcessedUuids(
+            incomes.stream().map(RecurringIncome::getUuid).toList(), target);
+    Map<CustomUuid, CategoryInfo> categories = categoryMap(familyUuid);
+    return incomes.stream()
+        .map(
+            income ->
+                RecurringIncomeInfo.from(
+                    income,
+                    categories.get(income.getCategoryUuid()),
+                    processed.contains(income.getUuid())))
+        .toList();
   }
 
   @Transactional
@@ -101,6 +133,23 @@ public class RecurringIncomeService {
             () ->
                 new BusinessException(ErrorCode.RECURRING_INCOME_NOT_FOUND)
                     .addParameter("uuid", uuid.getValue()));
+  }
+
+  private RecurringIncomeInfo toInfo(CustomUuid familyUuid, RecurringIncome income) {
+    boolean processed =
+        recurringIncomeRunRepository.existsByRecurringIncomeUuidAndYearMonth(
+            income.getUuid(), currentMonth());
+    return RecurringIncomeInfo.from(
+        income, categoryMap(familyUuid).get(income.getCategoryUuid()), processed);
+  }
+
+  private Map<CustomUuid, CategoryInfo> categoryMap(CustomUuid familyUuid) {
+    return categoryService.getFamilyCategoriesEntity(familyUuid).stream()
+        .collect(Collectors.toMap(Category::getUuid, CategoryInfo::from, (a, b) -> a));
+  }
+
+  private YearMonth currentMonth() {
+    return YearMonth.now(clock.withZone(BusinessTime.ZONE));
   }
 
   private LocalDate nextBusinessDate() {
