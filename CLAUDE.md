@@ -9,10 +9,12 @@
 |---|---|---|
 | `frontend/` | Next.js 프론트엔드 | `frontend/CLAUDE.md` |
 | `backend/` | Spring Boot 백엔드 | `backend/CLAUDE.md` |
+| `plugin/` | 가계부 MCP 플러그인 | `plugin/CLAUDE.md` |
 | `docs/adr/INDEX.md` | 저장소 전체 결정 (ADR-M) | — |
 
 프론트엔드 결정은 `frontend/docs/adr/INDEX.md` 의 ADR-F, 백엔드 결정은 `backend/docs/adr/INDEX.md` 의 ADR-B, 저장소 전체 결정은 루트 `docs/adr/INDEX.md` 의 ADR-M 이 소유한다.
 합친 배경은 ADR-M01 이다.
+가계부 플러그인 결정은 `plugin/docs/adr/INDEX.md` 의 ADR-P 가 소유한다. 플러그인을 옮겨 온 배경은 ADR-M03 이다.
 API 를 함께 바꾸는 변경은 PR 하나로 낸다.
 
 ## 핵심 워크플로우 스킬
@@ -48,6 +50,7 @@ API 를 함께 바꾸는 변경은 PR 하나로 낸다.
 ```bash
 cd frontend && pnpm tsc --noEmit && pnpm lint && pnpm lint:md && pnpm test
 cd backend && ./gradlew qualityCheck test
+cd plugin && bun install --frozen-lockfile && bun test && bun run typecheck
 ```
 
 - 검증 명령을 `&` 로 병렬 실행한 뒤 인자 없는 `wait` 로 기다리지 않는다. 인자 없는 `wait` 는 앞 명령이 실패해도 0 으로 끝난다.

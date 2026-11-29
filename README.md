@@ -36,6 +36,7 @@ flowchart LR
 | --- | --- | --- |
 | [`frontend/`](frontend/) | 웹 화면과 Server Action | Next.js 16, React 19, TypeScript, Tailwind CSS v4, shadcn/ui, NextAuth v5 |
 | [`backend/`](backend/) | REST API (`/api/v1`) | Java 21, Spring Boot 4, Spring Data JPA, QueryDSL, Flyway, MySQL 8.4 |
+| [`plugin/`](plugin/) | 외부 에이전트가 가계부 API 를 부르는 MCP 플러그인과 스킬 | TypeScript, Bun, MCP TypeScript SDK |
 | [`docs/`](docs/) | 저장소 전체 결정 (ADR-M) | |
 
 ## 로컬 실행
@@ -71,6 +72,7 @@ cd backend && ./gradlew qualityCheck test
 | 워크플로 | 하는 일 |
 | --- | --- |
 | `frontend-ci.yml`, `backend-ci.yml` | PR 과 main push 마다 타입 검사, lint, 테스트 |
+| `plugin-ci.yml` | `plugin/` 이 바뀐 PR 과 main push 에서 플러그인 테스트와 타입 검사 |
 | `docs-ci.yml` | 문서가 바뀐 PR 에서 ADR 링크 검사 |
 | `claude-code-review.yml` | PR 자동 코드 리뷰. 재실행은 `/review` 댓글 |
 | `frontend-image.yml`, `backend-image.yml` | main 에 머지되면 이미지를 `ghcr.io/jon890/fos-accountbook-{frontend,backend}` 로 올린다 |
@@ -91,3 +93,4 @@ DB 스키마는 백엔드가 시작할 때 Flyway 가 적용한다.
 | [docs/adr/INDEX.md](docs/adr/INDEX.md) | 저장소 전체 결정 (ADR-M) |
 | [frontend/docs/](frontend/docs/) | 프론트엔드 요구사항, 흐름, 구조, 결정 (ADR-F) |
 | [backend/docs/](backend/docs/) | 백엔드 요구사항, 흐름, 스키마, 결정 (ADR-B) |
+| [plugin/docs/](plugin/docs/) | 가계부 플러그인 범위, 흐름, 데이터 계약, 결정 (ADR-P) |
