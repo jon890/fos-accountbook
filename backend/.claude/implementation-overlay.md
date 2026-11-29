@@ -19,32 +19,6 @@
 - **executor**: 레포 전용 executor 없음 — 코어 기본값 `oh-my-claudecode:executor` 사용.
 - **docs-verifier**: 레포 전용 docs-verifier 없음 — `oh-my-claudecode:architect` (opus, read-only) 를 대신 쓴다. 검증 항목은 아래 "docs-verifier 검증 관점" 참조.
 
-## task 스키마 세부
-
-`index.json` 필드명이 코어 예시와 다르다. 아래 필드는 미사용:
-
-- `total_phases`
-- `created_at`
-- `current_phase`
-- `depends_on`
-- `related_docs`
-
-
-```jsonc
-{
-  "plan": "be-plan{N}",
-  "slug": "{kebab-slug}",
-  "title": "한 줄 제목",
-  "issue": "#{GitHub 이슈 번호}",   // 없으면 생략
-  "status": "pending",              // pending | in_progress | completed | failed
-  "phases": [
-    { "id": "phase-01", "title": "...", "file": "phase-01.md", "execution_profile": "standard", "status": "pending" }
-  ]
-}
-```
-
-phase 파일 경로: `tasks/{plan}-{slug}/phase-{N}.md`.
-
 ## common-pitfalls 경로
 
 `backend/.claude/skills/_shared/common-critic-patterns.md` — **파일명이 `common-pitfalls.md` 가 아니다** (다른 레포와 다름, 혼동 주의).

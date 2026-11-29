@@ -24,30 +24,6 @@
 cd frontend && pnpm install
 ```
 
-## index.json 스키마
-
-이 저장소가 써 온 `tasks/fe-plan{N}-*/index.json` 형식이다. 코어 예시와 필드 이름이 다르다.
-
-```jsonc
-{
-  "name": "fe-plan{N}-{slug}",           // 디렉터리명과 일치
-  "description": "무엇을 구현하는 plan인지 한 줄 + (있으면) v2 갱신 요약",
-  "status": "pending",                   // pending | completed
-  "created_at": "2026-07-16",            // YYYY-MM-DD
-  "total_phases": 4,                     // phases 배열 길이와 일치
-  "related_docs": ["frontend/docs/adr/INDEX.md", "frontend/CLAUDE.md"],
-  "phases": [
-    {
-      "number": 1,                       // 1부터 순차 증가
-      "file": "phase-01.md",
-      "title": "phase 제목",
-      "execution_profile": "standard",   // fast | standard | deep
-      "status": "pending"                // pending | completed
-    }
-  ]
-}
-```
-
 ## 반복 함정 목록
 
 `frontend/.claude/skills/_shared/common-pitfalls.md` 를 쓴다.

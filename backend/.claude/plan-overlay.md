@@ -72,26 +72,3 @@ gh pr list --state open --json number,headRefName,title --jq '.[] | "\(.headRefN
 ADR 번호는 `ADR-B` 접두어(backend 전용, 프론트엔드 `fos-accountbook` 과 번호 공간 분리).
 새 결정은 `docs/adr/ADR-BNN-{slug}.md` 를 만들고 `docs/adr/INDEX.md` 표에 한 줄을 더한다.
 링크는 앵커 없이 파일로 연결한다.
-
-## index.json 스키마 (레포 특화 — 코어 예시와 필드명 다름)
-
-```jsonc
-{
-  "plan": "plan{N}",
-  "slug": "{kebab-slug}",
-  "title": "한 줄 제목",
-  "issue": "#{GitHub 이슈 번호}",   // 없으면 생략
-  "status": "pending",              // pending | in_progress | completed | failed
-  "phases": [
-    {
-      "id": "phase-01",
-      "title": "phase 제목",
-      "file": "phase-01.md",
-      "execution_profile": "standard",   // fast | standard | deep
-      "status": "pending"
-    }
-  ]
-}
-```
-
-`total_phases`/`created_at`/`current_phase`/`depends_on`/`related_docs` 필드는 이 레포에서 쓰지 않는다.

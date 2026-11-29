@@ -1,7 +1,7 @@
 # fos-accountbook implementation 오버레이 (저장소 공통)
 
 `implementation` 스킬에 저장소 공통 값을 준다.
-검증 명령과 index.json 스키마는 하위 프로젝트 오버레이가 소유한다.
+검증 명령은 하위 프로젝트 오버레이가 소유한다. index.json 양식은 plan 스킬의 템플릿이 소유한다.
 
 ## 저장소 배치
 
