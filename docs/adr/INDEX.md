@@ -8,3 +8,4 @@
 | [ADR-M01](ADR-M01-frontend-backend-monorepo.md) | 프론트엔드와 백엔드를 한 저장소로 합친다 | accepted |
 | [ADR-M02](ADR-M02-individual-adr-files.md) | ADR 은 결정 하나당 파일 하나로 두고 INDEX 로 찾는다 | accepted |
 | [ADR-M03](ADR-M03-accountbook-plugin-in-repo.md) | 가계부 MCP 플러그인을 이 저장소의 plugin/ 에서 관리한다 | accepted |
+| [ADR-M04](ADR-M04-codex-cloud-code-review.md) | PR 리뷰를 Codex 클라우드 코드 리뷰로 한다 | accepted |
