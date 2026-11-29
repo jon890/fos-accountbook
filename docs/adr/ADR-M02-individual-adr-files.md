@@ -12,5 +12,5 @@
 - **결과**:
   - 얻는 것: `ls docs/adr/ADR-F16*` 이나 INDEX 한 줄로 필요한 결정만 연다. 새 결정은 새 파일이라 계획끼리 충돌하지 않는다(INDEX 한 줄만 겹친다).
   - 감당할 것: 새 ADR 을 만들면 INDEX 에도 한 줄을 더해야 한다. 파일 이름의 번호는 `ADR-{접두어}{두 자리}` 형식을 지킨다.
-- **적용 범위**: 세 ADR 디렉터리와 그 파일을 가리키는 문서, 하네스(`CLAUDE.md`, `.claude/*-overlay.md`, `.github/claude-review-prompt-*.txt`).
+- **적용 범위**: ADR 디렉터리와 그 파일을 가리키는 문서, 하네스(`CLAUDE.md`, `.claude/*-overlay.md`, `AGENTS.md`).
 
