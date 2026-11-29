@@ -191,7 +191,7 @@ Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도
   이름이나 UUID를 생략하면 기본 카테고리를 자동 선택하지 않는다.
 - 예산 대상 판정: 지출 한 건은 거래의 `excludeFromBudget`, 카테고리의 예산 제외, 반복지출 생성(`recurringExpenseUuid`가 있음) 셋이 모두 아닐 때만 예산 대상(`countsTowardBudget: true`)이다.
   가계부 서버의 예산 합계 규칙(fos-accountbook ADR-B26)과 같다. 거래 행의 「예산 제외」 표시(거래 OR 카테고리)와는 반복지출 생성분만큼 다르다.
-  예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget`만 뺀다(ADR-B25). 근거는 [ADR-007](adr/ADR-007-budget-scope-row-flag.md)이다.
+  예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget`만 뺀다(ADR-B25). 근거는 [ADR-P07](adr/ADR-P07-budget-scope-row-flag.md)이다.
 - `get_budget_summary`는 선택 입력 `familyUuid`와 필수 `month`(`YYYY-MM`)를 받아 가계부의 `dashboard/budget-summary`, `budget-items`, `categories`를 읽고
   `{ month, total: { spent, limit }, living: { spent, limit }, allocationExceeded, items: [{ uuid, name, limit, spent, categories: [{ uuid, name }] }] }`를 반환한다.
   금액은 0 이상의 유한한 숫자다. 서버가 숫자 문자열로 주면 숫자로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE`다.

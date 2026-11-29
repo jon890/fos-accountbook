@@ -53,8 +53,8 @@ MCP 도구는 다음 책임을 가진다.
 - 같은 내용의 등록 요청이 겹치면 프로세스 안의 진행 중 표시로 하나만 진행한다.
 
 에이전트의 추출 결과가 상태 변경에 쓰이기 전에 결정적 검증을 거치므로 루트 [ADR-021](../../docs/adr/ADR-021-deterministic-agent-boundary.md)을 따른다.
-화면 가져오기는 파일 상태를 두지 않는다([ADR-005](adr/ADR-005-screenshot-import-as-mcp-tools.md)).
-목록 파일 출력과 코드 실행 계산은 [ADR-006](adr/ADR-006-list-output-file.md)을 따른다.
+화면 가져오기는 파일 상태를 두지 않는다([ADR-P05](adr/ADR-P05-screenshot-import-as-mcp-tools.md)).
+목록 파일 출력과 코드 실행 계산은 [ADR-P06](adr/ADR-P06-list-output-file.md)을 따른다.
 진행 중 표시는 메모리에만 있고 프로세스가 끝나면 사라진다.
 
 ## 외부 의존
