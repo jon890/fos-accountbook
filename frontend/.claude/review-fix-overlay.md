@@ -11,7 +11,7 @@
 ## 검증 명령
 
 `implementation-overlay.md` 의 「통합 검증 명령」 을 쓴다.
-봇 심각도 표기는 루트 `.claude/review-fix-overlay.md` 를 따른다.
+Codex 줄 댓글의 배지에서 읽은 등급은 [저장소 공통 오버레이](../../.claude/review-fix-overlay.md) 에 따라 분류한다.
 
 ## 학습 누적 위치
 
