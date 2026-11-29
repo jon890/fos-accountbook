@@ -35,6 +35,13 @@ public class RecurringIncomeRepositoryImpl implements RecurringIncomeRepository 
   }
 
   @Override
+  public List<ActiveKey> findAllActiveKeys() {
+    return jpaRepository.findAllByStatus(RecurringIncomeStatus.ACTIVE).stream()
+        .map(income -> new ActiveKey(income.getFamilyUuid(), income.getUuid()))
+        .toList();
+  }
+
+  @Override
   public void moveCategory(
       CustomUuid familyUuid, CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid) {
     jpaRepository.moveCategory(familyUuid, oldCategoryUuid, newCategoryUuid);

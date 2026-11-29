@@ -2,6 +2,8 @@ package com.bifos.accountbook.recurring.domain.value;
 
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
+import java.time.LocalDate;
+import java.time.YearMonth;
 
 /** 저장 값 {@code storedDay} 는 말일을 0, 일자 지정은 1~31 로 보존한다. */
 public record RecurringIncomeSchedule(int storedDay) {
@@ -43,6 +45,13 @@ public record RecurringIncomeSchedule(int storedDay) {
     return storedDay == LAST_DAY
         ? RecurringIncomeScheduleKind.LAST_DAY
         : RecurringIncomeScheduleKind.DAY_OF_MONTH;
+  }
+
+  /** 그 달의 예정일. 말일이거나 지정일이 없는 짧은 달이면 그 달의 마지막 날이다. 주말·공휴일도 달력 날짜를 따른다. */
+  public LocalDate dateIn(YearMonth month) {
+    int lastDay = month.lengthOfMonth();
+    int day = storedDay == LAST_DAY ? lastDay : Math.min(storedDay, lastDay);
+    return month.atDay(day);
   }
 
   public Integer dayOfMonthOrNull() {

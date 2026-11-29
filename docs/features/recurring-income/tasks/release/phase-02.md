@@ -88,6 +88,7 @@ python3 scripts/check-adr-links.py
 | `backend/src/main/java/com/bifos/accountbook/income/application/service/IncomeService.java` | 수정 |
 | `backend/src/main/java/com/bifos/accountbook/notification/domain/value/NotificationType.java` | 수정 |
 | `backend/src/main/java/com/bifos/accountbook/notification/domain/entity/Notification.java` | 수정 |
+| `backend/src/main/java/com/bifos/accountbook/notification/application/service/BudgetAlertService.java` | 수정 (알림 종류 switch 에 새 종류 추가) |
 | `backend/src/main/java/com/bifos/accountbook/notification/application/service/RecurringIncomeNotificationService.java` | 신규 |
 | `backend/src/main/java/com/bifos/accountbook/notification/domain/repository/NotificationRepository.java` | 수정 |
 | `backend/src/main/java/com/bifos/accountbook/notification/infra/repository/impl/NotificationRepositoryImpl.java` | 수정 |
@@ -97,5 +98,7 @@ python3 scripts/check-adr-links.py
 | `backend/src/test/resources/application-test.yml` | 수정 |
 | `backend/src/test/java/com/bifos/accountbook/recurring/domain/value/RecurringIncomeScheduleTest.java` | 신규 |
 | `backend/src/test/java/com/bifos/accountbook/recurring/application/service/RecurringIncomeGenerationIntegrationTest.java` | 신규 |
+| `backend/src/test/java/com/bifos/accountbook/category/infra/CategoryTypeMigrationTest.java` | 수정 (H2 직전 스키마에 notifications 추가) |
 | `backend/docs/data-schema.md` | 수정 |
 | `backend/docs/flow.md` | 수정 |
+| `backend/README.md` | 수정 (환경 변수 표에 자동 기록 스위치) |

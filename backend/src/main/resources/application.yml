@@ -118,3 +118,8 @@ decorator:
       multiline: true
       logging: slf4j
 # 로깅은 logback-spring.xml에서 Profile별로 관리
+
+# 반복 수입 자동 기록 스위치. 끄면 새벽 실행과 기동 직후 실행이 모두 멈춘다.
+recurring-income:
+  scheduler:
+    enabled: ${RECURRING_INCOME_SCHEDULER_ENABLED:true}

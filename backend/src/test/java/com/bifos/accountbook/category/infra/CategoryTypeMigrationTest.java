@@ -135,6 +135,13 @@ class CategoryTypeMigrationTest {
             + "family_uuid VARCHAR(36) NOT NULL, category_uuid VARCHAR(36) NOT NULL, user_uuid VARCHAR(36) NOT NULL, "
             + "name VARCHAR(100) NOT NULL, amount DECIMAL(12, 2) NOT NULL, day_of_month TINYINT NOT NULL, "
             + "status VARCHAR(20) NOT NULL, created_at DATETIME(3) NOT NULL, updated_at DATETIME(3) NOT NULL)");
+    // 뒤 버전이 칸을 더하는 테이블이라 V9 의 칸으로 만든다
+    jdbc.execute(
+        "CREATE TABLE notifications (id BIGINT AUTO_INCREMENT PRIMARY KEY, "
+            + "notification_uuid VARCHAR(36) NOT NULL UNIQUE, family_uuid VARCHAR(36) NOT NULL, "
+            + "user_uuid VARCHAR(36), type VARCHAR(50) NOT NULL, title VARCHAR(200) NOT NULL, "
+            + "message TEXT NOT NULL, reference_uuid VARCHAR(36), reference_type VARCHAR(50), "
+            + "alert_month VARCHAR(7) NOT NULL, is_read BOOLEAN NOT NULL, created_at DATETIME(3) NOT NULL)");
   }
 
   private void insertUser(org.springframework.jdbc.core.JdbcTemplate jdbc) {

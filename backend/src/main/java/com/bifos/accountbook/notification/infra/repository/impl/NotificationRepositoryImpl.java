@@ -5,6 +5,7 @@ import com.bifos.accountbook.notification.domain.repository.NotificationReposito
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.notification.infra.repository.jpa.NotificationJpaRepository;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -77,5 +78,17 @@ public class NotificationRepositoryImpl implements NotificationRepository {
   @Override
   public void deleteByCreatedAtBefore(LocalDateTime dateTime) {
     jpaRepository.deleteByCreatedAtBefore(dateTime);
+  }
+
+  @Override
+  public Optional<Notification> findDaily(
+      CustomUuid familyUuid, CustomUuid userUuid, NotificationType type, LocalDate processedDate) {
+    return jpaRepository.findByFamilyUuidAndUserUuidAndTypeAndProcessedDate(
+        familyUuid, userUuid, type, processedDate);
+  }
+
+  @Override
+  public void updateMessage(Long id, String message) {
+    jpaRepository.updateMessage(id, message);
   }
 }

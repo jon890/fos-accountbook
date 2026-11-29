@@ -17,6 +17,8 @@ public interface RecurringIncomeJpaRepository extends JpaRepository<RecurringInc
   List<RecurringIncome> findAllByFamilyUuidAndStatusOrderByIdAsc(
       CustomUuid familyUuid, RecurringIncomeStatus status);
 
+  List<RecurringIncome> findAllByStatus(RecurringIncomeStatus status);
+
   @Modifying
   @Query(
       """

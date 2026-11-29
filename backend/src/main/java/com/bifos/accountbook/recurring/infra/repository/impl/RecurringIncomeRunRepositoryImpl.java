@@ -4,6 +4,7 @@ import com.bifos.accountbook.recurring.domain.entity.RecurringIncomeRun;
 import com.bifos.accountbook.recurring.domain.repository.RecurringIncomeRunRepository;
 import com.bifos.accountbook.recurring.infra.repository.jpa.RecurringIncomeRunJpaRepository;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.Set;
@@ -27,6 +28,11 @@ public class RecurringIncomeRunRepositoryImpl implements RecurringIncomeRunRepos
       CustomUuid recurringIncomeUuid, YearMonth yearMonth) {
     return jpaRepository.existsByRecurringIncomeUuidAndYearMonth(
         recurringIncomeUuid, yearMonth.toString());
+  }
+
+  @Override
+  public long countByFamilyUuidAndProcessedDate(CustomUuid familyUuid, LocalDate processedDate) {
+    return jpaRepository.countByFamilyUuidAndProcessedDate(familyUuid, processedDate);
   }
 
   @Override

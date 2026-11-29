@@ -9,6 +9,7 @@ import com.bifos.accountbook.family.application.access.FamilyUuid;
 import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.income.application.dto.CreateIncomeRequest;
 import com.bifos.accountbook.income.application.dto.IncomeResponse;
 import com.bifos.accountbook.income.application.dto.IncomeSearchRequest;
@@ -21,6 +22,7 @@ import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.application.service.UserService;
 import com.bifos.accountbook.user.domain.entity.User;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -33,6 +35,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -206,6 +209,29 @@ public class IncomeService {
     familyValidationService.validateFamilyAccess(userUuid, income.getFamilyUuid());
 
     income.delete();
+  }
+
+  /**
+   * 반복 수입 자동 기록용 내부 경로. 호출자가 가족 행을 잠그고 활성 가족과 수입 카테고리를 확인한 트랜잭션 안에서만 부른다. 권한 검사를 하지 않으며 일반 수입으로
+   * 저장한다.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Income createRecurringIncome(
+      Family family,
+      CustomUuid categoryUuid,
+      CustomUuid userUuid,
+      BigDecimal amount,
+      String description,
+      LocalDateTime date) {
+    return incomeRepository.save(
+        Income.builder()
+            .family(family)
+            .categoryUuid(categoryUuid)
+            .userUuid(userUuid)
+            .amount(amount)
+            .description(description)
+            .date(date)
+            .build());
   }
 
   /** 특정 카테고리의 수입 이력 전체를 가족의 수입 기본 카테고리로 옮긴다. */

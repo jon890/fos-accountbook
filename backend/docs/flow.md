@@ -80,6 +80,33 @@ RecurringExpense 템플릿 저장 (status=ACTIVE)
 스케줄러는 트랜잭션 밖에서 이벤트를 발행한다. `@TransactionalEventListener` 는 기본값으로 트랜잭션 밖 이벤트를 버리므로, 이 리스너는 `fallbackExecution = true` 로 받는다.
 알림 목록은 `userUuid` 로 조회하므로 수신자를 구성원마다 정해 저장한다. `userUuid` 가 null 인 알림은 아무에게도 보이지 않는다.
 
+## 3-1. 반복 수입 자동 기록
+
+```
+사용자: POST /families/{familyUuid}/recurring-incomes
+    │  body: { name, amount, categoryUuid, schedule: { kind, dayOfMonth? } }
+    ▼
+RecurringIncome 저장 (effective_from = 한국 업무 날짜 다음 날)
+
+        ┌────────────────────────────────────────────┐
+        │  매일 KST 새벽 1시 + 서버 기동 직후          │
+        │  RecurringIncomeScheduler (스위치가 켜졌을 때) │
+        └──────────┬─────────────────────────────────┘
+                   ▼
+        ACTIVE 설정의 (가족, 설정) 후보만 조회
+                   ▼  (후보마다 트랜잭션 하나, RecurringIncomeGenerator)
+        가족 행 잠금 → 설정 재조회 → 한국 업무 날짜와 이번 달 예정일 계산
+        예정일 ≥ effective_from, 예정일 ≤ 오늘, 그달 이력 없음일 때만
+                   ▼
+        Income(거래일 = 예정일 자정) + recurring_income_runs(처리일 = 오늘)
+        + 활성 구성원마다 오늘의 RECURRING_INCOME_CREATED 알림 생성 또는 건수 갱신
+                   ▼
+        커밋. 실패하면 셋 다 롤백, 로그만 남기고 다음 후보 계속. 같은 달 다음 실행에서 재시도
+```
+
+달이 넘어간 누락분은 만들지 않는다. 자동 수입을 지워도 그달 이력이 남아 다시 만들지 않는다.
+`RECURRING_INCOME_SCHEDULER_ENABLED=false` 면 두 진입점이 멈춘다. 이 PR 이전 백엔드는 새 알림 종류를 읽지 못하므로, 자동 기록을 멈출 때는 버전을 되돌리지 않고 이 값을 끈다.
+
 ## 4. 카테고리 삭제 시 연쇄 처리
 
 ```

@@ -37,3 +37,8 @@ springdoc:
 cors:
   allowed-origins:
     - http://localhost:3000
+
+# 테스트는 RecurringIncomeScheduler.runOnce() 를 직접 부른다
+recurring-income:
+  scheduler:
+    enabled: false

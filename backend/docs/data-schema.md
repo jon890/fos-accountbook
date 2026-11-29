@@ -182,22 +182,25 @@ CREATE TABLE notifications (
     notification_uuid VARCHAR(36)  NOT NULL UNIQUE,
     family_uuid       VARCHAR(36)  NOT NULL,
     user_uuid         VARCHAR(36),                    -- 수신자 UUID (레거시 행 호환을 위해 nullable)
-    type              VARCHAR(50)  NOT NULL,           -- BUDGET_50_EXCEEDED | BUDGET_80_EXCEEDED | BUDGET_100_EXCEEDED | RECURRING_EXPENSE_CREATED
+    type              VARCHAR(50)  NOT NULL,           -- BUDGET_50_EXCEEDED | BUDGET_80_EXCEEDED | BUDGET_100_EXCEEDED | RECURRING_EXPENSE_CREATED | RECURRING_INCOME_CREATED
     title             VARCHAR(200) NOT NULL,
     message           TEXT         NOT NULL,
     reference_uuid    VARCHAR(36),
     reference_type    VARCHAR(50),                    -- EXPENSE | CATEGORY
     year_month        VARCHAR(7)   NOT NULL,           -- YYYY-MM (중복 방지 키)
+    processed_date    DATE,                           -- 반복 수입 알림의 실제 처리일. 다른 알림은 NULL
     is_read           BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at        DATETIME(3)  NOT NULL,
     INDEX idx_notif_family_uuid        (family_uuid),
     INDEX idx_notif_family_type_month  (family_uuid, type, year_month),
     INDEX idx_notif_family_user_created (family_uuid, user_uuid, created_at),
-    INDEX idx_notif_user_is_read       (user_uuid, is_read)
+    INDEX idx_notif_user_is_read       (user_uuid, is_read),
+    UNIQUE KEY uq_notifications_daily  (family_uuid, user_uuid, type, processed_date)
 );
 ```
 
-현재 알림은 ACTIVE 구성원마다 `user_uuid` 를 채워 저장한다. `user_uuid` 가 NULL 인 레거시 행은 사용자별 알림 목록에 표시하지 않는다.
+현재 알림은 ACTIVE 구성원마다 `user_uuid` 를 채워 저장한다.
+반복 수입 알림은 구성원·처리일마다 한 행이고 같은 날 추가 기록은 메시지의 건수만 갱신한다. 읽음 처리와 건수 갱신은 각자 바꾼 칸만 저장한다([ADR-B29](adr/ADR-B29-recurring-income-notification.md)). `user_uuid` 가 NULL 인 레거시 행은 사용자별 알림 목록에 표시하지 않는다.
 중복은 애플리케이션에서 `(family_uuid, user_uuid, type, year_month)` 로 판단한다. `idx_notif_family_type_month` 는 조회 인덱스이며 사용자별 중복을 막는 UNIQUE 제약이 아니다.
 
 ### [recurring] recurring_expenses
@@ -344,6 +347,7 @@ CREATE TABLE installments (
 | V20261002_1200 | budget_items, budget_item_categories 테이블 생성 (ADR-B25) |
 | V20261004_1200 | installments 테이블 생성 (ADR-B27) |
 | V20261130_1200 | recurring_incomes, recurring_income_runs 테이블 생성 |
+| V20261201_1200 | notifications 에 processed_date 와 일별 유일 키 추가 (ADR-B29) |
 
 ---
 
