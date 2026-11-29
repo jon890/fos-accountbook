@@ -54,5 +54,5 @@ print(json.dumps({
         totals[key] += amount
 ```
 
-예산 대상 판정 원칙은 [SKILL.md](../SKILL.md) 의 합계와 통계 규칙이 소유한다.
+카테고리 예산 제외와 반복지출 생성분도 예산에서 빠진다. 예산 대상 판정 원칙은 [SKILL.md](../SKILL.md) 의 합계와 통계 규칙이 소유한다.
 월 소비 리포트와 예산 대비 평가는 [월 리포트 절차](monthly-report.md)의 스크립트를 쓴다.
