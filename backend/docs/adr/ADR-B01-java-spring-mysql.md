@@ -1,5 +1,7 @@
 # ADR-B01: Java 21 + Spring Boot 3 + MySQL 8.4 LTS
 
+현재 런타임 버전은 [백엔드 README](../../README.md) 를 따른다. 아래는 최초 도입 당시의 결정이다.
+
 **결정**: Java 21 (LTS), Spring Boot 3.x, MySQL 8.4 LTS
 
 **이유**:

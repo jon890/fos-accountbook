@@ -1,10 +1,10 @@
 # FOS Accountbook Backend
 
-Java 21 과 Spring Boot 4 로 만든 가족 가계부 백엔드 API 서버다.
+Java 25 와 Spring Boot 4 로 만든 가족 가계부 백엔드 API 서버다.
 
 ## 기술 스택
 
-- **Language**: Java 21
+- **Language**: Java 25
 - **Framework**: Spring Boot 4
 - **Build**: Gradle (Kotlin DSL, Version Catalog). 라이브러리 버전은 `gradle/libs.versions.toml`, Gradle 버전은 `gradle/wrapper/gradle-wrapper.properties` 가 정한다
 - **DB**: MySQL 8.4 (prod/local), H2 in-memory (test)
@@ -36,7 +36,7 @@ docker compose -f docker/compose.yml up -d
 ./gradlew checkstyleMain checkstyleTest --no-daemon
 ```
 
-`gradle-wrapper.jar` 는 추적하지 않는다. 없으면 `mise exec gradle@9.8.0 -- gradle wrapper --gradle-version 9.8.0` 으로 만든다.
+`gradle-wrapper.jar` 는 추적하지 않는다. 없으면 `mise exec gradle@9.9.2 -- gradle wrapper --gradle-version 9.9.2` 으로 만든다.
 
 ## 환경 변수
 

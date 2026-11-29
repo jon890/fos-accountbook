@@ -1,7 +1,7 @@
 # Multi-stage build for Spring Boot application
 
 # Stage 1: Build
-FROM gradle:9.8-jdk21-alpine AS builder
+FROM gradle:9.9-jdk25-alpine AS builder
 
 WORKDIR /app
 
@@ -20,7 +20,7 @@ COPY src ./src
 RUN gradle clean assemble --no-daemon
 
 # Stage 2: Runtime
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 
@@ -50,7 +50,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
 # -XX:+UseStringDeduplication: 문자열 중복 제거로 메모리 절약
 # -Xlog:gc+stringdedup=debug: 문자열 중복 제거 통계 출력 (Java 9+ 통합 로깅 프레임워크 사용)
 # 참고:
-# - Java 21부터 UseContainerSupport는 기본 활성화되어 명시 불필요 (Java 10+ 기본값)
+# - UseContainerSupport는 Java 25에서도 기본 활성화
 # - PrintStringDeduplicationStatistics는 Java 9+에서 제거됨, Xlog 옵션 사용
 ENTRYPOINT ["java", \
   "-Djava.security.egd=file:/dev/./urandom", \
