@@ -9,6 +9,7 @@
 | docs 경로 | `frontend/docs/` |
 | tasks 경로 | `tasks/` |
 | plan 접두사 | `fe-` |
+| 느린 e2e | `frontend/browser/**/*.spec.ts` |
 
 ## docs 컨벤션
 

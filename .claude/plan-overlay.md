@@ -10,6 +10,8 @@
 | docs 경로 | `docs/` |
 | tasks 경로 | `tasks/` |
 | plan 접두사 | `mono-` |
+| ADR 폴더 | `docs/adr` `frontend/docs/adr` `backend/docs/adr` `plugin/docs/adr` |
+| ADR 대체 배치 | 폴더 없음(색인으로 구분) |
 
 접두사는 계획이 걸치는 범위로 고른다: 저장소 전체 `mono-`, 프론트엔드 `fe-`, 백엔드 `be-`.
 번호는 접두사마다 001 부터 따로 센다.
