@@ -4,6 +4,7 @@ import { getFamilyCategoriesAction } from "@/actions/category/get-categories-act
 import { createExpenseAction } from "@/actions/expense/create-expense-action";
 import { createIncomeAction } from "@/actions/income/create-income-action";
 import { createRecurringExpenseAction } from "@/actions/recurring-expense";
+import { createRecurringIncomeAction } from "@/actions/recurring-income";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/client/utils";
 import { getMissingField, MISSING_FIELD_MESSAGE } from "@/lib/client/transaction-form-readiness";
@@ -30,6 +31,7 @@ import type { CreateIncomeFormState } from "@/types/income";
 import type { CategoryResponse } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
 import { recurringExpenseSchema } from "@/lib/schemas/recurring-expense";
+import { recurringIncomeSchema } from "@/lib/schemas/recurring-income";
 import { TrendingDown, TrendingUp, Repeat } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -93,7 +95,51 @@ async function createRecurringWrapper(
   }
   const result = await createRecurringExpenseAction(parsed.data);
   return result.success
-    ? { success: true, errors: {}, message: "고정지출이 등록되었습니다" }
+    ? { success: true, errors: {}, message: "정기 지출이 등록되었습니다" }
+    : {
+        success: false,
+        errors: { _form: [result.error?.message ?? "등록 실패"] },
+        message: "",
+      };
+}
+
+type RecurringKind = "expense" | "income";
+
+// 정기 수입은 1~31일 또는 말일 일정으로 등록한다. 검증 schema 는 server action 과 공용이다.
+async function createRecurringIncomeWrapper(
+  _prev: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const lastDay = fd.get("lastDay") === "true";
+  const dayOfMonth = fd.get("dayOfMonth");
+  if (!lastDay && (dayOfMonth === null || dayOfMonth === "")) {
+    return {
+      success: false,
+      errors: { dayOfMonth: [MISSING_FIELD_MESSAGE.incomeDayOfMonth] },
+      message: "",
+    };
+  }
+
+  const raw = {
+    name: String(fd.get("name") ?? ""),
+    categoryUuid: String(fd.get("categoryUuid") ?? ""),
+    amount: Number(fd.get("amount")),
+    schedule: lastDay
+      ? { kind: "LAST_DAY" }
+      : { kind: "DAY_OF_MONTH", dayOfMonth: Number(dayOfMonth) },
+  };
+  const parsed = recurringIncomeSchema.safeParse(raw);
+  if (!parsed.success) {
+    const errors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] === "schedule" ? "dayOfMonth" : String(issue.path[0] ?? "_form");
+      (errors[key] ??= []).push(issue.message);
+    }
+    return { success: false, errors, message: "" };
+  }
+  const result = await createRecurringIncomeAction(parsed.data);
+  return result.success
+    ? { success: true, errors: {}, message: "정기 수입이 등록되었습니다" }
     : {
         success: false,
         errors: { _form: [result.error?.message ?? "등록 실패"] },
@@ -179,6 +225,8 @@ function AddTransactionDialogBody({
   // recurring 전용
   const [name, setName] = useState("");
   const [dayOfMonth, setDayOfMonth] = useState<number | undefined>(undefined);
+  const [recurringKind, setRecurringKind] = useState<RecurringKind>("expense");
+  const [lastDay, setLastDay] = useState(false);
 
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
     createExpenseAction,
@@ -190,6 +238,8 @@ function AddTransactionDialogBody({
   );
   const [recurringState, recurringFormAction, isRecurringPending] =
     useActionState(createRecurringWrapper, initialFormState);
+  const [recurringIncomeState, recurringIncomeFormAction, isRecurringIncomePending] =
+    useActionState(createRecurringIncomeWrapper, initialFormState);
 
   useEffect(() => {
     let cancelled = false;
@@ -242,19 +292,39 @@ function AddTransactionDialogBody({
     }
   }, [recurringState, onOpenChange]);
 
-  // 선택 날짜와 공용 입력은 유지하고 고정지출 전용 입력만 초기화한다.
-  function handleTypeChange(type: TransactionType) {
-    setActiveTypeDraft(type);
+  useEffect(() => {
+    if (recurringIncomeState.success) {
+      toast.success(recurringIncomeState.message);
+      onOpenChange(false);
+    } else if (recurringIncomeState.message && !recurringIncomeState.success) {
+      toast.error(recurringIncomeState.message);
+    }
+  }, [recurringIncomeState, onOpenChange]);
+
+  // 선택 날짜와 공용 입력은 유지하고 정기 등록 전용 입력만 초기화한다.
+  function resetRecurringFields() {
     setCategoryUuid(null);
-    // recurring ↔ expense/income 전환 시 전용 필드 초기화
     setName("");
     setDayOfMonth(undefined);
+    setLastDay(false);
   }
 
-  let formAction = recurringFormAction;
+  function handleTypeChange(type: TransactionType) {
+    setActiveTypeDraft(type);
+    resetRecurringFields();
+  }
+
+  function handleRecurringKindChange(kind: RecurringKind) {
+    setRecurringKind(kind);
+    resetRecurringFields();
+  }
+
+  const isRecurringIncome = activeType === "recurring" && recurringKind === "income";
+  const activeRecurringState = isRecurringIncome ? recurringIncomeState : recurringState;
+  let formAction = isRecurringIncome ? recurringIncomeFormAction : recurringFormAction;
   let errors: Record<string, string[] | undefined> | undefined =
-    recurringState.errors;
-  let ctaLabel = "고정지출";
+    activeRecurringState.errors;
+  let ctaLabel = isRecurringIncome ? "정기 수입" : "정기 지출";
 
   if (activeType === "expense") {
     formAction = expenseFormAction;
@@ -266,7 +336,8 @@ function AddTransactionDialogBody({
     ctaLabel = "수입";
   }
 
-  const isPending = isExpensePending || isIncomePending || isRecurringPending;
+  const isPending =
+    isExpensePending || isIncomePending || isRecurringPending || isRecurringIncomePending;
   const missingField = getMissingField({
     type: activeType,
     amount,
@@ -274,6 +345,8 @@ function AddTransactionDialogBody({
     date,
     name,
     dayOfMonth,
+    recurringKind,
+    lastDay,
   });
 
   return (
@@ -323,9 +396,41 @@ function AddTransactionDialogBody({
               )}
             >
               <Repeat className="w-4 h-4" />
-              고정지출
+              정기 등록
             </RadioGroupItem>
           </RadioGroup>
+
+          {activeType === "recurring" && (
+            <RadioGroup
+              value={recurringKind}
+              onValueChange={(value) => handleRecurringKindChange(value as RecurringKind)}
+              aria-label="정기 등록 종류"
+              className="flex gap-1 rounded-xl bg-bg-muted p-1"
+            >
+              <RadioGroupItem
+                value="expense"
+                className={cn(
+                  "aspect-auto flex min-h-11 flex-1 items-center justify-center rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
+                  recurringKind === "expense"
+                    ? "bg-bg-elev text-expense shadow-sm"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                지출
+              </RadioGroupItem>
+              <RadioGroupItem
+                value="income"
+                className={cn(
+                  "aspect-auto flex min-h-11 flex-1 items-center justify-center rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
+                  recurringKind === "income"
+                    ? "bg-bg-elev text-income shadow-sm"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                수입
+              </RadioGroupItem>
+            </RadioGroup>
+          )}
 
           <TransactionFormFields
             type={activeType}
@@ -344,14 +449,17 @@ function AddTransactionDialogBody({
             onNameChange={setName}
             dayOfMonth={dayOfMonth}
             onDayOfMonthChange={setDayOfMonth}
+            recurringKind={recurringKind}
+            lastDay={lastDay}
+            onLastDayChange={setLastDay}
             isLoadingCategories={isLoadingCategories}
             errors={errors}
           />
 
-          {/* _form 레벨 에러 (recurring wrapper 전용) */}
-          {activeType === "recurring" && recurringState.errors._form && (
+          {/* _form 레벨 에러 (정기 등록 wrapper 전용) */}
+          {activeType === "recurring" && activeRecurringState.errors._form && (
             <p className="text-sm text-expense">
-              {recurringState.errors._form[0]}
+              {activeRecurringState.errors._form[0]}
             </p>
           )}
         </div>

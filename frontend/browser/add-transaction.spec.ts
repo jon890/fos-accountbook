@@ -8,7 +8,7 @@ async function expectNonWhiteBackground(locator: import("@playwright/test").Loca
   ).not.toBe("rgb(255, 255, 255)");
 }
 
-test("다크 테마에서 거래 추가 표면과 고정지출 강조를 표시한다", async ({ page }, testInfo) => {
+test("다크 테마에서 거래 추가 표면과 정기 등록 강조를 표시한다", async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/transactions");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -28,12 +28,12 @@ test("다크 테마에서 거래 추가 표면과 고정지출 강조를 표시�
     await expect(page.getByRole("heading", { name: "거래 추가" })).toBeVisible();
   }
 
-  const recurringTypeRadio = page.getByRole("radio", { name: "고정지출", exact: true });
+  const recurringTypeRadio = page.getByRole("radio", { name: "정기 등록", exact: true });
   await recurringTypeRadio.click();
   await expect(recurringTypeRadio).toHaveClass(/gradient-primary/);
   await expect(recurringTypeRadio).toHaveClass(/text-brand-fg/);
 
-  const submitButton = page.getByRole("button", { name: "고정지출 추가" });
+  const submitButton = page.getByRole("button", { name: "정기 지출 추가" });
   await expect(submitButton).toHaveClass(/gradient-primary/);
   await expect(submitButton).toHaveClass(/text-brand-fg/);
 

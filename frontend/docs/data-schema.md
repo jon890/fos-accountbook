@@ -317,7 +317,12 @@ interface NotificationResponse {
   notificationUuid: string;
   familyUuid: string;
   userUuid: string | null;
-  type: "BUDGET_WARNING" | "BUDGET_EXCEEDED" | "RECURRING_EXPENSE_CREATED";
+  type:
+    | "BUDGET_50_EXCEEDED"
+    | "BUDGET_80_EXCEEDED"
+    | "BUDGET_100_EXCEEDED"
+    | "RECURRING_EXPENSE_CREATED"
+    | "RECURRING_INCOME_CREATED"; // 모르는 종류는 목록에서 그 항목만 뺀다
   title: string;
   message: string;
   referenceUuid?: string;
@@ -354,6 +359,30 @@ interface CreateRecurringExpenseRequest {
   categoryUuid: string;
   amount: number;
   dayOfMonth: number; // 1~28만 허용 (29~31 불가)
+}
+```
+
+### RecurringIncome
+
+반복 수입 설정이다. 일정은 매월 N일(1~31) 또는 말일이며, 없는 날짜는 그달 말일에 기록한다. 기록 규칙은 [반복 수입 기술 설계](../../docs/features/recurring-income/design.md)가 소유한다.
+
+```typescript
+type RecurringIncomeSchedule =
+  | { kind: "DAY_OF_MONTH"; dayOfMonth: number } // 1~31
+  | { kind: "LAST_DAY"; dayOfMonth?: null };
+
+interface RecurringIncome {
+  uuid: string;
+  name: string;
+  amount: number;
+  categoryUuid: string;
+  category: CategoryInfo | null; // 수입 카테고리
+  schedule: RecurringIncomeSchedule;
+  processedForMonth: boolean; // 조회한 달의 자동 기록 처리 여부. 기록한 수입을 지워도 true
+}
+
+interface GetRecurringIncomesResponse {
+  items: RecurringIncome[];
 }
 ```
 
@@ -467,6 +496,10 @@ RecurringExpense:  POST /families/{uuid}/recurring-expenses
                    GET  /families/{uuid}/recurring-expenses/monthly-total
                    PUT  /families/{uuid}/recurring-expenses/{uuid}
                    DELETE /families/{uuid}/recurring-expenses/{uuid}
+RecurringIncome:   POST /families/{uuid}/recurring-incomes
+                   GET  /families/{uuid}/recurring-incomes           (month=YYYY-MM, 기본 한국 시간 이번 달)
+                   PUT  /families/{uuid}/recurring-incomes/{uuid}    (보낸 필드만)
+                   DELETE /families/{uuid}/recurring-incomes/{uuid}  (종료)
 ```
 
 > Breaking Change 시 `/api/v2/` 신설. 자세한 버전 정책은 [ADR-B11](../../backend/docs/adr/ADR-B11-api-versioning-strategy.md) 참고.

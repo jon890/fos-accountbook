@@ -17,7 +17,10 @@ public enum NotificationType implements CodeEnum {
   /** 예산 100% 초과 (예산 초과) */
   BUDGET_100_EXCEEDED("BUDGET_100_EXCEEDED", "예산 100% 초과", "이번 달 예산을 초과했습니다."),
 
-  RECURRING_EXPENSE_CREATED("RECURRING_EXPENSE_CREATED", "반복 지출 자동 생성", "반복 지출이 자동으로 생성되었습니다.");
+  RECURRING_EXPENSE_CREATED("RECURRING_EXPENSE_CREATED", "반복 지출 자동 생성", "반복 지출이 자동으로 생성되었습니다."),
+
+  /** 반복 수입 자동 기록. 구성원·실제 처리일마다 한 행이며 건수만 담는다. */
+  RECURRING_INCOME_CREATED("RECURRING_INCOME_CREATED", "반복 수입 자동 기록", "반복 수입이 자동으로 기록되었습니다.");
 
   private final String code;
   private final String displayName;

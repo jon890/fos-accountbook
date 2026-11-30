@@ -35,4 +35,23 @@ describe("getMissingField", () => {
     expect(getMissingField({ ...validRecurring, dayOfMonth: 15.5 })).toBe("dayOfMonth");
     expect(getMissingField(validRecurring)).toBeNull();
   });
+
+  it("정기 수입은 1~31일 또는 말일을 받고 정기 지출의 28일 제한은 유지한다", () => {
+    const validIncome = {
+      ...validExpense,
+      type: "recurring" as const,
+      name: "월급",
+      dayOfMonth: 31,
+      recurringKind: "income" as const,
+    };
+
+    expect(getMissingField(validIncome)).toBeNull();
+    expect(getMissingField({ ...validIncome, dayOfMonth: 32 })).toBe("incomeDayOfMonth");
+    expect(getMissingField({ ...validIncome, dayOfMonth: undefined })).toBe("incomeDayOfMonth");
+    expect(getMissingField({ ...validIncome, dayOfMonth: undefined, lastDay: true })).toBeNull();
+    expect(getMissingField({ ...validIncome, name: " ", lastDay: true })).toBe("name");
+    expect(
+      getMissingField({ ...validIncome, recurringKind: "expense", dayOfMonth: 29 }),
+    ).toBe("dayOfMonth");
+  });
 });

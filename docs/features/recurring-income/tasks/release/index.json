@@ -1,0 +1,91 @@
+{
+  "name": "release",
+  "description": "반복 수입 설정 API·정기 등록 화면·자동 기록과 당일 알림 공개",
+  "pr_scope": "반복 수입 설정 API, 거래 추가와 거래내역의 정기 등록 화면, 한국 시간 기준 자동 기록 스케줄러와 당일 앱 알림을 함께 공개한다.",
+  "deferred": [
+    {
+      "what": "MCP 반복 수입 설정 목록 GET 및 확인 절차를 거친 항목 수정 PUT, 연동 토큰 허용 경로를 목록 GET과 항목 PUT으로 확장",
+      "why": "확정 스펙(DECISION5)이 백엔드와 웹을 먼저 제공하고 MCP는 후속 PR로 정했다.",
+      "after": "이 PR이 main에 머지되고 웹에서 설정 조회·수정이 배포된 뒤 진행한다."
+    }
+  ],
+  "status": "in_progress",
+  "created_at": "2026-11-30",
+  "spec": "docs/features/recurring-income/spec.md",
+  "design": "docs/features/recurring-income/design.md",
+  "verification_plan": "verification-plan.md",
+  "requirements": [
+    "REQ1",
+    "REQ2",
+    "REQ3",
+    "REQ4",
+    "REQ5",
+    "REQ7",
+    "REQ8",
+    "REQ9",
+    "REQ10",
+    "REQ11",
+    "REQ12"
+  ],
+  "total_phases": 5,
+  "current_phase": 5,
+  "phases": [
+    {
+      "number": 1,
+      "file": "phase-01.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ1",
+        "REQ3",
+        "REQ7",
+        "REQ10",
+        "REQ11"
+      ]
+    },
+    {
+      "number": 2,
+      "file": "phase-02.md",
+      "execution_profile": "deep",
+      "requirements": [
+        "REQ1",
+        "REQ2",
+        "REQ4",
+        "REQ5",
+        "REQ7",
+        "REQ8",
+        "REQ9",
+        "REQ11",
+        "REQ12"
+      ]
+    },
+    {
+      "number": 3,
+      "file": "phase-03.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ1",
+        "REQ9"
+      ]
+    },
+    {
+      "number": 4,
+      "file": "phase-04.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ1",
+        "REQ3",
+        "REQ4"
+      ]
+    },
+    {
+      "number": 5,
+      "file": "phase-05.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ3",
+        "REQ7",
+        "REQ11"
+      ]
+    }
+  ]
+}

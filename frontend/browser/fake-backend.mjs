@@ -13,6 +13,7 @@ let notificationsAreHeld = false;
 let extraNotificationCount = 0;
 let notificationHold;
 let budgetIsConfigured = true;
+let recurringIncomeNotificationIsShown = false;
 const responseDelays = new Map();
 
 const family = {
@@ -61,7 +62,8 @@ const categories = [
     updatedAt: createdAt,
   },
   {
-    uuid: "33333333-3333-3333-3333-333333333334",
+    // 정기 수입 등록이 카테고리 UUID 형식을 확인하므로 RFC 형식을 쓴다
+    uuid: "33333333-3333-4333-8333-333333333334",
     familyUuid: FAMILY_UUID,
     type: "INCOME",
     name: "급여",
@@ -199,6 +201,40 @@ const recurringExpenses = [
   },
 ];
 
+const RECURRING_INCOME_UUID = "66666666-6666-4666-8666-666666666661";
+let recurringIncomes = [];
+
+function toRecurringIncome(body, previous) {
+  const categoryUuid = body?.categoryUuid ?? previous?.categoryUuid;
+  const category = categories.find((candidate) => candidate.uuid === categoryUuid) ?? null;
+  return {
+    uuid: previous?.uuid ?? RECURRING_INCOME_UUID,
+    name: body?.name ?? previous?.name,
+    amount: body?.amount ?? previous?.amount,
+    categoryUuid,
+    category: category && { uuid: category.uuid, name: category.name, icon: category.icon, color: category.color, type: category.type },
+    schedule: body?.schedule
+      ? { kind: body.schedule.kind, dayOfMonth: body.schedule.dayOfMonth ?? null }
+      : previous?.schedule,
+    processedForMonth: previous?.processedForMonth ?? false,
+  };
+}
+
+const recurringIncomeNotification = {
+  notificationUuid: "44444444-4444-4444-4444-444444444443",
+  familyUuid: FAMILY_UUID,
+  userUuid: null,
+  type: "RECURRING_INCOME_CREATED",
+  typeDisplayName: "반복 수입 자동 기록",
+  title: "반복 수입 자동 기록",
+  message: "오늘 반복 수입 2건이 자동으로 기록되었습니다.",
+  referenceUuid: null,
+  referenceType: null,
+  yearMonth: "2026-01",
+  isRead: false,
+  createdAt,
+};
+
 const installments = [
   {
     uuid: "77777777-7777-4777-8777-777777777771",
@@ -277,6 +313,8 @@ const server = createServer(async (request, response) => {
     transactionTotalElements = null;
     categorySummaryIsEmpty = false;
     budgetIsConfigured = true;
+    recurringIncomes = [];
+    recurringIncomeNotificationIsShown = false;
     responseDelays.clear();
     extraNotificationCount = 0;
     setNotificationsHeld(false);
@@ -289,6 +327,11 @@ const server = createServer(async (request, response) => {
   }
   if (method === "GET" && pathname === "/__test/transaction-request-sizes") {
     sendJson(response, 200, transactionRequestSizes);
+    return;
+  }
+  if (method === "POST" && pathname === "/__test/recurring-income-notification") {
+    recurringIncomeNotificationIsShown = true;
+    sendJson(response, 200, { success: true });
     return;
   }
   if (method === "POST" && pathname === "/__test/categories") {
@@ -569,6 +612,37 @@ const server = createServer(async (request, response) => {
     });
     return;
   }
+  const recurringIncomesPath = `/api/v1/families/${FAMILY_UUID}/recurring-incomes`;
+  if (method === "GET" && pathname === recurringIncomesPath) {
+    sendJson(response, 200, { success: true, data: { items: recurringIncomes } });
+    return;
+  }
+  if (method === "POST" && pathname === recurringIncomesPath) {
+    const body = await readJson(request);
+    createdTransactions.push({ path: pathname, method, body });
+    const created = toRecurringIncome(body);
+    recurringIncomes = [created];
+    sendJson(response, 201, { success: true, data: created });
+    return;
+  }
+  if (pathname === `${recurringIncomesPath}/${RECURRING_INCOME_UUID}` && (method === "PUT" || method === "DELETE")) {
+    const body = method === "PUT" ? await readJson(request) : null;
+    createdTransactions.push({ path: pathname, method, body });
+    const current = recurringIncomes.find((item) => item.uuid === RECURRING_INCOME_UUID);
+    if (!current) {
+      sendJson(response, 404, { success: false, code: "RI001", message: "반복 수입을 찾을 수 없습니다" });
+      return;
+    }
+    if (method === "PUT") {
+      const updated = toRecurringIncome(body, current);
+      recurringIncomes = [updated];
+      sendJson(response, 200, { success: true, data: updated });
+    } else {
+      recurringIncomes = [];
+      sendJson(response, 200, { success: true, data: null });
+    }
+    return;
+  }
   if (method === "GET" && pathname === `/api/v1/families/${FAMILY_UUID}/installments`) {
     sendJson(response, 200, { success: true, data: installments });
     return;
@@ -600,6 +674,7 @@ const server = createServer(async (request, response) => {
   if (method === "GET" && pathname === `/api/v1/families/${FAMILY_UUID}/notifications`) {
     await waitForNotifications();
     const items = [
+      ...(recurringIncomeNotificationIsShown ? [recurringIncomeNotification] : []),
       ...notifications,
       ...Array.from({ length: extraNotificationCount }, (_, index) => ({
         ...notifications[1],

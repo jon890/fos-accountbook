@@ -70,7 +70,7 @@ it("가족과 사용자 이름 및 여섯 주요 화면 링크를 표시한다",
   const links = [
     ["카테고리", "/categories"],
     ["예산", "/budget"],
-    ["고정지출", "/transactions?tab=recurring"],
+    ["정기 등록", "/transactions?tab=recurring"],
     ["할부", "/transactions?tab=installments"],
     ["알림", "/notifications"],
     ["설정", "/settings"],

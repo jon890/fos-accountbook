@@ -170,6 +170,22 @@ describe("알림 응답 스키마", () => {
     expect(failedPaths(result)).toEqual([]);
   });
 
+  it("반복 수입 자동 기록 알림을 목록에서 버리지 않는다", () => {
+    const result = notificationListSchema.safeParse({
+      notifications: [
+        notification,
+        { ...notification, type: "RECURRING_INCOME_CREATED", message: "오늘 반복 수입 2건이 자동으로 기록되었습니다." },
+      ],
+      unreadCount: 2,
+      totalCount: 2,
+    });
+
+    expect(result.success && result.data.notifications.map((n) => n.type)).toEqual([
+      "BUDGET_80_EXCEEDED",
+      "RECURRING_INCOME_CREATED",
+    ]);
+  });
+
   it("계약에 맞지 않는 알림은 그 항목만 빼고 개수를 로그에 남긴다", () => {
     const error = jest.spyOn(console, "error").mockImplementation(() => {});
     const result = notificationListSchema.safeParse({

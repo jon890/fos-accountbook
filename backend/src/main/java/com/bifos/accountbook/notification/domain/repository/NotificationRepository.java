@@ -3,6 +3,7 @@ package com.bifos.accountbook.notification.domain.repository;
 import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +43,13 @@ public interface NotificationRepository {
 
   /** 가족 내 특정 사용자의 읽지 않은 알림 수 */
   long countUnreadByFamilyAndUser(CustomUuid familyUuid, CustomUuid userUuid);
+
+  /** 가족·사용자·종류·처리일의 일별 알림 */
+  Optional<Notification> findDaily(
+      CustomUuid familyUuid, CustomUuid userUuid, NotificationType type, LocalDate processedDate);
+
+  /** 메시지 칸만 갱신한다. 읽음 상태와 생성 시각은 건드리지 않는다. */
+  void updateMessage(Long id, String message);
 
   /** 오래된 알림 삭제 (예: 3개월 이상 지난 알림) Batch 작업용 */
   void deleteByCreatedAtBefore(java.time.LocalDateTime dateTime);

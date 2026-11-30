@@ -3,6 +3,7 @@ package com.bifos.accountbook.notification.infra.repository.jpa;
 import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -79,6 +80,13 @@ public interface NotificationJpaRepository extends JpaRepository<Notification, L
           + "AND n.isRead = false")
   List<Notification> findAllByFamilyUuidAndUserUuidAndIsReadFalse(
       @Param("familyUuid") CustomUuid familyUuid, @Param("userUuid") CustomUuid userUuid);
+
+  Optional<Notification> findByFamilyUuidAndUserUuidAndTypeAndProcessedDate(
+      CustomUuid familyUuid, CustomUuid userUuid, NotificationType type, LocalDate processedDate);
+
+  @Modifying(flushAutomatically = true)
+  @Query("UPDATE Notification n SET n.message = :message WHERE n.id = :id")
+  void updateMessage(@Param("id") Long id, @Param("message") String message);
 
   @Modifying
   @Query("DELETE FROM Notification n WHERE n.createdAt < :dateTime")

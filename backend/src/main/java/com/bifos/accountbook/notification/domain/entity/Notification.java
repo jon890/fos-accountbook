@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -18,6 +20,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -30,12 +33,17 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
       @Index(name = "idx_family_type_month", columnList = "family_uuid,type,alert_month"),
       @Index(name = "idx_family_user_created", columnList = "family_uuid,user_uuid,created_at"),
       @Index(name = "idx_user_is_read", columnList = "user_uuid,is_read")
-    })
+    },
+    uniqueConstraints =
+        @UniqueConstraint(
+            name = "uq_notifications_daily",
+            columnNames = {"family_uuid", "user_uuid", "type", "processed_date"}))
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@DynamicUpdate // 읽음 처리와 반복 수입 건수 갱신이 서로의 칸을 덮지 않게 바뀐 칸만 UPDATE 한다
 public class Notification {
 
   @Id
@@ -70,6 +78,10 @@ public class Notification {
   /** 알림 생성 연월 (YYYY-MM) 중복 알림 방지를 위해 사용 */
   @Column(name = "alert_month", nullable = false, length = 7)
   private String yearMonth;
+
+  /** 반복 수입 알림의 실제 처리일(한국 업무 날짜). 다른 알림은 NULL 이다. */
+  @Column(name = "processed_date")
+  private LocalDate processedDate;
 
   @Column(name = "is_read", nullable = false)
   @Builder.Default

@@ -204,4 +204,40 @@ describe("TransactionFormFields", () => {
 
     expect(onDayOfMonthChange).toHaveBeenCalledWith(undefined);
   });
+
+  it("정기 수입은 수입 카테고리만 보이고 말일을 켜면 기록일 입력을 끈다", () => {
+    function RecurringIncomeFields() {
+      const [lastDay, setLastDay] = useState(false);
+      return (
+        <TransactionFormFields
+          type="recurring"
+          recurringKind="income"
+          categories={categories}
+          amount={1000}
+          onAmountChange={() => {}}
+          categoryUuid={null}
+          onCategoryChange={() => {}}
+          description=""
+          onDescriptionChange={() => {}}
+          name="월급"
+          dayOfMonth={31}
+          lastDay={lastDay}
+          onLastDayChange={setLastDay}
+          isLoadingCategories={false}
+        />
+      );
+    }
+    render(<RecurringIncomeFields />);
+
+    expect(screen.getByText("급여")).toBeInTheDocument();
+    expect(screen.queryByText("식비")).not.toBeInTheDocument();
+    const day = screen.getByLabelText(/매월 기록일/);
+    expect(day).toHaveValue(31);
+    expect(day).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("switch", { name: "매월 말일" }));
+
+    expect(screen.getByLabelText(/매월 기록일/)).toBeDisabled();
+    expect(document.querySelector('input[name="lastDay"]')).toHaveValue("true");
+  });
 });

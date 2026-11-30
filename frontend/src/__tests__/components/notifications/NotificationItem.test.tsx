@@ -150,4 +150,28 @@ describe("NotificationItem", () => {
     expect(screen.getByRole("button")).toBeDisabled();
     expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
   });
+
+  it("반복 수입 알림은 수입 아이콘으로 보이고 누르면 읽음 처리만 한다", async () => {
+    const onRead = jest.fn();
+    const { container } = render(
+      <NotificationItem
+        notification={createNotification({
+          type: "RECURRING_INCOME_CREATED",
+          title: "반복 수입 자동 기록",
+          message: "오늘 반복 수입 2건이 자동으로 기록되었습니다.",
+          referenceUuid: null,
+          referenceType: null,
+        })}
+        onRead={onRead}
+      />,
+    );
+
+    expect(screen.getByText("오늘 반복 수입 2건이 자동으로 기록되었습니다.")).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="recurring-income"]')).not.toBeNull();
+
+    await userEvent.setup().click(screen.getByRole("button"));
+
+    await waitFor(() => expect(onRead).toHaveBeenCalledWith("notification-1"));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });
