@@ -39,6 +39,12 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | 요청 응답 로깅, 예외 로그 | [ADR-B20](docs/adr/ADR-B20-log-body-policy.md) — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
 | 업무 날짜, Clock 또는 스케줄러 시간대 변경 | [ADR-B21](docs/adr/ADR-B21-business-date-asia-seoul.md) — 업무 날짜는 Asia/Seoul, 기본 Clock과 감사 시각은 JVM 기준 유지 |
 | 백엔드 포맷, 구조·코드 모양 검사 | [ADR-B22](docs/adr/ADR-B22-static-analysis-tools.md) — Spotless, ArchUnit, Checkstyle 로 검사하고 기존 구조 위반은 기준 파일에서 관리 |
+| 가족 엔티티의 거래 연관관계, 수입·지출 등록 및 가족 삭제 | [ADR-B24](docs/adr/ADR-B24-family-without-transaction-collections.md) — 가족은 거래 컬렉션을 갖지 않으며 수입·지출 저장소가 거래를 저장하고 정리한다 |
+| 예산 항목의 카테고리 배정, 항목별·생활비 지출 집계 | [ADR-B25](docs/adr/ADR-B25-budget-items.md) — 지출 카테고리는 한 항목에만 속하며 생활비는 예산 대상 지출에서 항목 지출을 빼서 계산한다 |
+| 월 예산, 생활비 한도, 월 통계·예산 알림 집계 | [ADR-B26](docs/adr/ADR-B26-monthly-budget-is-total.md) — 월 예산은 전체 한도이며 생활비 한도는 항목 한도를 뺀 나머지다 |
+| 할부 등록, 회차 진행률·회차별 금액 계산 | [ADR-B27](docs/adr/ADR-B27-installments-outside-budget.md) — 할부는 지출과 예산 집계에 포함하지 않고 회차와 금액을 조회 시 계산한다 |
+| 반복 수입 설정 저장, 스케줄 실행·재시도 | [ADR-B28](docs/adr/ADR-B28-recurring-income-processing.md) — 설정과 월별 성공 이력을 분리하고 수입 거래를 삭제해도 이력은 남긴다 |
+| 반복 수입 자동 등록과 일별 앱 알림 저장 | [ADR-B29](docs/adr/ADR-B29-recurring-income-notification.md) — 수입 거래, 월별 성공 이력, 한국 날짜 기준 일별 알림을 한 트랜잭션에 저장한다 |
 
 ---
 
