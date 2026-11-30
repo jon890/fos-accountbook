@@ -32,8 +32,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.test.web.servlet.ResultActions;
 
 @DisplayName("반복 수입 API 통합 테스트")
@@ -115,6 +113,18 @@ class RecurringIncomeControllerTest extends AbstractControllerTest {
   }
 
   @Test
+  @DisplayName("MockMvc 요청 뒤 테스트 사용자를 바꾸면 다음 요청에 새 사용자가 적용된다")
+  void switchesFixtureUserAfterMockMvcRequest() throws Exception {
+    list(null).andExpect(status().isOk());
+
+    fixtures.users.setSecurityContext(fixtures.users.getOtherUser());
+    list(null).andExpect(status().isForbidden());
+
+    fixtures.users.setSecurityContext(owner);
+    list(null).andExpect(status().isOk());
+  }
+
+  @Test
   @DisplayName("같은 가족 활성 구성원은 수정·종료하고 다른 가족과 탈퇴 구성원은 거절한다")
   void sharesManagementWithinFamilyOnly() throws Exception {
     final String uuid = createdUuid(body("월급", "1000", salary, schedule(25)));
@@ -125,12 +135,12 @@ class RecurringIncomeControllerTest extends AbstractControllerTest {
     User outsider = fixtures.users.getOtherUser();
     fixtures.families.family().owner(outsider).build();
 
-    actAs(outsider);
+    fixtures.users.setSecurityContext(outsider);
     list(null).andExpect(status().isForbidden());
     update(uuid, Map.of("amount", 2000)).andExpect(status().isForbidden());
     end(uuid).andExpect(status().isForbidden());
 
-    actAs(member);
+    fixtures.users.setSecurityContext(member);
     update(uuid, Map.of("amount", 2000))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.amount").value(2000));
@@ -140,7 +150,7 @@ class RecurringIncomeControllerTest extends AbstractControllerTest {
     list(null).andExpect(status().isForbidden());
     end(uuid).andExpect(status().isForbidden());
 
-    actAs(owner);
+    fixtures.users.setSecurityContext(owner);
     end(uuid).andExpect(status().isOk());
     list(null).andExpect(jsonPath("$.data.items.length()").value(0));
   }
@@ -193,12 +203,6 @@ class RecurringIncomeControllerTest extends AbstractControllerTest {
                 .content(objectMapper.writeValueAsString(Map.of("amount", 1))))
         .andExpect(status().isNotFound());
     assertThat(stored(uuid).getAmount()).isEqualByComparingTo("1000");
-  }
-
-  /** 앞 요청이 남긴 테스트 보안 문맥 대신 이 사용자로 다음 요청을 보낸다. */
-  private void actAs(User user) {
-    fixtures.users.setSecurityContext(user);
-    TestSecurityContextHolder.setContext(SecurityContextHolder.getContext());
   }
 
   private Map<String, Object> body(

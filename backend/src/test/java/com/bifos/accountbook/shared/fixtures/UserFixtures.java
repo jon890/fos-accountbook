@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.TestSecurityContextHolder;
 
 /**
  * User 도메인 테스트 Fixture
@@ -53,9 +54,15 @@ public class UserFixtures {
    * @param user SecurityContext에 설정할 유저
    */
   public void setSecurityContext(User user) {
+    authenticate(user);
+  }
+
+  private static void authenticate(User user) {
     UsernamePasswordAuthenticationToken authentication =
         new UsernamePasswordAuthenticationToken(user.getUuid().getValue(), null, null);
-    SecurityContextHolder.getContext().setAuthentication(authentication);
+    var context = SecurityContextHolder.getContext();
+    context.setAuthentication(authentication);
+    TestSecurityContextHolder.setContext(context);
   }
 
   /** User Builder 시작점 */
@@ -130,9 +137,7 @@ public class UserFixtures {
      */
     public User buildAndSetSecurityContext() {
       User user = build();
-      UsernamePasswordAuthenticationToken authentication =
-          new UsernamePasswordAuthenticationToken(user.getUuid().getValue(), null, null);
-      SecurityContextHolder.getContext().setAuthentication(authentication);
+      authenticate(user);
       return user;
     }
   }
