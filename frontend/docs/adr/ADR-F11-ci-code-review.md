@@ -6,7 +6,7 @@
 
 **결정**: Claude Code Action 기반 자동 코드 리뷰 워크플로를 아래 방침으로 운영. fos-blog 정착 패턴과 동일화 (2026-05-09 개정, 2026-06-02 단일 opus 리뷰어로 모델 전환, 2026-09-01 요약을 리뷰 body 로 통합, 2026-09-29 fos-assistant 판에 맞춰 호출 경계와 등급과 위험 라벨 추가, 2026-10-02 게시를 워크플로 단계로 옮김, 2026-10-07 Dependabot PR 도 리뷰, 2026-11-02 Dependabot PR 은 다시 건너뜀).
 
-**적용 범위**: 모노레포의 리뷰 워크플로 하나가 프론트엔드와 백엔드를 함께 리뷰한다([ADR-M01](../../../docs/adr/ADR-M01-frontend-backend-monorepo.md)). 백엔드의 ADR-B14 는 이 ADR 로 대체된다.
+**적용 범위**: 모노레포의 리뷰 워크플로 하나가 프론트엔드와 백엔드를 함께 리뷰한다([ADR-M01](../../../docs/adr/ADR-M01-frontend-backend-monorepo.md)). 백엔드의 [ADR-B14](../../../backend/docs/adr/ADR-B14-ci-code-review.md) 는 이 ADR 로 대체된다.
 
 **핵심 결정 사항**:
 

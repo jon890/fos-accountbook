@@ -5,7 +5,7 @@
   위반이 0건이 된 규칙만 `error` 로 켠다. 켠 규칙은 다시 끄거나 `warn` 으로 낮추지 않는다. 남은 규칙은 꺼 둔 채 작은 PR 로 하나씩 정리한다.
   예외는 `eslint.config.mjs` 의 파일 단위 설정에 이유 주석과 함께 둔다. 코드 안의 `eslint-disable` 주석으로 예외를 만들지 않는다.
   0.x 패키지라 버전을 정확히 고정한다(`^` 없이). 버전을 올리는 Dependabot PR 은 리뷰로 새 위반 여부를 본다.
-- **맥락**: 디자인 규칙(ADR-F07, F13, F15, F23)이 문서로만 있어, 사람과 에이전트가 쓴 화면이 조금씩 어긋나도 잡을 수단이 없었다.
+- **맥락**: 디자인 규칙([ADR-F07](ADR-F07-shadcn-tailwind-css.md), F13, F15, F23)이 문서로만 있어, 사람과 에이전트가 쓴 화면이 조금씩 어긋나도 잡을 수단이 없었다.
   2026-10-07 에 6개 규칙을 모두 켜고 측정하니 위반이 약 1,000건이었다.
 
   | 규칙 | 건수 | 성격 |
@@ -18,10 +18,10 @@
   | `no-raw-colors` | 4 | 모두 Google 로고의 브랜드 색 |
 
   측정에서 실제 버그 두 개가 드러났다. `tw-animate-css` 를 설치하고도 `globals.css` 에서 가져오지 않아 다이얼로그와 시트의 `animate-in`, `fade-in-0` 류 클래스 약 80곳에 CSS 가 없었다.
-  `font-num` 클래스는 `--font-num` 이 `@theme` 토큰이 아니어서 만들어지지 않았다. 숫자 폰트는 ADR-F14 의 `.num` 이 맡는다.
+  `font-num` 클래스는 `--font-num` 이 `@theme` 토큰이 아니어서 만들어지지 않았다. 숫자 폰트는 [ADR-F14](ADR-F14-pretendard-variable-font.md) 의 `.num` 이 맡는다.
 - **정리 순서**: 위반이 적고 기계적인 규칙부터 켠다. 디자인 판단이 필요한 `no-restyle` 은 마지막에 컴포넌트 묶음별로 계약(`contracts`)을 정한다.
   1. `no-unknown-classes`, `no-raw-colors`, `require-static-classes`
-  2. `text-white`, `bg-black`, `.dark` 셀렉터를 막는 자체 규칙. 이 플러그인은 테마 토큰에 white 와 black 이 있어 이것들을 잡지 못한다(ADR-F23, F15)
+  2. `text-white`, `bg-black`, `.dark` 셀렉터를 막는 자체 규칙. 이 플러그인은 테마 토큰에 white 와 black 이 있어 이것들을 잡지 못한다([ADR-F23](ADR-F23-semantic-foreground-tokens.md), F15)
   3. `no-inline-styles`. OG 이미지와 아이콘은 `ImageResponse` 가 inline style 만 받으므로 예외로 둔다
   4. `no-arbitrary-values`. 디렉터리별로 나눈다. 카테고리 색처럼 `bg-[var(--token)]` 으로 쓰던 관례는 `@theme` 토큰 클래스로 바꾼다
   5. `no-restyle`. Card, Button, 폼 컨트롤처럼 컴포넌트 묶음마다 허용 범위를 정한다

@@ -4,7 +4,7 @@
 
 ---
 
-## 패키지 구조 (도메인 기반, ADR-B16)
+## 패키지 구조 (도메인 기반, [ADR-B16](adr/ADR-B16-domain-package-structure.md))
 
 ```
 com.bifos.accountbook
@@ -130,7 +130,7 @@ user ◄── family ──► category
 ```
 
 - 인증 관련 클래스: `config/security/` (AbstractJwtTokenProvider, JwtTokenProvider, JwtAuthenticationFilter, SocialLoginAssertionVerifier, ApiTokenAuthenticationFilter, ApiTokenAccessPolicy)
-- 프론트엔드 인증(NextAuth)은 프론트엔드가 관리. 백엔드는 자체 JWT 와 연동 토큰(ADR-B18)만 검증
+- 프론트엔드 인증(NextAuth)은 프론트엔드가 관리. 백엔드는 자체 JWT 와 연동 토큰([ADR-B18](adr/ADR-B18-agent-integration-token.md))만 검증
 
 ### 소유권 검증
 
@@ -232,14 +232,14 @@ static class TestClockConfig {
 
 | ADR     | 결정                                   |
 | ------- | -------------------------------------- |
-| ADR-B02 | UUID 이중 키 (내부 BIGINT + 외부 UUID) |
-| ADR-B03 | Soft Delete — `status` Enum            |
-| ADR-B05 | Category FK 없음 → Caffeine 캐시       |
-| ADR-B08 | 이벤트 기반 예산 알림                  |
-| ADR-B10 | QueryDSL 동적 쿼리                     |
-| ADR-B12 | Spring @Scheduled 스케줄러             |
-| ADR-B13 | 반복 지출 수정 즉시 전체 반영          |
-| ADR-B16 | 도메인 기반 패키지 리팩토링            |
+| [ADR-B02](adr/ADR-B02-uuid-dual-key.md) | UUID 이중 키 (내부 BIGINT + 외부 UUID) |
+| [ADR-B03](adr/ADR-B03-soft-delete-strategy.md) | Soft Delete — `status` Enum            |
+| [ADR-B05](adr/ADR-B05-category-cache-strategy.md) | Category FK 없음 → Caffeine 캐시       |
+| [ADR-B08](adr/ADR-B08-event-budget-notifications.md) | 이벤트 기반 예산 알림                  |
+| [ADR-B10](adr/ADR-B10-querydsl-dynamic-queries.md) | QueryDSL 동적 쿼리                     |
+| [ADR-B12](adr/ADR-B12-recurring-expense-scheduler.md) | Spring @Scheduled 스케줄러             |
+| [ADR-B13](adr/ADR-B13-recurring-expense-update.md) | 반복 지출 수정 즉시 전체 반영          |
+| [ADR-B16](adr/ADR-B16-domain-package-structure.md) | 도메인 기반 패키지 리팩토링            |
 
 전체 결정 이력: `docs/adr/INDEX.md`
 

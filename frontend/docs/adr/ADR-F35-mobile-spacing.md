@@ -11,5 +11,5 @@
   - 화면마다 덮어쓰기: 새 화면이 생길 때마다 같은 실수가 다시 난다.
 - **결과**:
   - 얻는 것: 모바일에서 콘텐츠가 화면 끝에서 12px 안쪽에 일정하게 놓인다. 새 카드는 부품만 쓰면 여백이 맞는다.
-  - 감당할 것: `Card` 에 부품 없이 내용을 바로 넣으면 여백이 0 이다. 그런 카드는 안쪽 요소가 `p-4 md:p-6` 을 갖는다. 여백 회귀는 `browser/` 의 폭별 단언으로 잡는다(ADR-F34).
+  - 감당할 것: `Card` 에 부품 없이 내용을 바로 넣으면 여백이 0 이다. 그런 카드는 안쪽 요소가 `p-4 md:p-6` 을 갖는다. 여백 회귀는 `browser/` 의 폭별 단언으로 잡는다([ADR-F34](ADR-F34-browser-tests-fake-backend.md)).
 - **적용 범위**: `src/components/ui/card.tsx`, `dialog.tsx`, `alert-dialog.tsx`, `src/components/empty/EmptyState.tsx`, `src/app/(authenticated)/` 아래 화면과 `loading.tsx`.

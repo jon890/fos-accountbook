@@ -31,7 +31,7 @@
 
 ### 2.1 기본 원칙
 
-- **jest.mock 방식** (MSW 아님 — ADR-F09)
+- **jest.mock 방식** (MSW 아님 — [ADR-F09](adr/ADR-F09-jest-mock-testing.md))
 - Service 함수를 mock하고 Action의 **Zod 검증, 인증, revalidate** 동작을 테스트한다.
 - 테스트 위치: `src/__tests__/actions/`
 

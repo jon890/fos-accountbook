@@ -424,7 +424,7 @@ interface InstallmentInput {
 
 ### ApiToken
 
-외부 에이전트 연동 토큰 (backend ADR-B18). 원문은 발급 응답에만 실린다.
+외부 에이전트 연동 토큰 (backend [ADR-B18](../../backend/docs/adr/ADR-B18-agent-integration-token.md)). 원문은 발급 응답에만 포함한다.
 
 ```typescript
 interface ApiToken {

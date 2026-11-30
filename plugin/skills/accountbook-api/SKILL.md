@@ -8,7 +8,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 **목표: 확인한 거래를 가계부에 기록하고, 조회한 전체 목록의 계산 결과로 답한다.**
 
 `accountbook` MCP 도구로 가계부를 조회하고 변경한다.
-통계 계산에는 `execute_code`로 목록 결과 파일을 읽는 스크립트를 실행한다.
+통계 계산에는 코드 실행 도구(홈서버 에이전트에서는 `execute_code`)로 목록 결과 파일을 읽는 스크립트를 실행한다.
 셸, 임의 파일 쓰기와 HTTP 직접 호출을 사용하지 않는다.
 토큰을 사용자에게 묻거나 대화에 붙여 넣도록 요청하지 않는다.
 
@@ -146,13 +146,13 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
   날짜, 금액, 설명과 카테고리를 보여 주되 불필요한 개인정보는 가린다.
 - 합계와 통계는 `list_expenses` 또는 `list_incomes`에 `output: "file"`, `startDate`, `endDate`를 전달한다.
   커넥터가 기간 전체를 검증해 JSONL 파일을 만들며, 응답에는 `file`, `count`, `from`, `to`, `columns`만 있다.
-  받은 `file`을 `execute_code` 스크립트에서 읽고 행 수가 `count`와 같은지 확인한 뒤 계산한다.
+  스크립트로 `file`을 읽어 행 수가 `count`와 같은지 확인한 뒤 계산한다.
   [카테고리별 합계 예시](references/category-totals.md)를 계산할 때 참고한다.
   예산 대상 판정은 `countsTowardBudget`과 `get_budget_summary`로만 한다. 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」고 말하지 않는다.
   `get_budget_summary`가 `ACCOUNTBOOK_FORBIDDEN`이면 연동 토큰이 아직 예산을 읽을 수 없다고 알리고, 예산 금액을 묻지 않고 한도 없이 답한다.
   월 리포트는 [월 리포트 절차](references/monthly-report.md)를 따르고, 읽을 수 없으면 이 원칙과 계산 원칙으로 답한다.
   모델이 직접 더한 값이나 목록 일부를 더한 값을 답하지 않는다.
-  코드 실행 도구가 없으면 합계와 통계를 계산할 수 없다고 말한다. 계산한 척하지 않는다.
+  코드 실행 도구가 없으면 합계와 통계를 계산할 수 없다고 말한다.
   `ACCOUNTBOOK_OUTPUT_LIMIT`이면 기간을 줄인다. `ACCOUNTBOOK_OUTPUT_UNAVAILABLE`이면 파일 출력을 사용할 수 없다고 알린다.
 
 ## 수정과 삭제

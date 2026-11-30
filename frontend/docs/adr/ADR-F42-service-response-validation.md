@@ -1,7 +1,7 @@
 # ADR-F42: services 가 받는 백엔드 응답도 Zod 로 검증한다 (2026-10-02)
 
 - **status**: `accepted`
-- **결정**: `src/services/**` 가 `serverApiGet` 같은 API 래퍼로 받는 백엔드 응답의 `data` 를 Zod 스키마로 검증한다(ADR-F06 의 입력 검증을 응답까지 넓힌다).
+- **결정**: `src/services/**` 가 `serverApiGet` 같은 API 래퍼로 받는 백엔드 응답의 `data` 를 Zod 스키마로 검증한다([ADR-F06](ADR-F06-zod-runtime-validation.md) 의 입력 검증을 응답까지 넓힌다).
   래퍼는 선택 인자 `schema` 를 받아 `response.data` 를 `schema.parse` 한다. 스키마는 `src/lib/schemas/responses/` 에 도메인별로 두고, 화면이 쓰는 타입은 가능한 곳에서 `z.infer` 로 만든다.
   스키마는 알 수 없는 필드를 버리고 통과시킨다(`z.object` 기본 동작). 빠진 필드와 타입이 다른 필드는 `ResponseValidationError` 로 던진다. 오류 로그에는 엔드포인트와 Zod 이슈 경로만 남기고 응답 값은 남기지 않는다.
   실패를 빈 값으로 대체하던 곳(분석, 대시보드)은 대체를 유지하되 검증 오류를 반드시 로그에 남긴다.

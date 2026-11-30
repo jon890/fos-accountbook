@@ -3,7 +3,7 @@
 
 **이유**:
 
-- ADR-F04의 `Page → Action → Service → lib/server/api` 계층 원칙 위반
+- [ADR-F04](ADR-F04-actions-services-separation.md)의 `Page → Action → Service → lib/server/api` 계층 원칙 위반
 - Page가 API 엔드포인트 URL을 직접 알면 안 됨 — Service 계층의 추상화가 무의미해짐
 - Action을 거치지 않으면 인증(`requireAuth`) 검증이 누락될 위험
 - `serverApiGet` 직접 호출 시 에러 핸들링이 try/catch + console.error로 산발적 → Action의 `ActionResult` 패턴으로 통일

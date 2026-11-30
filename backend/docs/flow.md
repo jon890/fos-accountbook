@@ -230,7 +230,7 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
 
 ## 8. 예산 항목과 예산 요약
 
-결정 근거는 ADR-B25 와 ADR-B26 이다.
+결정 근거는 [ADR-B25](adr/ADR-B25-budget-items.md) 와 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md) 이다.
 
 ```mermaid
 flowchart TD
@@ -267,7 +267,7 @@ BudgetItemService.createBudgetItem()
 
 ## 9. 할부 기록과 진행 상황
 
-결정 근거는 ADR-B27 이다. 할부는 지출을 만들지 않으므로 다른 도메인을 부르지 않고 이벤트도 내지 않는다.
+결정 근거는 [ADR-B27](adr/ADR-B27-installments-outside-budget.md) 이다. 할부는 지출을 만들지 않으므로 다른 도메인을 부르지 않고 이벤트도 내지 않는다.
 
 ```mermaid
 flowchart TD

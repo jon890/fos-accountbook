@@ -63,7 +63,7 @@
 - 가족별 카테고리 관리 (색상, 아이콘)
 - `is_default=true`: 삭제 불가. 카테고리 삭제 시 해당 지출/반복지출이 기본 카테고리로 이동 (수입은 미구현)
 - `exclude_from_budget`: 해당 카테고리의 지출은 예산 집계에서 제외
-- Caffeine 캐시 (TTL 10분, ADR-B05/B06)
+- Caffeine 캐시 (TTL 10분, [ADR-B05](adr/ADR-B05-category-cache-strategy.md)/B06)
 
 ### F5. 반복 지출
 
@@ -71,14 +71,14 @@
 - day_of_month: 1~28만 허용 (월말 불일치 방지)
 - 매일 KST 새벽 1시 스케줄러 → 해당일 템플릿의 Expense 자동 생성
 - 멱등성: `(recurring_expense_uuid, year_month)` UNIQUE constraint
-- 수정 시 즉시 전체 반영 (ADR-B13)
+- 수정 시 즉시 전체 반영 ([ADR-B13](adr/ADR-B13-recurring-expense-update.md))
 
 ### F6. 예산 알림
 
-- 월 예산(전체 예산) 대비 예산 합계 비율 알림: 50%, 80%, 100% 초과 시. 예산 합계의 정의는 ADR-B26
+- 월 예산(전체 예산) 대비 예산 합계 비율 알림: 50%, 80%, 100% 초과 시. 예산 합계의 정의는 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md)
 - 반복 지출 자동 생성 시 알림
 - ACTIVE 구성원마다 알림 생성, `(familyUuid, userUuid, type, yearMonth)` 기준 중복 방지
-- 이벤트 기반 (ADR-B08): 지출 생성/수정 → 알림 체크
+- 이벤트 기반 ([ADR-B08](adr/ADR-B08-event-budget-notifications.md)): 지출 생성/수정 → 알림 체크
 
 ### F7. 초대
 
@@ -88,7 +88,7 @@
 
 ### F8. 대시보드
 
-- 월별 통계: 예산 합계(`monthlyExpense`, ADR-B26), 총 수입, 예산 대비 비율
+- 월별 통계: 예산 합계(`monthlyExpense`, [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md)), 총 수입, 예산 대비 비율
 - 예산 요약: 그 달의 전체 예산, 생활비, 예산 항목별 쓴 금액과 한도
 - 일별 통계: 날짜별 지출 추이
 - 카테고리별 지출 비중
@@ -97,7 +97,7 @@
 
 ### F9. 예산 항목
 
-- 가족 구성원 누구나 예산 항목을 만들고 고치고 지운다 (ADR-B25)
+- 가족 구성원 누구나 예산 항목을 만들고 고치고 지운다 ([ADR-B25](adr/ADR-B25-budget-items.md))
 - 항목은 이름(가족 안에서 중복 불가), 월 한도(0 = 한도 없음), 지출 카테고리 한 개 이상을 가진다
 - 카테고리 하나는 항목 하나에만 속한다. 수입 카테고리는 넣을 수 없다
 - 가족당 ACTIVE 항목은 10개까지다
@@ -107,7 +107,7 @@
 
 - 가족 구성원 누구나 할부를 등록하고 고치고 지운다. 지우면 `DELETED` 로 바꾼다
 - 할부는 이름, 총 금액, 할부 개월 수(2~60), 첫 결제 월, 메모(선택)를 가진다
-- 할부는 지출을 만들지 않고 예산, 예산 알림, 예산 항목, 대시보드 합계에 들어가지 않는다 (ADR-B27)
+- 할부는 지출을 만들지 않고 예산, 예산 알림, 예산 항목, 대시보드 합계에 들어가지 않는다 ([ADR-B27](adr/ADR-B27-installments-outside-budget.md))
 - 조회 응답은 업무 날짜의 이번 달 기준으로 월 납부액, 현재 회차, 이번 달 납부액, 남은 금액, 진행 상태를 계산해 담는다
 
 ---
@@ -117,10 +117,10 @@
 | 항목     | 현재              | 비고                                             |
 | -------- | ----------------- | ------------------------------------------------ |
 | 배포     | 단일 서버         | MSA 전환 시 도메인별 분리 가능하도록 설계        |
-| 캐시     | Caffeine 로컬     | 분산 환경 시 Redis 전환 (ADR-B06)                |
+| 캐시     | Caffeine 로컬     | 분산 환경 시 Redis 전환 ([ADR-B06](adr/ADR-B06-caffeine-local-cache.md))                |
 | DB       | MySQL 8.4 LTS     | 도메인별 스키마 분리는 하지 않음 (단일 DB)       |
 | 인증     | JWT HS512         | 다중 서버 시 RS256 + JWKS 전환 검토              |
-| 스케줄러 | Spring @Scheduled | 분산 환경 시 ShedLock 또는 Quartz 검토 (ADR-B12) |
+| 스케줄러 | Spring @Scheduled | 분산 환경 시 ShedLock 또는 Quartz 검토 ([ADR-B12](adr/ADR-B12-recurring-expense-scheduler.md)) |
 
 ---
 

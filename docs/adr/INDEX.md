@@ -1,7 +1,7 @@
 # ADR 목록 (저장소 전체)
 
 저장소 전체 결정은 여기, 프론트엔드는 `frontend/docs/adr/INDEX.md`, 백엔드는 `backend/docs/adr/INDEX.md`, 가계부 플러그인은 `plugin/docs/adr/INDEX.md` 가 소유한다.
-새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다(ADR-M02).
+새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다([ADR-M02](ADR-M02-individual-adr-files.md)).
 
 | 번호 | 결정 | 상태 |
 | --- | --- | --- |
