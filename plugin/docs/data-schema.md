@@ -185,6 +185,10 @@ Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도
   `update_recurring_expense`는 `recurringExpenseUuid`와 `confirmed: true`, 바꿀 칸(`name` 100자 이하, `amount`, `dayOfMonth` 1부터 28까지, 지출 카테고리 UUID 또는 이름)을 받는다.
   수정은 다음 생성분부터 반영되고 이미 생성된 그 달 지출은 바뀌지 않는다. 그 달 기록은 `update_expense`로 따로 고친다.
   연동 토큰이 반복지출 경로를 허용받기 전에는 `ACCOUNTBOOK_FORBIDDEN`이다. 반복지출 등록과 삭제 도구는 없다.
+- `list_recurring_incomes`는 가족의 활성 반복 수입 설정을 읽는다. `month`는 `YYYY-MM`이며 생략하면 한국 시간 이번 달을 조회하고 반환 `month`는 `null`이다. 각 항목에 `uuid`, `name`, `amount`, `schedule`, `categoryUuid`, `categoryName`, 조회 월의 `processedForMonth`를 담는다.
+  `schedule`은 `kind: DAY_OF_MONTH`와 `dayOfMonth`(1~31), 또는 `kind: LAST_DAY`와 `dayOfMonth: null`을 반환한다.
+  `update_recurring_income`은 `recurringIncomeUuid`, `confirmed: true`와 수정할 이름·금액·일정·카테고리 중 하나 이상을 받는다. 말일 일정 입력은 `{ "kind": "LAST_DAY" }`다.
+  카테고리 UUID나 이름은 같은 가족의 `INCOME` 카테고리에서 찾는다. 수정 응답의 `processedForMonth`는 한국 시간 이번 달 기준이다. 설정 등록과 종료는 웹에서 한다.
 - 가족 목록은 `{ families, defaultFamilyUuid }`, 카테고리는 `{ uuid, name, type, excludeFromBudget }[]`를 반환한다.
   카테고리의 `type`은 `EXPENSE` 또는 `INCOME`이며, `type`과 boolean `excludeFromBudget`은 API 응답에 반드시 있어야 한다. 없으면 `ACCOUNTBOOK_INVALID_RESPONSE`다.
   가족별 기본 카테고리는 지출 「미분류」와 수입 「기타 수입」이다.
