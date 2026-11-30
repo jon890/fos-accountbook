@@ -190,3 +190,98 @@ describe("반복지출 도구", () => {
     );
   });
 });
+
+describe("반복 수입 도구", () => {
+  const collection = `${BASE}/families/${FAMILY}/recurring-incomes`;
+  const income = {
+    uuid: RECURRING,
+    userUuid: template.userUuid,
+    name: "예시 월급",
+    amount: "1000.25",
+    schedule: { kind: "LAST_DAY", dayOfMonth: null },
+    categoryUuid: INCOME_CATEGORY,
+    category: { name: "예시 분류", type: "INCOME" },
+    processedForMonth: true,
+  };
+  const update = { recurringIncomeUuid: RECURRING, confirmed: true };
+
+  test("목록은 지정 월의 처리 여부와 일정을 반환하며 월을 생략하면 서버 기본값을 쓴다", async () => {
+    const dated = { ...income, schedule: { kind: "DAY_OF_MONTH", dayOfMonth: 31 } };
+    const { tools, requests } = setup(() => json({ items: [income, dated] }));
+    const response = result(await tools.call("list_recurring_incomes", { month: "2026-10" }));
+    expect(requests).toEqual([{ url: `${collection}?month=2026-10`, method: "GET", body: undefined }]);
+    const first = {
+      uuid: RECURRING,
+      name: income.name,
+      amount: income.amount,
+      schedule: income.schedule,
+      categoryUuid: INCOME_CATEGORY,
+      categoryName: "예시 분류",
+      processedForMonth: true,
+    };
+    expect(response).toEqual({
+      month: "2026-10",
+      items: [first, { ...first, schedule: dated.schedule }],
+    });
+    expect(result(await tools.call("list_recurring_incomes", {})).month).toBeNull();
+    expect(requests.at(-1)?.url).toBe(collection);
+  });
+
+  test("지출과 수입 카테고리 이름이 같아도 가족의 수입 UUID로 바꾸고 수정 필드만 보낸다", async () => {
+    const categories = [
+      { uuid: CATEGORY, name: "예시 분류", type: "EXPENSE", excludeFromBudget: false },
+      { uuid: INCOME_CATEGORY, name: "예시 분류", type: "INCOME", excludeFromBudget: false },
+    ];
+    const { tools, requests } = setup((url) =>
+      url.endsWith("/categories") ? json(categories) : json({ ...income, amount: 2000.25 }),
+    );
+    const schedule = { kind: "LAST_DAY" };
+    const response = result(
+      await tools.call("update_recurring_income", {
+        ...update,
+        amount: 2000.25,
+        schedule,
+        categoryName: "예시 분류",
+      }),
+    );
+    expect(requests.map((request) => request.url)).toEqual([
+      `${BASE}/families/${FAMILY}/categories`,
+      `${collection}/${RECURRING}`,
+    ]);
+    expect(requests.at(-1)?.method).toBe("PUT");
+    expect(requests.at(-1)?.body).toEqual({ amount: 2000.25, schedule, categoryUuid: INCOME_CATEGORY });
+    expect(response).toMatchObject({ amount: 2000.25, categoryName: "예시 분류" });
+  });
+
+  test("확인과 수정 필드가 필요하며 잘못된 일정이나 지출 카테고리는 쓰지 않는다", async () => {
+    const { tools, requests } = setup();
+    for (const invalid of [
+      { ...update, amount: 2000, confirmed: undefined },
+      { ...update, amount: 2000, confirmed: false },
+      update,
+      { ...update, schedule: { kind: "DAY_OF_MONTH", dayOfMonth: 32 } },
+      { ...update, schedule: { kind: "DAY_OF_MONTH" } },
+      { ...update, schedule: { kind: "LAST_DAY", dayOfMonth: 31 } },
+    ]) {
+      expect(result(await tools.call("update_recurring_income", invalid)).error.code).toBe(
+        "ACCOUNTBOOK_INVALID_INPUT",
+      );
+    }
+    expect(requests).toHaveLength(0);
+    const response = result(
+      await tools.call("update_recurring_income", { ...update, categoryUuid: CATEGORY }),
+    );
+    expect(response.error.code).toBe("ACCOUNTBOOK_CATEGORY_SELECTION");
+    expect(requests.map((request) => request.method)).toEqual(["GET"]);
+  });
+
+  test("카테고리 변경 없는 부분 수정은 직접 PUT 하고 응답 검증 실패는 결과 불명으로 답한다", async () => {
+    const { tools, requests } = setup(() => json({}));
+    const schedule = { kind: "DAY_OF_MONTH", dayOfMonth: 31 };
+    const response = result(await tools.call("update_recurring_income", { ...update, schedule }));
+    expect(response.error.code).toBe("ACCOUNTBOOK_OUTCOME_UNKNOWN");
+    expect(requests).toEqual([
+      { url: `${collection}/${RECURRING}`, method: "PUT", body: { schedule } },
+    ]);
+  });
+});

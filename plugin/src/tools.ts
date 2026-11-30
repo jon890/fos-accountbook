@@ -37,6 +37,11 @@ const amount = z
   .max(9_999_999_999.99)
   .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001);
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const incomeScheduleDay = z.number().int().min(1).max(31);
+const incomeScheduleInput = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: incomeScheduleDay }),
+  z.strictObject({ kind: z.literal("LAST_DAY") }),
+]);
 const familyShape = { familyUuid: uuid.optional() };
 const recordShape = { ...familyShape, transactionUuid: uuid };
 const fields = {
@@ -110,6 +115,27 @@ export const toolDefinitions = {
         ),
       ),
   },
+  list_recurring_incomes: {
+    description: toolDescription("list_recurring_incomes"),
+    schema: z.strictObject({ ...familyShape, month: month.optional() }),
+  },
+  update_recurring_income: {
+    description: toolDescription("update_recurring_income"),
+    schema: z
+      .strictObject({
+        ...familyShape,
+        recurringIncomeUuid: uuid,
+        name: z.string().trim().min(1).max(100).optional(),
+        amount: amount.optional(),
+        schedule: incomeScheduleInput.optional(),
+        categoryUuid: fields.categoryUuid,
+        categoryName: fields.categoryName,
+        confirmed: z.literal(true),
+      })
+      .refine(({ name, amount, schedule, categoryUuid, categoryName }) =>
+        [name, amount, schedule, categoryUuid, categoryName].some((value) => value !== undefined),
+      ),
+  },
   get_budget_summary: {
     description: toolDescription("get_budget_summary"),
     schema: z.strictObject({ ...familyShape, month }),
@@ -133,18 +159,34 @@ const budgetSummarySchema = z.object({
 });
 const budgetItemsSchema = z.array(z.object({ uuid, categoryUuids: z.array(uuid) }));
 
+const recurringAmount = z
+  .union([z.number().finite(), z.string().regex(/^\d+(?:\.\d{1,2})?$/)])
+  .refine((value) => Number(value) > 0);
 const recurringItemSchema = z
   .object({
     uuid,
     name: z.string(),
-    amount: z
-      .union([z.number().finite(), z.string().regex(/^\d+(?:\.\d{1,2})?$/)])
-      .refine((value) => Number(value) > 0),
+    amount: recurringAmount,
     dayOfMonth: z.number().int().min(1).max(31),
     categoryUuid: z.string().min(1).nullable(),
     generatedThisMonth: z.boolean(),
   })
   .passthrough();
+
+const recurringIncomeItemSchema = z
+  .object({
+    uuid,
+    name: z.string(),
+    amount: recurringAmount,
+    schedule: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: incomeScheduleDay }),
+      z.object({ kind: z.literal("LAST_DAY"), dayOfMonth: z.null() }),
+    ]),
+    categoryUuid: uuid,
+    category: z.object({ name: z.string() }).nullable(),
+    processedForMonth: z.boolean(),
+  })
+  .transform(({ category, ...item }) => ({ ...item, categoryName: category?.name ?? null }));
 
 function listSchema() {
   return z
@@ -283,6 +325,8 @@ export class AccountbookTools {
         );
       if (name.endsWith("_recurring_expenses") || name.endsWith("_recurring_expense"))
         return this.success(await this.recurring(root, name, args));
+      if (name === "list_recurring_incomes" || name === "update_recurring_income")
+        return this.success(await this.recurringIncome(root, name, args));
       const expense = name.endsWith("expense") || name.endsWith("expenses");
       const collection = `${root}/${expense ? "expenses" : "incomes"}`;
       if (name.startsWith("list_")) {
@@ -417,6 +461,31 @@ export class AccountbookTools {
       recurringItemSchema,
     );
     return view(updated, names);
+  }
+
+  private async recurringIncome(
+    root: string,
+    name: "list_recurring_incomes" | "update_recurring_income",
+    args: Record<string, unknown>,
+  ) {
+    const collection = `${root}/recurring-incomes`;
+    if (name === "list_recurring_incomes") {
+      const query = args.month ? `?${new URLSearchParams({ month: String(args.month) })}` : "";
+      const { items } = responseData(
+        await this.client.request(`${collection}${query}`),
+        z.object({ items: z.array(recurringIncomeItemSchema) }),
+      );
+      return { month: args.month ?? null, items };
+    }
+    const body: Record<string, unknown> = {};
+    for (const key of ["name", "amount", "schedule"])
+      if (args[key] !== undefined) body[key] = args[key];
+    if (args.categoryName || args.categoryUuid)
+      body.categoryUuid = await this.category(root, "INCOME", args);
+    return written(
+      await this.client.request(`${collection}/${args.recurringIncomeUuid}`, "PUT", body),
+      recurringIncomeItemSchema,
+    );
   }
 
   // 서버가 계산한 값을 그대로 넘긴다. 한도를 넘었는지는 호출하는 스킬이 판정한다.

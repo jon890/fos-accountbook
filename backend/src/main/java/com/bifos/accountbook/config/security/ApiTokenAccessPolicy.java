@@ -27,7 +27,9 @@ public class ApiTokenAccessPolicy {
           rule("/api/v1/families/{familyUuid}/incomes", "GET", "POST"),
           rule("/api/v1/families/{familyUuid}/incomes/{incomeUuid}", "GET", "PUT", "DELETE"),
           rule("/api/v1/families/{familyUuid}/recurring-expenses", "GET"),
-          rule("/api/v1/families/{familyUuid}/recurring-expenses/{uuid}", "PUT"));
+          rule("/api/v1/families/{familyUuid}/recurring-expenses/{uuid}", "PUT"),
+          rule("/api/v1/families/{familyUuid}/recurring-incomes", "GET"),
+          rule("/api/v1/families/{familyUuid}/recurring-incomes/{uuid}", "PUT"));
 
   public boolean isAllowed(String method, String requestUri) {
     if (method == null || requestUri == null) {

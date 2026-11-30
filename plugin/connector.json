@@ -143,6 +143,19 @@
       "title": "반복지출 설정 수정",
       "description": "반복지출 설정 한 건을 수정한다. familyUuid는 선택이며 생략하면 설정된 기본 가족을 쓰고, 설정이 없으면 접근 가능한 가족이 하나일 때만 자동 선택한다. 가족이 여러 개면 ACCOUNTBOOK_FAMILY_SELECTION, 없으면 ACCOUNTBOOK_NO_FAMILY로 중단한다. recurringExpenseUuid와 confirmed:true는 필수다. name(공백 제거 후 1자 이상 100자 이하), amount, dayOfMonth(1 이상 28 이하), categoryUuid, categoryName 중 하나 이상을 보내야 한다. amount는 0보다 크고 9,999,999,999.99 이하이며 소수 둘째 자리까지 받는다. categoryUuid 또는 categoryName으로 같은 가족의 EXPENSE 카테고리를 지정한다. 둘을 함께 보내면 같은 항목이어야 하고 이름이 중복되거나 종류가 다르면 ACCOUNTBOOK_CATEGORY_SELECTION으로 중단한다. 현재 설정과 변경 내용을 보여 준 뒤 승인받는다. 다음 생성분부터 반영하며 이미 생성된 그 달 지출은 바꾸지 않는다. 수정한 설정과 생성 여부를 반환한다. fos-assistant 승인 카드에서 승인한 입력만 실행해야 한다. confirmed나 이 설명 자체는 실행 권한을 부여하지 않는다. 인증·권한·입력 오류는 ACCOUNTBOOK_* 코드로 반환하며 변경 결과가 불명확하면 내역을 조회한 뒤 재시도를 판단한다."
     },
+    "list_recurring_incomes": {
+      "risk": "READ",
+      "approval": "none",
+      "title": "반복 수입 목록 조회",
+      "description": "가족의 활성 반복 수입 설정과 조회 월의 자동 기록 여부를 읽는다. familyUuid를 생략하면 기본 가족을 쓰고, 기본값이 없으면 접근할 가족이 하나일 때 자동 선택한다. 가족이 여러 개면 ACCOUNTBOOK_FAMILY_SELECTION, 없으면 ACCOUNTBOOK_NO_FAMILY로 중단한다. month는 선택이며 YYYY-MM 형식이다. 생략하면 한국 시간 이번 달을 읽고 반환 month는 null이다. items의 각 항목은 uuid, name, amount, 일정(schedule), categoryUuid, categoryName, processedForMonth를 반환한다. schedule은 DAY_OF_MONTH와 일자(1~31), 또는 LAST_DAY와 null 일자다. 일자가 없는 달은 말일에 기록한다. 가계부 기록을 변경하지 않는다. 인증·권한·응답 오류는 ACCOUNTBOOK_* 코드와 안내를 반환한다."
+    },
+    "update_recurring_income": {
+      "risk": "WRITE",
+      "approval": "required",
+      "outbound": false,
+      "title": "반복 수입 설정 수정",
+      "description": "가족의 반복 수입 설정 한 건을 수정한다. familyUuid를 생략하면 기본 가족을 쓰고, 기본값이 없으면 접근할 가족이 하나일 때 자동 선택한다. 가족이 여러 개면 ACCOUNTBOOK_FAMILY_SELECTION, 없으면 ACCOUNTBOOK_NO_FAMILY로 중단한다. recurringIncomeUuid와 confirmed:true가 필수다. name(공백 제거 후 1~100자), amount(0 초과, 9,999,999,999.99 이하, 소수 둘째 자리까지), schedule, categoryUuid, categoryName 중 하나 이상을 보낸다. 지정일 일정은 schedule에 kind:DAY_OF_MONTH와 dayOfMonth(1~31)를 넣고, 말일 일정은 kind:LAST_DAY만 넣는다. 카테고리는 같은 가족의 INCOME만 선택한다. UUID와 이름을 함께 보내면 같은 항목을 가리켜야 한다. 현재 설정과 바꿀 값을 보여 주고 fos-assistant 승인 카드에서 승인한 입력만 실행한다. confirmed나 이 설명 자체는 실행 권한을 부여하지 않는다. 날짜 변경은 다음 날 이후의 새 예정일부터 적용하고 이미 기록된 수입은 그대로 둔다. 수정한 설정과 이번 달 처리 여부를 반환한다. 실패는 ACCOUNTBOOK_* 코드로 답하며 결과가 불명확하면 목록에서 변경 여부를 확인한 뒤 재시도를 판단한다."
+    },
     "get_budget_summary": {
       "risk": "READ",
       "approval": "none",

@@ -19,6 +19,7 @@ import com.bifos.accountbook.budgetitem.application.dto.BudgetItemRequest;
 import com.bifos.accountbook.budgetitem.application.dto.BudgetItemResponse;
 import com.bifos.accountbook.budgetitem.application.service.BudgetItemService;
 import com.bifos.accountbook.category.domain.entity.Category;
+import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.expense.application.dto.CreateExpenseRequest;
 import com.bifos.accountbook.expense.application.dto.UpdateExpenseRequest;
 import com.bifos.accountbook.expense.domain.entity.Expense;
@@ -89,6 +90,19 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
 
   private String recurringExpensesUrl(Family family) {
     return "/api/v1/families/" + family.getUuid().getValue() + "/recurring-expenses";
+  }
+
+  private String recurringIncomesUrl(Family family) {
+    return "/api/v1/families/" + family.getUuid().getValue() + "/recurring-incomes";
+  }
+
+  private String createRecurringIncomeBody(Family family) throws Exception {
+    Category salary =
+        fixtures.categories.category(family).name("예시 급여").type(CategoryType.INCOME).build();
+    return """
+        {"name":"예시 월급","amount":1000.25,"categoryUuid":"%s","schedule":{"kind":"LAST_DAY"}}
+        """
+        .formatted(salary.getUuid().getValue());
   }
 
   private String updateRecurringExpenseBody(String name, String amount) throws Exception {
@@ -431,5 +445,87 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
     perform(get("/api/v1/users/me/api-tokens"), jwt)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.length()").value(1));
+  }
+
+  @Test
+  @DisplayName("연동 토큰으로 목록 조회와 수정을 하고 웹 JWT 로 바뀐 설정을 확인한다")
+  void integrationTokenListsAndUpdatesRecurringIncome() throws Exception {
+    String jwt = jwtTokenProvider.generateToken(userA).getToken();
+    String url = recurringIncomesUrl(familyA);
+    String createBody = createRecurringIncomeBody(familyA);
+    String response =
+        perform(post(url).contentType(MediaType.APPLICATION_JSON).content(createBody), jwt)
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String uuid = objectMapper.readTree(response).at("/data/uuid").asText();
+
+    perform(get(url).queryParam("month", "2026-10"), tokenA.getToken())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items[0].uuid").value(uuid))
+        .andExpect(jsonPath("$.data.items[0].schedule.kind").value("LAST_DAY"))
+        .andExpect(jsonPath("$.data.items[0].processedForMonth").value(false));
+
+    perform(
+            put(url + "/" + uuid)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"amount":2000.25,"schedule":{"kind":"DAY_OF_MONTH","dayOfMonth":31}}
+                    """),
+            tokenA.getToken())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.amount").value(2000.25));
+
+    perform(
+            post(url).contentType(MediaType.APPLICATION_JSON).content(createBody),
+            tokenA.getToken())
+        .andExpect(status().isForbidden());
+    perform(delete(url + "/" + uuid), tokenA.getToken()).andExpect(status().isForbidden());
+
+    perform(get(url), jwt)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].uuid").value(uuid))
+        .andExpect(jsonPath("$.data.items[0].name").value("예시 월급"))
+        .andExpect(jsonPath("$.data.items[0].amount").value(2000.25))
+        .andExpect(jsonPath("$.data.items[0].schedule.dayOfMonth").value(31));
+  }
+
+  @Test
+  @DisplayName("연동 토큰은 다른 가족 목록과 수정, 다른 가족 설정 UUID 를 거절한다")
+  void integrationTokenCannotAccessAnotherFamilysRecurringIncome() throws Exception {
+    User other = fixtures.users.user().email("other-recurring-income@test.com").build();
+    Family otherFamily = fixtures.families.family().owner(other).build();
+    String jwt = jwtTokenProvider.generateToken(other).getToken();
+    String url = recurringIncomesUrl(otherFamily);
+    String response =
+        perform(
+                post(url)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(createRecurringIncomeBody(otherFamily)),
+                jwt)
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String uuid = objectMapper.readTree(response).at("/data/uuid").asText();
+    String update = "{\"amount\":2000.25}";
+
+    perform(get(url), tokenA.getToken()).andExpect(status().isForbidden());
+    perform(
+            put(url + "/" + uuid).contentType(MediaType.APPLICATION_JSON).content(update),
+            tokenA.getToken())
+        .andExpect(status().isForbidden());
+    perform(
+            put(recurringIncomesUrl(familyA) + "/" + uuid)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(update),
+            tokenA.getToken())
+        .andExpect(status().isNotFound());
+    perform(get(url), jwt)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items[0].amount").value(1000.25));
   }
 }
