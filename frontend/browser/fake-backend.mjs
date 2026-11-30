@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { BACKEND_PORT, FAMILY_UUID } from "./settings.ts";
+import { BACKEND_PORT, FAMILY_UUID, USER_UUID } from "./settings.ts";
 
 const createdAt = "2026-01-01T00:00:00.000Z";
 const unhandledRequests = [];
@@ -29,7 +29,7 @@ const family = {
 
 const categories = [
   {
-    uuid: "33333333-3333-3333-3333-333333333331",
+    uuid: "33333333-3333-4333-8333-333333333331",
     familyUuid: FAMILY_UUID,
     type: "EXPENSE",
     name: "식비",
@@ -40,7 +40,7 @@ const categories = [
     updatedAt: createdAt,
   },
   {
-    uuid: "33333333-3333-3333-3333-333333333332",
+    uuid: "33333333-3333-4333-8333-333333333332",
     familyUuid: FAMILY_UUID,
     type: "EXPENSE",
     name: "교통",
@@ -51,7 +51,7 @@ const categories = [
     updatedAt: createdAt,
   },
   {
-    uuid: "33333333-3333-3333-3333-333333333333",
+    uuid: "33333333-3333-4333-8333-333333333333",
     familyUuid: FAMILY_UUID,
     type: "EXPENSE",
     name: "생활",
@@ -62,7 +62,6 @@ const categories = [
     updatedAt: createdAt,
   },
   {
-    // 정기 수입 등록이 카테고리 UUID 형식을 확인하므로 RFC 형식을 쓴다
     uuid: "33333333-3333-4333-8333-333333333334",
     familyUuid: FAMILY_UUID,
     type: "INCOME",
@@ -93,7 +92,7 @@ const salaryIncomeCategory = getCategory("INCOME", "급여");
 
 const notifications = [
   {
-    notificationUuid: "44444444-4444-4444-4444-444444444441",
+    notificationUuid: "44444444-4444-4444-8444-444444444441",
     familyUuid: FAMILY_UUID,
     userUuid: null,
     type: "BUDGET_80_EXCEEDED",
@@ -107,7 +106,7 @@ const notifications = [
     createdAt,
   },
   {
-    notificationUuid: "44444444-4444-4444-4444-444444444442",
+    notificationUuid: "44444444-4444-4444-8444-444444444442",
     familyUuid: FAMILY_UUID,
     userUuid: null,
     type: "BUDGET_50_EXCEEDED",
@@ -124,7 +123,7 @@ const notifications = [
 
 const members = [
   {
-    userUuid: "22222222-2222-2222-2222-222222222222",
+    userUuid: USER_UUID,
     name: "민지",
     email: "minji@example.com",
     image: null,
@@ -135,7 +134,7 @@ const members = [
 
 const transactions = {
   expenses: [{
-    uuid: "55555555-5555-5555-5555-555555555551",
+    uuid: "55555555-5555-4555-9555-555555555551",
     familyUuid: FAMILY_UUID,
     userUuid: members[0].userUuid,
     categoryUuid: foodExpenseCategory.uuid,
@@ -147,7 +146,7 @@ const transactions = {
     createdAt,
     updatedAt: createdAt,
   }, {
-    uuid: "55555555-5555-5555-5555-555555555554",
+    uuid: "55555555-5555-4555-9555-555555555554",
     familyUuid: FAMILY_UUID,
     userUuid: members[0].userUuid,
     categoryUuid: categories[1].uuid,
@@ -159,7 +158,7 @@ const transactions = {
     createdAt,
     updatedAt: createdAt,
   }, {
-    uuid: "55555555-5555-5555-5555-555555555555",
+    uuid: "55555555-5555-4555-9555-555555555555",
     familyUuid: FAMILY_UUID,
     userUuid: members[0].userUuid,
     categoryUuid: categories[2].uuid,
@@ -172,7 +171,7 @@ const transactions = {
     updatedAt: createdAt,
   }],
   incomes: [{
-    uuid: "55555555-5555-5555-5555-555555555552",
+    uuid: "55555555-5555-4555-9555-555555555552",
     familyUuid: FAMILY_UUID,
     userUuid: members[0].userUuid,
     categoryUuid: salaryIncomeCategory.uuid,
@@ -187,7 +186,7 @@ const transactions = {
 
 const recurringExpenses = [
   {
-    uuid: "55555555-5555-5555-5555-555555555553",
+    uuid: "55555555-5555-4555-9555-555555555553",
     familyUuid: FAMILY_UUID,
     categoryUuid: livingExpenseCategory.uuid,
     category: { ...livingExpenseCategory, icon: "🏠" },
@@ -221,7 +220,7 @@ function toRecurringIncome(body, previous) {
 }
 
 const recurringIncomeNotification = {
-  notificationUuid: "44444444-4444-4444-4444-444444444443",
+  notificationUuid: "44444444-4444-4444-8444-444444444443",
   familyUuid: FAMILY_UUID,
   userUuid: null,
   type: "RECURRING_INCOME_CREATED",
@@ -238,7 +237,7 @@ const recurringIncomeNotification = {
 const installments = [
   {
     uuid: "77777777-7777-4777-8777-777777777771",
-    userUuid: "22222222-2222-2222-2222-222222222222",
+    userUuid: USER_UUID,
     name: "노트북",
     totalAmount: 1200000,
     installmentMonths: 12,
@@ -256,7 +255,7 @@ const installments = [
   },
   {
     uuid: "77777777-7777-4777-8777-777777777772",
-    userUuid: "22222222-2222-2222-2222-222222222222",
+    userUuid: USER_UUID,
     name: "청소기",
     totalAmount: 600000,
     installmentMonths: 6,
@@ -430,7 +429,7 @@ const server = createServer(async (request, response) => {
     sendJson(response, 200, {
       success: true,
       data: {
-        uuid: "55555555-5555-5555-5555-555555555556",
+        uuid: "55555555-5555-4555-9555-555555555556",
         familyUuid: FAMILY_UUID,
         userUuid: members[0].userUuid,
         categoryUuid: body?.categoryUuid,
@@ -563,7 +562,7 @@ const server = createServer(async (request, response) => {
         items: [
           { category: categories[0], icon: "🍚", color: categories[0].color, totalAmount: 10000, percentage: 61.73 },
           { category: categories[1], icon: "🚌", color: categories[1].color, totalAmount: 4000, percentage: 24.69 },
-          { category: { uuid: "33333333-3333-3333-3333-333333333399", name: "생활" }, icon: "🏠", color: categories[0].color, totalAmount: 2200, percentage: 13.58 },
+          { category: { uuid: "33333333-3333-4333-8333-333333333399", name: "생활" }, icon: "🏠", color: categories[0].color, totalAmount: 2200, percentage: 13.58 },
         ].map(({ category, ...item }) => ({
           categoryUuid: category.uuid,
           name: category.name,
@@ -659,9 +658,9 @@ const server = createServer(async (request, response) => {
           { categoryUuid: categories[0].uuid, categoryName: "식비", categoryIcon: "🍚", categoryColor: categories[0].color, totalAmount: 15000, count: 5, percentage: 30 },
           { categoryUuid: categories[1].uuid, categoryName: "교통", categoryIcon: "🚌", categoryColor: categories[1].color, totalAmount: 12500, count: 4, percentage: 25 },
           { categoryUuid: categories[2].uuid, categoryName: "생활", categoryIcon: "🏠", categoryColor: categories[2].color, totalAmount: 10000, count: 3, percentage: 20 },
-          { categoryUuid: "33333333-3333-3333-3333-333333333337", categoryName: "카페", categoryIcon: "☕", categoryColor: "oklch(0.520 0.110 60)", totalAmount: 6000, count: 2, percentage: 12 },
-          { categoryUuid: "33333333-3333-3333-3333-333333333335", categoryName: "쇼핑", categoryIcon: "🛍️", categoryColor: "oklch(0.560 0.140 330)", totalAmount: 4100, count: 2, percentage: 8 },
-          { categoryUuid: "33333333-3333-3333-3333-333333333336", categoryName: "기타", categoryIcon: "📦", categoryColor: "oklch(0.510 0.015 230)", totalAmount: 2500, count: 1, percentage: 5 },
+          { categoryUuid: "33333333-3333-4333-8333-333333333337", categoryName: "카페", categoryIcon: "☕", categoryColor: "oklch(0.520 0.110 60)", totalAmount: 6000, count: 2, percentage: 12 },
+          { categoryUuid: "33333333-3333-4333-8333-333333333335", categoryName: "쇼핑", categoryIcon: "🛍️", categoryColor: "oklch(0.560 0.140 330)", totalAmount: 4100, count: 2, percentage: 8 },
+          { categoryUuid: "33333333-3333-4333-8333-333333333336", categoryName: "기타", categoryIcon: "📦", categoryColor: "oklch(0.510 0.015 230)", totalAmount: 2500, count: 1, percentage: 5 },
         ],
       },
     });
@@ -678,7 +677,7 @@ const server = createServer(async (request, response) => {
       ...notifications,
       ...Array.from({ length: extraNotificationCount }, (_, index) => ({
         ...notifications[1],
-        notificationUuid: `55555555-5555-5555-5555-${String(index).padStart(12, "0")}`,
+        notificationUuid: `44444444-4444-4444-9444-${String(index).padStart(12, "0")}`,
         title: `추가 알림 ${index + 1}`,
       })),
     ];
