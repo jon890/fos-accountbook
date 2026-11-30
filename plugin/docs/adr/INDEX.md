@@ -1,8 +1,8 @@
 # ADR 목록 (가계부 플러그인)
 
 가계부 플러그인 결정은 여기, 프론트엔드는 `frontend/docs/adr/INDEX.md`, 백엔드는 `backend/docs/adr/INDEX.md`, 저장소 전체는 `docs/adr/INDEX.md` 가 소유한다.
-새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다(ADR-M02).
-번호는 fos-agents 에서 쓰던 번호를 `ADR-P` 접두사로 옮겼다. 빈 번호(P02, P03)는 ADR-P05 가 대체해 지운 결정이다.
+새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다([ADR-M02](../../../docs/adr/ADR-M02-individual-adr-files.md)).
+번호는 fos-agents 에서 쓰던 번호를 `ADR-P` 접두사로 옮겼다. 빈 번호(P02, P03)는 [ADR-P05](ADR-P05-screenshot-import-as-mcp-tools.md) 가 대체해 지운 결정이다.
 
 | 번호 | 결정 | 상태 |
 | --- | --- | --- |

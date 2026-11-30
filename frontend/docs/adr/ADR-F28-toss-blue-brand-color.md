@@ -10,6 +10,6 @@
 - **트레이드오프**: gradient/shadow 가 `var(--color-brand-*)` 를 참조했다면 토큰 한 곳만 바꾸면 됐다.
   hue 하드코딩이라 `globals.css` 전반의 188→257 일괄 치환이 필요했다.
   향후 brand 재변경 비용을 줄이려면 gradient 정의를 brand 토큰 참조로 리팩토링하는 별도 작업이 바람직하다.
-- **적용 범위**: `src/app/globals.css`. ADR-F13 의 OKLCH 체계는 불변 — 본 ADR 은 brand hue 값만 갱신.
+- **적용 범위**: `src/app/globals.css`. [ADR-F13](ADR-F13-oklch-color-system.md) 의 OKLCH 체계는 불변 — 본 ADR 은 brand hue 값만 갱신.
 
 

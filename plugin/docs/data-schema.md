@@ -194,15 +194,15 @@ Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도
   가족별 기본 카테고리는 지출 「미분류」와 수입 「기타 수입」이다.
   이름이나 UUID를 생략하면 기본 카테고리를 자동 선택하지 않는다.
 - 예산 대상 판정: 지출 한 건은 거래의 `excludeFromBudget`, 카테고리의 예산 제외, 반복지출 생성(`recurringExpenseUuid`가 있음) 셋이 모두 아닐 때만 예산 대상(`countsTowardBudget: true`)이다.
-  가계부 서버의 예산 합계 규칙(fos-accountbook ADR-B26)과 같다. 거래 행의 「예산 제외」 표시(거래 OR 카테고리)와는 반복지출 생성분만큼 다르다.
-  예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget`만 뺀다(ADR-B25). 근거는 [ADR-P07](adr/ADR-P07-budget-scope-row-flag.md)이다.
+  가계부 서버의 예산 합계 규칙(fos-accountbook [ADR-B26](../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md))과 같다. 거래 행의 「예산 제외」 표시(거래 OR 카테고리)와는 반복지출 생성분만큼 다르다.
+  예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget`만 뺀다([ADR-B25](../../backend/docs/adr/ADR-B25-budget-items.md)). 근거는 [ADR-P07](adr/ADR-P07-budget-scope-row-flag.md)이다.
 - `get_budget_summary`는 선택 입력 `familyUuid`와 필수 `month`(`YYYY-MM`)를 받아 가계부의 `dashboard/budget-summary`, `budget-items`, `categories`를 읽고
   `{ month, total: { spent, limit }, living: { spent, limit }, allocationExceeded, items: [{ uuid, name, limit, spent, categories: [{ uuid, name }] }] }`를 반환한다.
   금액은 0 이상의 유한한 숫자다. 서버가 숫자 문자열로 주면 숫자로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE`다.
   `total.limit`이 0이면 월 예산이 없다. 이때 예산과 생활비의 한도를 판정하지 않는다. `total.limit`이 0보다 크면 생활비 한도 0은 「남은 한도 0」이다. 항목은 `limit`이 0보다 클 때만 한도를 판정한다.
   `items` 순서는 서버 순서다. 항목 카테고리는 `budget-items`의 `categoryUuids`를 카테고리 목록 이름과 짝지으며 목록에 없으면 `name: null`이다.
   `budget-summary`의 항목이 `budget-items`에 없으면 두 요청 사이에 항목이 바뀐 것이므로 `ACCOUNTBOOK_INVALID_RESPONSE`다.
-  연동 토큰이 예산 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN`이다. 지난달도 지금의 월 예산과 항목 구성으로 계산된다(fos-accountbook ADR-B25).
+  연동 토큰이 예산 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN`이다. 지난달도 지금의 월 예산과 항목 구성으로 계산된다(fos-accountbook [ADR-B25](../../backend/docs/adr/ADR-B25-budget-items.md)).
 - 거래 응답은 REST API의 `data`를 MCP text JSON으로 전달한다. 목록은 `items`, `totalElements`, `totalPages`, `currentPage`를 가진다.
 - 삭제는 HTTP 2xx 응답의 `data`가 없거나 `null`이면 성공으로 처리한다. HTTP 204도 성공으로 처리한다.
 - 화면 가져오기 도구의 입력과 결과는 위 「화면 추출 입력」, 「미리보기 결과」, 「등록 결과」를 따른다.

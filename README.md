@@ -4,7 +4,7 @@
 직접 쓰려고 만들었고 홈서버에서 운영한다.
 
 - 서비스: https://accountbook.fosworld.co.kr
-- 프론트엔드와 백엔드를 한 저장소에 둔다(ADR-M01).
+- 프론트엔드와 백엔드를 한 저장소에 둔다([ADR-M01](docs/adr/ADR-M01-frontend-backend-monorepo.md)).
 
 ## 주요 기능
 

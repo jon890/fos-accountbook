@@ -1,7 +1,7 @@
 # ADR 목록 (프론트엔드)
 
 프론트엔드 결정은 여기, 백엔드는 `backend/docs/adr/INDEX.md`, 저장소 전체는 `docs/adr/INDEX.md` 가 소유한다.
-새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다(ADR-M02).
+새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다([ADR-M02](../../../docs/adr/ADR-M02-individual-adr-files.md)).
 
 | 번호 | 결정 | 상태 |
 | --- | --- | --- |
@@ -15,12 +15,12 @@
 | [ADR-F08](ADR-F08-sonner-toast-alerts.md) | alert() 대신 sonner 토스트 | accepted |
 | [ADR-F09](ADR-F09-jest-mock-testing.md) | MSW vs jest.mock — 테스트 방식 | accepted |
 | [ADR-F10](ADR-F10-recurring-server-actions.md) | 반복 지출 상태 관리 — Server Action 방식 유지 | accepted |
-| [ADR-F11](ADR-F11-ci-code-review.md) | CI 코드 리뷰 워크플로 설계 (ADR-M04 로 대체) | superseded |
+| [ADR-F11](ADR-F11-ci-code-review.md) | CI 코드 리뷰 워크플로 설계 ([ADR-M04](../../../docs/adr/ADR-M04-codex-cloud-code-review.md) 로 대체) | superseded |
 | [ADR-F12](ADR-F12-page-action-data-access.md) | Page에서 serverApiGet 직접 호출 금지 | accepted |
 | [ADR-F13](ADR-F13-oklch-color-system.md) | OKLCH 색 시스템 채택 | accepted |
 | [ADR-F14](ADR-F14-pretendard-variable-font.md) | Pretendard Variable 폰트 도입 | accepted |
 | [ADR-F15](ADR-F15-data-theme-attribute.md) | next-themes attribute='data-theme' | accepted |
-| [ADR-F16](ADR-F16-category-breakdown-aggregation.md) | 카테고리 월 분포는 Server Action 측 집계 (superseded → ADR-F30) | superseded |
+| [ADR-F16](ADR-F16-category-breakdown-aggregation.md) | 카테고리 월 분포는 Server Action 측 집계 (superseded → [ADR-F30](ADR-F30-backend-monthly-aggregation.md)) | superseded |
 | [ADR-F17](ADR-F17-search-params-draft.md) | URL searchParams ↔ Client state 동기화는 draft 패턴 | accepted |
 | [ADR-F18](ADR-F18-react-daypicker-migration.md) | react-day-picker → @daypicker/react 패키지 이전 | accepted |
 | [ADR-F19](ADR-F19-typescript-major-migration.md) | TypeScript 5.9 → 6.0 메이저 이전 + breaking 대응 패턴 | accepted |

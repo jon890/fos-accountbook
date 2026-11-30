@@ -68,7 +68,7 @@
 
 ## 3. 거래 등록 플로우
 
-달력의 「이 날짜에 추가」와 하단 탭 가운데 추가 버튼이 동일한 `AddTransactionDialog`를 부른다(ADR-F21, ADR-F37).
+달력의 「이 날짜에 추가」와 하단 탭 가운데 추가 버튼이 동일한 `AddTransactionDialog`를 부른다([ADR-F21](adr/ADR-F21-transaction-dialog-unification.md), [ADR-F37](adr/ADR-F37-single-transaction-row.md)).
 달력의 추가 버튼은 선택한 날짜를 넘긴다. 하단 탭 가운데 버튼은 지출을 기본으로 열며, 달력에서는 선택 날짜를, 그 밖에서는 오늘을 사용한다. 두 진입점 모두 시트 안에서 거래 종류를 바꿀 수 있다.
 
 ```
@@ -141,7 +141,7 @@
 
 ## 5. 달력 홈 (`/calendar`)
 
-로그인 뒤 첫 화면이다. 부부가 각자 등록한 지출을 날짜별로 비교하고, 날짜를 골라 등록, 수정, 삭제한다. 결정 근거는 ADR-F32 다.
+로그인 뒤 첫 화면이다. 부부가 각자 등록한 지출을 날짜별로 비교하고, 날짜를 골라 등록, 수정, 삭제한다. 결정 근거는 [ADR-F32](adr/ADR-F32-calendar-home-monthly-list.md) 다.
 
 ```
 [/calendar?month=YYYY-MM&date=YYYY-MM-DD] (Server Component)
@@ -180,7 +180,7 @@
   생활비 줄은 월 예산이 있으면 한도가 0 이어도 한도로 본다. 쓴 금액이 있으면 막대를 채우고 퍼센트 자리에 「초과」 를 지출 색으로 보인다. 한도가 0 이면 쓴 금액만 보이고 막대와 퍼센트는 그리지 않는다.
   쓴 금액이 한도를 넘으면 금액과 퍼센트를 지출 색(`text-expense`)으로 보이고 막대는 100% 로 채운다. 퍼센트는 실제 값(예: 103%)을 쓴다.
 - 예산 요약의 빈 상태: 월 예산이 0 이고 항목도 없으면 카드 안에 「예산 항목을 만들면 여기서 볼 수 있어요」 한 줄과 /budget 으로 가는 링크만 둔다.
-- 실패: 여섯 호출 중 하나라도 실패하면 `(authenticated)/error.tsx` 로 간다. 401은 ADR-F26에 따라 로그인으로, 유효하지 않은 기본 가족의 403/404는 `/families/select`로 보낸다.
+- 실패: 여섯 호출 중 하나라도 실패하면 `(authenticated)/error.tsx` 로 간다. 401은 [ADR-F26](adr/ADR-F26-unauthorized-session-redirect.md)에 따라 로그인으로, 유효하지 않은 기본 가족의 403/404는 `/families/select`로 보낸다.
 - 등록, 수정, 삭제 뒤에는 Server Action 의 `revalidatePath("/calendar")` 로 같은 달을 다시 받는다.
 - 같은 달을 다시 받아도 초기 날짜가 같으면 선택 날짜를 유지한다. 초기 날짜가 바뀌면 선택을 초기화해 서버가 지정한 날짜로 돌아간다.
 - 하단 달력 탭으로 돌아와 URL의 `date`가 제거되면, 초기 날짜가 같아도 선택 날짜를 초기화한다.
@@ -214,7 +214,7 @@
 ```
 
 `services/transaction/transaction-service.ts`의 `groupTransactionsWithTotal`은 날짜별로 묶고 합계를 계산한다.
-지출과 수입은 선택한 기간을 300건씩 받는다(`limit` 300, 600, ...). 더 있으면 목록 끝에 「더 보기」 가 뜨고 쪽 넘김 버튼은 없다 (ADR-F41).
+지출과 수입은 선택한 기간을 300건씩 받는다(`limit` 300, 600, ...). 더 있으면 목록 끝에 「더 보기」 가 뜨고 쪽 넘김 버튼은 없다 ([ADR-F41](adr/ADR-F41-list-client-filters-and-load-more.md)).
 한 번에 최대 3000건까지 받으며, 그 뒤에도 내역이 남으면 조회 기간을 줄이라는 안내를 보인다. 필터가 바뀌면 다시 300건부터 받는다.
 검색어와 금액 범위는 받은 목록에 `applyClientFilters` 를 적용해 화면이 거른다. 검색어는 메모와 카테고리 이름에서 찾는다. 받지 않은 건이 남으면 「불러온 N건 안에서 찾았어요」 를 함께 보인다.
 검색 결과가 없어도 미수신 건이 남으면 빈 상태와 범위 안내, 더 보기를 함께 보인다.
@@ -260,7 +260,7 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
             └─ 지출 TOP 5: categoryUuid 로 카테고리 목록에서 아이콘과 이름을 찾는다. 전체 건수가 받은 건수보다 많으면 「최근 1000건 안에서 골랐어요」 를 보인다
 ```
 
-데이터 흐름 핵심 (ADR-F30):
+데이터 흐름 핵심 ([ADR-F30](adr/ADR-F30-backend-monthly-aggregation.md)):
 - 합계는 모두 백엔드 집계 API 가 계산한다. 프론트는 목록을 받아 더하지 않는다.
 - `getCategoryBreakdownWithDelta`: `category-breakdown?compareWithPrev=true` 로 카테고리별 `deltaPercent` 를 받는다. 전체 합계의 전월 대비(`totalDelta`)는 같은 호출과 병렬로 직전 달부터 이번 달까지 `monthly-trend` 를 받아 계산한다. 직전 달 합계가 0 이면 null
 - `getMonthlyTrend`: m1/m3/m6/y1 → `monthly-trend?from=YYYY-MM&to=YYYY-MM` 한 번. 응답에 없는 달은 0 으로 채워 개월 수만큼 점을 만든다. 조회 실패와 응답 계약 위반은 0원으로 바꾸지 않고 그대로 실패로 올린다
@@ -503,7 +503,7 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 - `border-border` (하드 회색 폐기)
 - `ring-brand-100` Avatar (`ring-blue-100` 폐기)
 - `text-fg-muted` 보조 텍스트 (`text-muted-foreground` 폐기)
-- 로고 아이콘과 AvatarFallback은 `text-brand-fg`를 쓴다(`text-white` 폐기, ADR-F23).
+- 로고 아이콘과 AvatarFallback은 `text-brand-fg`를 쓴다(`text-white` 폐기, [ADR-F23](adr/ADR-F23-semantic-foreground-tokens.md)).
 
 ---
 
@@ -515,7 +515,7 @@ App Router 의 segment 경계에서 일관 표시:
 - **Error** (`src/app/error.tsx`, `src/app/global-error.tsx`, `src/app/(authenticated)/error.tsx`): 88px expense/10 원형 배경, AlertCircle, "문제가 발생했어요" 문구와 다시 시도 또는 홈으로 버튼을 표시한다. 디버그 박스는 개발 환경에서만 보인다.
 - **Loading** (`src/app/(authenticated)/{calendar,transactions,analytics,*}/loading.tsx`): 페이지 구조에 맞춘 `Skel`을 표시한다. `globals.css`의 `ab-shimmer` 애니메이션과 `.ab-skel` 클래스를 재사용한다.
 
-- **전환 대기** (ADR-F39): 다른 화면으로 가는 링크는 `loading.tsx` 스켈레톤이 바로 뜬다. 클라이언트에서 `useAppRouter` 의 `push`, `replace`, `refresh` 를 호출하면 150ms 뒤 화면 맨 위에 진행 막대가 뜬다. `back` 은 history 이동의 완료 시점을 알 수 없어 제외한다.
+- **전환 대기** ([ADR-F39](adr/ADR-F39-navigation-pending-feedback.md)): 다른 화면으로 가는 링크는 `loading.tsx` 스켈레톤이 바로 뜬다. 클라이언트에서 `useAppRouter` 의 `push`, `replace`, `refresh` 를 호출하면 150ms 뒤 화면 맨 위에 진행 막대가 뜬다. `back` 은 history 이동의 완료 시점을 알 수 없어 제외한다.
   - 같은 화면에서 주소 값만 바꾸는 전환(내역 탭, 필터, 검색, 더 보기, 카테고리 요약 행, 달력 월 이동, 분석 기간)은 바뀔 영역이 `aria-busy="true"` 와 흐림으로 대기를 보인다.
   - 서버 액션 뒤 이동하는 버튼(가족 선택, 가족 전환, 가족 만들기, 초대 수락)은 이동이 끝날 때까지 비활성이고 진행 표시를 유지한다.
   - 헤더의 가족 전환 시트는 누르면 바로 열리고, 목록을 받는 동안 행 스켈레톤을 보인다.
@@ -568,7 +568,7 @@ Dashboard BudgetHeroCard 의 확장 전용 페이지. 분석은 /analytics, 예�
 - 예산 항목 구역은 월 예산이 0 이어도 보인다. 항목이 없으면 「용돈처럼 따로 관리할 지출을 예산 항목으로 만들어 보세요」 와 「항목 추가」 버튼을 둔다.
 - 저장과 삭제가 성공하면 sonner 토스트를 띄우고 `revalidatePath` 로 `/budget`, `/calendar`, `/analytics` 를 다시 받는다.
 - 저장 실패: 이름 중복(BI004), 카테고리 충돌(BI002), 10개 초과(BI003)는 백엔드 메시지를 토스트로 보이고 대화상자를 닫지 않는다.
-- 누적 선과 카테고리 막대는 고정지출을 포함한 모든 지출을 더한 값을 쓴다. 위쪽 카드의 예산 합계와 기준이 다르다(ADR-B25 의 「감당할 것」).
+- 누적 선과 카테고리 막대는 고정지출을 포함한 모든 지출을 더한 값을 쓴다. 위쪽 카드의 예산 합계와 기준이 다르다([ADR-B25](../../backend/docs/adr/ADR-B25-budget-items.md) 의 「감당할 것」).
 - 예산 항목 구역 위에 「생활비 한도 = 예산 − 항목 한도 합」 을 금액으로 한 줄 보인다(예: 「생활비 1,000,000 = 예산 1,800,000 − 항목 800,000」). 월 예산이 0 이면 이 줄을 그리지 않는다. 항목 한도 합이 월 예산을 넘으면 식 대신 「항목 한도가 예산을 넘었어요」 와 두 금액을 지출 색으로 보인다.
 
 예산이 0이면 EmptyState 카드와 /settings로 가는 "예산 설정하기"를 표시한다. 라인 차트와 카테고리 bar는 렌더링하지 않는다.
@@ -577,7 +577,7 @@ Dashboard BudgetHeroCard 의 확장 전용 페이지. 분석은 /analytics, 예�
 
 ## 14-4. Toast / AlertDialog 시각 시스템
 
-sonner Toaster와 Radix AlertDialog의 색 토큰은 OKLCH 시스템을 따른다(ADR-F24).
+sonner Toaster와 Radix AlertDialog의 색 토큰은 OKLCH 시스템을 따른다([ADR-F24](adr/ADR-F24-sonner-teal-color-mapping.md)).
 
 ```
 Toast 타입 매핑 (richColors OFF — 토큰 직접):
@@ -701,7 +701,7 @@ Teal 디자인을 적용하고 인라인 style을 제거하며 빈 상태 표시
 
 ## 16. 하단 탭과 전체 메뉴
 
-결정 근거는 ADR-F33 이다.
+결정 근거는 [ADR-F33](adr/ADR-F33-bottom-tabs-menu.md) 이다.
 
 ```
 [BottomNavigation]  모든 인증 화면 하단, 안전 영역만큼 아래 여백

@@ -15,7 +15,7 @@ Java 25 와 Spring Boot 4 로 만든 가족 가계부 백엔드 API 서버다.
 
 ## 아키텍처
 
-도메인 기반 패키지 구조 (ADR-B16).
+도메인 기반 패키지 구조 ([ADR-B16](docs/adr/ADR-B16-domain-package-structure.md)).
 
 도메인 목록과 레이어 책임은 [docs/code-architecture.md](docs/code-architecture.md) 의 「패키지 구조」 가 소유한다.
 각 도메인 내부 의존성은 `presentation → application → domain ← infra` 이다. infra 는 domain 인터페이스를 구현한다.

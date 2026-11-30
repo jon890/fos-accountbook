@@ -234,7 +234,7 @@ CREATE TABLE recurring_expenses (
 
 ### [apitoken] api_tokens
 
-외부 에이전트가 사용자 대신 가계부를 부를 때 쓰는 연동 토큰이다 (ADR-B18).
+외부 에이전트가 사용자 대신 가계부를 부를 때 쓰는 연동 토큰이다 ([ADR-B18](adr/ADR-B18-agent-integration-token.md)).
 
 ```sql
 CREATE TABLE api_tokens (
@@ -259,7 +259,7 @@ CREATE TABLE api_tokens (
 
 ### [budgetitem] budget_items
 
-가족이 만든 예산 항목이다 (ADR-B25).
+가족이 만든 예산 항목이다 ([ADR-B25](adr/ADR-B25-budget-items.md)).
 
 ```sql
 CREATE TABLE budget_items (
@@ -298,7 +298,7 @@ CREATE TABLE budget_item_categories (
 
 ### [installment] installments
 
-할부 한 건이다. 지출을 만들지 않고 예산과 집계에 들어가지 않는다 (ADR-B27).
+할부 한 건이다. 지출을 만들지 않고 예산과 집계에 들어가지 않는다 ([ADR-B27](adr/ADR-B27-installments-outside-budget.md)).
 
 ```sql
 CREATE TABLE installments (
@@ -343,11 +343,11 @@ CREATE TABLE installments (
 | V13  | expenses에 recurring_expense_uuid, year_month 추가 + UNIQUE constraint          |
 | V14  | recurring_expenses 테이블 생성                                                  |
 | V20260930_1400 | api_tokens 테이블 생성 (이후 타임스탬프 버전, backend CLAUDE.md 「Database」) |
-| V20261001_1200 | categories 에 type 추가, 기존 카테고리 분류, 수입 기본 카테고리 생성 (ADR-B23) |
-| V20261002_1200 | budget_items, budget_item_categories 테이블 생성 (ADR-B25) |
-| V20261004_1200 | installments 테이블 생성 (ADR-B27) |
+| V20261001_1200 | categories 에 type 추가, 기존 카테고리 분류, 수입 기본 카테고리 생성 ([ADR-B23](adr/ADR-B23-category-type.md)) |
+| V20261002_1200 | budget_items, budget_item_categories 테이블 생성 ([ADR-B25](adr/ADR-B25-budget-items.md)) |
+| V20261004_1200 | installments 테이블 생성 ([ADR-B27](adr/ADR-B27-installments-outside-budget.md)) |
 | V20261130_1200 | recurring_incomes, recurring_income_runs 테이블 생성 |
-| V20261201_1200 | notifications 에 processed_date 와 일별 유일 키 추가 (ADR-B29) |
+| V20261201_1200 | notifications 에 processed_date 와 일별 유일 키 추가 ([ADR-B29](adr/ADR-B29-recurring-income-notification.md)) |
 
 ---
 
@@ -514,7 +514,7 @@ GET    /families/{uuid}/dashboard/budget-summary              생활비와 예�
 | `allocationExceeded` | 불리언 | `total.limit` 이 0 보다 크고 항목 `limit` 의 합이 그보다 크면 true |
 | `items[]` | `{ budgetItemUuid, name, limit, spent }` | ACTIVE 항목. 만든 순서. `limit` 0 = 한도 없음 |
 
-합계 규칙은 ADR-B25 와 ADR-B26 이 정한다.
+합계 규칙은 [ADR-B25](adr/ADR-B25-budget-items.md) 와 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md) 이 정한다.
 고정지출은 지출의 예산 제외 표시가 있거나, 카테고리가 예산 제외이거나, `recurring_expense_uuid` 가 있는 지출이다.
 
 | 합계 | 더하는 지출 |
