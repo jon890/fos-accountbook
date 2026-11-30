@@ -1,4 +1,4 @@
-import { BACKEND_BASE_URL } from "./settings";
+import { BACKEND_BASE_URL, FAMILY_UUID } from "./settings";
 import { expect, test } from "./fixtures";
 
 async function expectNonWhiteBackground(locator: import("@playwright/test").Locator) {
@@ -107,7 +107,7 @@ test("모바일 숫자패드와 데스크톱 직접 입력은 금액을 저장�
   expect(createdTransactionsResponse.ok()).toBe(true);
   expect(await createdTransactionsResponse.json()).toEqual([
     expect.objectContaining({
-      path: "/api/v1/families/11111111-1111-1111-1111-111111111111/expenses",
+      path: `/api/v1/families/${FAMILY_UUID}/expenses`,
       body: expect.objectContaining({ amount: 1200 }),
     }),
   ]);

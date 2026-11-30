@@ -4,7 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.TestSecurityContextHolder;
 
 /**
  * 테스트용 Fixture 자동 관리를 위한 추상 클래스
@@ -59,7 +59,7 @@ public abstract class TestFixturesSupport {
   @AfterEach
   void tearDownFixtures() {
     // SecurityContext 정리 (테스트 격리 보장)
-    SecurityContextHolder.clearContext();
+    TestSecurityContextHolder.clearContext();
 
     // Fixtures 캐시 정리
     if (fixtures != null) {
