@@ -72,6 +72,12 @@ public class BusinessException extends RuntimeException {
     this.debugInfo = new HashMap<>();
   }
 
+  /** 오류 응답의 data 칸에 넣을 값을 정한다. 409 에 그때의 상태를 함께 돌려줄 때 쓴다. */
+  public BusinessException withData(Object data) {
+    this.data = data;
+    return this;
+  }
+
   /**
    * 파라미터 추가 (빌더 패턴)
    *
@@ -79,12 +85,6 @@ public class BusinessException extends RuntimeException {
    * @param value 파라미터 값
    * @return this
    */
-  /** 오류 응답의 data 칸에 넣을 값을 정한다. 409 에 그때의 상태를 함께 돌려줄 때 쓴다. */
-  public BusinessException withData(Object data) {
-    this.data = data;
-    return this;
-  }
-
   public BusinessException addParameter(String key, Object value) {
     this.parameters.put(key, value);
     return this;

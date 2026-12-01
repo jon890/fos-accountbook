@@ -31,7 +31,7 @@ public class MonthlyGoalProgressItem {
 
   private BigDecimal over;
 
-  private Integer percent;
+  private Long percent;
 
   private boolean over80;
 

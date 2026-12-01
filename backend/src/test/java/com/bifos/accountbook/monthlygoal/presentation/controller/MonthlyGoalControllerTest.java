@@ -17,6 +17,8 @@ import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.entity.FamilyMember;
 import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
+import com.bifos.accountbook.monthlygoal.application.dto.ReplaceMonthlyGoalRequest;
+import com.bifos.accountbook.monthlygoal.application.service.MonthlyGoalService;
 import com.bifos.accountbook.shared.AbstractControllerTest;
 import com.bifos.accountbook.shared.MutableClock;
 import com.bifos.accountbook.user.domain.entity.User;
@@ -46,6 +48,7 @@ class MonthlyGoalControllerTest extends AbstractControllerTest {
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private CategoryService categoryService;
   @Autowired private BudgetItemRepository budgetItemRepository;
+  @Autowired private MonthlyGoalService monthlyGoalService;
 
   private User user;
   private Family family;
@@ -215,6 +218,34 @@ class MonthlyGoalControllerTest extends AbstractControllerTest {
     me.leave();
     familyMemberRepository.save(me);
     save("2026-11", 1, item(food, 1, "탈퇴 뒤")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("구성원이 아니면 낡은 버전으로 보내도 409 가 아니라 403 이고 다른 가족의 목표를 받지 못한다")
+  void nonMemberDoesNotReceiveConflictData() throws Exception {
+    User stranger = fixtures.users.user().email("owner2@example.com").build();
+    Family strangers = fixtures.families.family().name("남").owner(stranger).build();
+    Category theirs = fixtures.categories.category(strangers).name("비밀").build();
+    monthlyGoalService.replaceMonthlyGoal(
+        stranger.getUuid(),
+        strangers.getUuid(),
+        java.time.YearMonth.of(2026, 11),
+        new ReplaceMonthlyGoalRequest(
+            0,
+            List.of(
+                new ReplaceMonthlyGoalRequest.Item(
+                    theirs.getUuid().getValue(), new BigDecimal("777000"), "남의 목표"))));
+
+    mockMvc
+        .perform(
+            put(URL, strangers.getUuid().getValue(), "2026-11")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    objectMapper.writeValueAsString(
+                        Map.of("expectedVersion", 0, "items", List.of()))))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.not("MG001")))
+        .andExpect(jsonPath("$.data").doesNotExist());
   }
 
   private Category defaultCategory() {

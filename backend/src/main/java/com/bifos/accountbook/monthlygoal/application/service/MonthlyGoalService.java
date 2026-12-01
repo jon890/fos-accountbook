@@ -110,10 +110,10 @@ public class MonthlyGoalService {
       MonthlyGoalItem item, String categoryName, BigDecimal spent) {
     BigDecimal goal = item.getAmount();
     BigDecimal difference = goal.subtract(spent);
-    Integer percent =
+    Long percent =
         goal.signum() == 0
             ? null
-            : spent.multiply(HUNDRED).divide(goal, 0, RoundingMode.CEILING).intValueExact();
+            : spent.multiply(HUNDRED).divide(goal, 0, RoundingMode.CEILING).longValueExact();
     return MonthlyGoalProgressItem.builder()
         .categoryUuid(item.getCategoryUuid().getValue())
         .categoryName(categoryName)
@@ -203,16 +203,24 @@ public class MonthlyGoalService {
     Map<CustomUuid, MonthlyGoalItem> existingByCategory = new HashMap<>();
     existingItems.forEach(item -> existingByCategory.put(item.getCategoryUuid(), item));
 
+    // 입력 오류(형식, 중복)를 모두 본 뒤에 카테고리를 검사한다
     Set<CustomUuid> seen = new HashSet<>();
-    return requested.stream()
+    List<ParsedItem> parsed =
+        requested.stream()
+            .map(
+                raw -> {
+                  CustomUuid categoryUuid = parseUuid(raw.getCategoryUuid());
+                  if (!seen.add(categoryUuid)) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "중복된 카테고리가 있습니다")
+                        .addParameter("categoryUuid", categoryUuid.getValue());
+                  }
+                  return new ParsedItem(categoryUuid, raw.getAmount(), raw.getReason());
+                })
+            .toList();
+    return parsed.stream()
         .map(
-            raw -> {
-              CustomUuid categoryUuid = parseUuid(raw.getCategoryUuid());
-              if (!seen.add(categoryUuid)) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "중복된 카테고리가 있습니다")
-                    .addParameter("categoryUuid", categoryUuid.getValue());
-              }
-              ParsedItem item = new ParsedItem(categoryUuid, raw.getAmount(), raw.getReason());
+            item -> {
+              CustomUuid categoryUuid = item.categoryUuid();
               if (!item.sameAs(existingByCategory.get(categoryUuid))) {
                 CategoryResponse category =
                     categoryService.validateAndFindCached(
