@@ -1,0 +1,40 @@
+{
+  "name": "mono-plan10-spending-review-a2",
+  "description": "월 목표 도구와 월말 지출 리뷰",
+  "pr_scope": "가계부 플러그인 도구, 리뷰 스킬 및 정기 작업 선언",
+  "deferred": [
+    { "what": "브리핑 줄 선언", "why": "긴 줄의 표시 계약이 필요하다", "after": "비서의 줄 길이 계약 배포" },
+    { "what": "앞 카드 닫기 선언과 스킬 안내", "why": "비서가 앞 카드를 닫아야 한다", "after": "비서의 앞 카드 닫기 배포" }
+  ],
+  "status": "pending",
+  "created_at": "2026-12-02",
+  "spec": "tasks/mono-plan10-spending-review-a2/spec-input.md",
+  "spec_source": "https://github.com/jon890/fos-assistant/blob/16d36d1af5d8f2ec2a4e42c7bdda55d8a54b5391/docs/features/proactive/spending-review/spec.md",
+  "design": "docs/features/spending-review/design.md",
+  "verification_plan": "phase-01.md",
+  "requirements": [
+    "REQ1",
+    "REQ2",
+    "REQ3",
+    "REQ4",
+    "REQ5",
+    "REQ6"
+  ],
+  "total_phases": 1,
+  "current_phase": 1,
+  "phases": [
+    {
+      "number": 1,
+      "file": "phase-01.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ1",
+        "REQ2",
+        "REQ3",
+        "REQ4",
+        "REQ5",
+        "REQ6"
+      ]
+    }
+  ]
+}
