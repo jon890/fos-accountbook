@@ -90,7 +90,7 @@ public interface ExpenseJpaRepository extends JpaRepository<Expense, Long> {
    * 가족 UUID와 날짜 범위로 예산 합계 조회 예산 알림 체크용 - 예산 제외 플래그가 true인 지출 제외 - 카테고리의 예산 제외 플래그가 true인 지출도 제외 -
    * 반복 지출이 만든 지출 제외. 예산 항목에 속한 카테고리의 지출은 포함한다 (ADR-B26).
    *
-   * <p>같은 규칙이 DashboardRepositoryImpl.getMonthlyExpenseAmount 에도 있다. 함께 고친다.
+   * <p>같은 규칙이 DashboardRepositoryImpl.getMonthlyExpenseAmount 와 시각 당시 합계 SQL 에도 있다. 함께 고친다.
    */
   @Query(
       "SELECT COALESCE(SUM(e.amount), 0) "

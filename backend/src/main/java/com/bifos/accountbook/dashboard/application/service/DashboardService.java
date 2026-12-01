@@ -4,6 +4,7 @@ import com.bifos.accountbook.budgetitem.domain.repository.BudgetItemRepository;
 import com.bifos.accountbook.dashboard.application.dto.BudgetSummaryAmount;
 import com.bifos.accountbook.dashboard.application.dto.BudgetSummaryItem;
 import com.bifos.accountbook.dashboard.application.dto.BudgetSummaryResponse;
+import com.bifos.accountbook.dashboard.application.dto.BudgetTotalAsOfResponse;
 import com.bifos.accountbook.dashboard.application.dto.CategoryBreakdownItem;
 import com.bifos.accountbook.dashboard.application.dto.CategoryBreakdownResponse;
 import com.bifos.accountbook.dashboard.application.dto.DailyStat;
@@ -13,34 +14,43 @@ import com.bifos.accountbook.dashboard.application.dto.MonthlyStatsResponse;
 import com.bifos.accountbook.dashboard.application.dto.MonthlyTrendPoint;
 import com.bifos.accountbook.dashboard.application.dto.MonthlyTrendResponse;
 import com.bifos.accountbook.dashboard.domain.repository.DashboardRepository;
+import com.bifos.accountbook.dashboard.domain.repository.projection.BudgetTotalAsOfProjection;
 import com.bifos.accountbook.dashboard.domain.repository.projection.MonthlyTrendProjection;
 import com.bifos.accountbook.expense.application.dto.CategoryExpenseStat;
 import com.bifos.accountbook.expense.application.dto.CategoryExpenseSummaryResponse;
 import com.bifos.accountbook.expense.application.dto.ExpenseSummarySearchRequest;
+import com.bifos.accountbook.expense.domain.repository.ExpenseHistoryGuaranteeRepository;
 import com.bifos.accountbook.expense.domain.repository.projection.CategoryExpenseProjection;
 import com.bifos.accountbook.family.application.access.FamilyUuid;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.application.service.ExpenseHistoryClock;
 import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
+import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 대시보드 서비스 - 대시보드 통계 데이터 조회 - 지출/수입 요약 통계 - 카테고리별 집계 */
@@ -53,6 +63,9 @@ public class DashboardService {
   private final DashboardRepository dashboardRepository;
   private final FamilyRepository familyRepository;
   private final BudgetItemRepository budgetItemRepository;
+  private final ExpenseHistoryGuaranteeRepository expenseHistoryGuaranteeRepository;
+  private final ExpenseHistoryClock expenseHistoryClock;
+  private final Clock clock;
 
   /**
    * 카테고리별 지출 요약 조회 - 전체 지출 합계 - 카테고리별 지출 통계 (금액, 건수, 비율)
@@ -390,5 +403,59 @@ public class DashboardService {
             entry ->
                 MemberAmount.builder().userUuid(entry.getKey()).amount(entry.getValue()).build())
         .toList();
+  }
+
+  /**
+   * 기준 시각 당시의 한 달 예산 대상 지출 합계를 낸다 (ADR-B31).
+   *
+   * <p>가족 행을 잠근 뒤 기준 시각을 확정하고, READ COMMITTED 로 그때까지 커밋된 지출과 고치기 전 값을 한 문장에서 읽는다. 먼저 시작한 쓰기가 아직
+   * 커밋하지 않았으면 잠금에서 기다린다. 응답 전에 가족의 이력 시각 상한을 기준 시각까지 올려, 뒤따르는 쓰기가 이 시각에 끼어들지 못하게 한다.
+   *
+   * @param month 대상 달. null 이면 기준 시각의 한국 날짜가 속한 달
+   * @param at 기준 시각. null 이면 잠금 뒤의 지금 시각과 상한 가운데 큰 값
+   * @throws BusinessException 기준 시각이 지금 시각과 상한 가운데 큰 값보다 뒤면 INVALID_INPUT_VALUE
+   */
+  @ValidateFamilyAccess
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public BudgetTotalAsOfResponse getBudgetTotalAsOf(
+      @UserUuid CustomUuid userUuid,
+      @FamilyUuid CustomUuid familyUuid,
+      YearMonth month,
+      OffsetDateTime at) {
+    LocalDateTime ceiling = expenseHistoryClock.lockForRead(familyUuid);
+    LocalDateTime base = ceiling;
+    if (at != null) {
+      base = at.atZoneSameInstant(clock.getZone()).toLocalDateTime().truncatedTo(ChronoUnit.MILLIS);
+      if (base.isAfter(ceiling)) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "기준 시각이 미래입니다");
+      }
+    }
+    YearMonth target =
+        month != null
+            ? month
+            : YearMonth.from(base.atZone(clock.getZone()).withZoneSameInstant(BusinessTime.ZONE));
+
+    Optional<LocalDateTime> startedAt = expenseHistoryGuaranteeRepository.findStartedAt();
+    BigDecimal total = null;
+    boolean tracked = false;
+    if (startedAt.isPresent() && !base.isBefore(startedAt.get())) {
+      BudgetTotalAsOfProjection projection =
+          dashboardRepository.getBudgetTotalAsOf(
+              familyUuid,
+              target.atDay(1).atStartOfDay(),
+              target.plusMonths(1).atDay(1).atStartOfDay(),
+              base);
+      tracked = projection.untracked() == 0;
+      total = tracked ? projection.total() : null;
+    }
+
+    expenseHistoryClock.confirmRead(familyUuid, base);
+
+    return BudgetTotalAsOfResponse.builder()
+        .month(target.toString())
+        .at(base.atZone(clock.getZone()).toOffsetDateTime())
+        .total(total)
+        .tracked(tracked)
+        .build();
   }
 }

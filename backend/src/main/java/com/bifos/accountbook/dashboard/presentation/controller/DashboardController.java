@@ -1,6 +1,7 @@
 package com.bifos.accountbook.dashboard.presentation.controller;
 
 import com.bifos.accountbook.dashboard.application.dto.BudgetSummaryResponse;
+import com.bifos.accountbook.dashboard.application.dto.BudgetTotalAsOfResponse;
 import com.bifos.accountbook.dashboard.application.dto.CategoryBreakdownResponse;
 import com.bifos.accountbook.dashboard.application.dto.DailyStatsResponse;
 import com.bifos.accountbook.dashboard.application.dto.MonthlyStatsResponse;
@@ -22,7 +23,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -165,5 +169,49 @@ public class DashboardController {
         dashboardService.getDailyStats(loginUser.userUuid(), familyUuid, year, month);
 
     return ResponseEntity.ok(ApiSuccessResponse.of(response));
+  }
+
+  @Operation(
+      summary = "시각 당시 예산 합계 조회",
+      description =
+          "기준 시각 당시의 상태로 한 달의 예산 대상 지출 합계를 조회합니다. at 은 오프셋이 붙은 ISO 8601 이며 끝의 [지역] 표기는 받습니다."
+              + " at 을 비우면 서버의 지금 시각을, month(YYYY-MM)를 비우면 기준 시각의 한국 날짜가 속한 달을 씁니다."
+              + " 그 시각의 상태를 되짚을 수 없으면 tracked 가 false 이고 total 이 null 입니다.")
+  @ApiResponse(responseCode = "200", description = "조회 성공")
+  @ApiResponse(responseCode = "400", description = "month 형식 오류, 오프셋 없는 at, 미래의 at")
+  @GetMapping("/budget-total-as-of")
+  public ResponseEntity<ApiSuccessResponse<BudgetTotalAsOfResponse>> getBudgetTotalAsOf(
+      @LoginUser LoginUserDto loginUser,
+      @Parameter(description = "가족 UUID") @PathVariable CustomUuid familyUuid,
+      @Parameter(description = "대상 달 (YYYY-MM)") @RequestParam(required = false) String month,
+      @Parameter(description = "기준 시각 (오프셋이 붙은 ISO 8601)") @RequestParam(required = false)
+          String at) {
+    BudgetTotalAsOfResponse response =
+        dashboardService.getBudgetTotalAsOf(
+            loginUser.userUuid(), familyUuid, parseMonth(month), parseAt(at));
+    return ResponseEntity.ok(ApiSuccessResponse.of(response));
+  }
+
+  private static YearMonth parseMonth(String month) {
+    if (month == null) {
+      return null;
+    }
+    try {
+      return YearMonth.parse(month);
+    } catch (DateTimeParseException e) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "month 는 YYYY-MM 형식이어야 합니다");
+    }
+  }
+
+  /** 오프셋이 없는 값은 거절한다. 끝의 [Asia/Seoul] 같은 지역 표기는 받고 오프셋으로 읽는다. */
+  private static OffsetDateTime parseAt(String at) {
+    if (at == null) {
+      return null;
+    }
+    try {
+      return ZonedDateTime.parse(at, DateTimeFormatter.ISO_ZONED_DATE_TIME).toOffsetDateTime();
+    } catch (DateTimeParseException e) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "at 은 오프셋이 붙은 ISO 8601 시각이어야 합니다");
+    }
   }
 }

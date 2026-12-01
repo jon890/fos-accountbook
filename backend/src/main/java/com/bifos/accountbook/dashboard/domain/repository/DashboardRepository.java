@@ -1,5 +1,6 @@
 package com.bifos.accountbook.dashboard.domain.repository;
 
+import com.bifos.accountbook.dashboard.domain.repository.projection.BudgetTotalAsOfProjection;
 import com.bifos.accountbook.dashboard.domain.repository.projection.MonthlyTrendProjection;
 import com.bifos.accountbook.expense.domain.repository.projection.CategoryExpenseProjection;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -108,4 +109,20 @@ public interface DashboardRepository {
 
   List<MonthlyTrendProjection> getMonthlyExpenseTrend(
       CustomUuid familyUuid, LocalDateTime from, LocalDateTime to);
+
+  /**
+   * 기준 시각 당시의 상태로 한 기간의 예산 대상 지출 합계를 되짚는다 (ADR-B31). 만든 시각이 기준 시각 뒤인 지출은 뺀다. 기준 시각 뒤에 남긴 고치기 전 값이
+   * 있으면 그 가운데 가장 이른 줄을, 없으면 지금 행을 당시 값으로 쓴다. 카테고리의 예산 제외는 지금 설정으로 본다.
+   *
+   * <p>예산 대상 조건은 getMonthlyExpenseAmount 와 같다. 함께 고친다.
+   *
+   * @param startInclusive 기간 시작 (포함)
+   * @param endExclusive 기간 끝 (미포함)
+   * @param at 기준 시각 (감사 시각과 같은 Clock 시간대, 밀리초)
+   */
+  BudgetTotalAsOfProjection getBudgetTotalAsOf(
+      CustomUuid familyUuid,
+      LocalDateTime startInclusive,
+      LocalDateTime endExclusive,
+      LocalDateTime at);
 }
