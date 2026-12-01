@@ -39,6 +39,10 @@ const messages = {
   ACCOUNTBOOK_FORBIDDEN: "이 가족 또는 요청에 접근할 권한이 없습니다.",
   ACCOUNTBOOK_NOT_FOUND: "대상 기록을 찾을 수 없습니다. 최근 내역을 다시 조회해 주세요.",
   ACCOUNTBOOK_BAD_REQUEST: "요청 값을 확인해 주세요.",
+  ACCOUNTBOOK_GOAL_CHANGED: "그 사이 목표가 바뀌었어요. 그 달 목표를 다시 조회해 주세요.",
+  ACCOUNTBOOK_GOAL_CATEGORY_CHANGED: "승인한 카테고리가 현재 목록과 다릅니다. 카테고리를 다시 조회해 주세요.",
+  ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE: "이번 달과 다음 달의 목표만 정할 수 있습니다.",
+  ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED: "예산에서 제외한 카테고리라 목표를 정할 수 없어요.",
   ACCOUNTBOOK_UNAVAILABLE: "가계부 서버가 응답하지 않습니다. 잠시 뒤 조회해 주세요.",
   ACCOUNTBOOK_NETWORK: "가계부 서버에 연결하지 못했습니다. 잠시 뒤 다시 조회해 주세요.",
   ACCOUNTBOOK_OUTCOME_UNKNOWN:
@@ -64,6 +68,11 @@ export function safeError(error: unknown): { code: string; message: string } {
     message: "가계부 요청을 처리하지 못했습니다. 요청 내용을 확인해 주세요.",
   };
 }
+
+type ResponseOptions = {
+  parse: (text: string) => unknown;
+  errorFrom?: (status: number, body: unknown) => AccountbookError | undefined;
+};
 
 export class AccountbookClient {
   private readonly baseUrl: string;
@@ -93,7 +102,7 @@ export class AccountbookClient {
   }
   private readonly token: string;
 
-  async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  async request<T>(path: string, method = "GET", body?: unknown, options?: ResponseOptions): Promise<T> {
     // Do not follow redirects: a connector credential belongs to this origin only.
     // A change request that failed after it may have been sent is not a plain failure;
     // fos-assistant records it as outcome_unknown so nobody retries a write that went through.
@@ -111,6 +120,11 @@ export class AccountbookClient {
       throw new AccountbookError(write ? "ACCOUNTBOOK_OUTCOME_UNKNOWN" : "ACCOUNTBOOK_NETWORK");
     }
     if (!response.ok) {
+      if (options?.errorFrom && (response.status === 400 || response.status === 409)) {
+        const payload = await response.text().then(options.parse).catch(() => undefined);
+        const mapped = options.errorFrom(response.status, payload);
+        if (mapped) throw mapped;
+      }
       const code =
         response.status === 401
           ? "ACCOUNTBOOK_UNAUTHORIZED"
@@ -127,7 +141,7 @@ export class AccountbookClient {
     }
     if (response.status === 204) return undefined as T;
     try {
-      return (await response.json()) as T;
+      return (options ? options.parse(await response.text()) : await response.json()) as T;
     } catch {
       throw new AccountbookError(
         write ? "ACCOUNTBOOK_OUTCOME_UNKNOWN" : "ACCOUNTBOOK_INVALID_RESPONSE",

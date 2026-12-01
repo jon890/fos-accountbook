@@ -54,6 +54,8 @@ print("connector_policy 및 manifest 검증 통과")
 print("도구 수:", len(checked["tools"]))
 print("owner_output_env:", checked["owner_output_env"])
 declared = json.loads((root / "connector.json").read_text())
+assert checked.get("scheduled_tasks") == declared["scheduled_tasks"], "정기 작업이 manifest 검사를 통과하지 못했다"
+print("정기 작업 선언 검증 통과")
 descriptions = importlib.import_module(package.__name__ + ".connector_description")
 expected = {name: item["description"] for name, item in declared["tools"].items()}
 assert checked["tool_descriptions"] == expected

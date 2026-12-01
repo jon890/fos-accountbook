@@ -82,6 +82,7 @@
 | `budget` | 대상 달 `get_budget_summary` 결과 객체. `month` 가 대상 달과 같아야 한다. 실패했으면 `null` |
 | `oneOffUuids` | 사용자가 일회성이라고 확인한 지출 `uuid` 목록. 확인 전에는 빈 목록 |
 | `inProgress` | 대상 달이 진행 중인 이번 달이면 `true` |
+| `review` | 월말 리뷰 실행 때만 넣는다. 입력과 추가 출력은 [월말 지출 리뷰](month-end-review.md#계산-입력과-출력)를 따른다 |
 
 출력은 JSON 한 줄이다.
 
@@ -103,6 +104,11 @@ import calendar
 import json
 import re
 from collections import defaultdict
+from datetime import datetime
+from decimal import Decimal, getcontext
+from fractions import Fraction
+from math import ceil
+from zoneinfo import ZoneInfo
 
 # --- 입력 시작 ---
 PARAMS = json.loads(r'''{"month": "2026-09", "expenses": {"file": "/connector-output/list_expenses-example.jsonl", "count": 0, "from": "2026-09-01", "to": "2026-09-30"}, "incomes": {"file": "/connector-output/list_incomes-example.jsonl", "count": 0, "from": "2026-09-01", "to": "2026-09-30"}, "previous": null, "budget": null, "oneOffUuids": [], "inProgress": false}''')
@@ -119,6 +125,35 @@ def month_days(month):
 def month_before(month):
     year, number = int(month[:4]), int(month[5:])
     return "%04d-12" % (year - 1) if number == 1 else "%04d-%02d" % (year, number - 1)
+
+
+def month_after(month):
+    year, number = int(month[:4]), int(month[5:])
+    return "%04d-01" % (year + 1) if number == 12 else "%04d-%02d" % (year, number + 1)
+
+
+def instant(text):
+    # 지역 이름이 함께 오면 기준 시각은 명시된 오프셋으로 읽는다.
+    value = datetime.fromisoformat(re.sub(r"\[[^\[\]]+\]$", "", text).replace("Z", "+00:00"))
+    if value.utcoffset() is None:
+        raise ValueError("실행 시각에는 오프셋이 필요합니다")
+    return value
+
+
+def review_month(value):
+    day = value.astimezone(ZoneInfo("Asia/Seoul"))
+    month = day.strftime("%Y-%m")
+    return (month, True) if day.day >= 16 else (month_before(month), False)
+
+
+def total_at(response, month, at):
+    if response["month"] != month or instant(response["at"]) != at.replace(microsecond=at.microsecond // 1000 * 1000):
+        raise ValueError("시각 당시 합계의 달 또는 시각이 요청과 다릅니다")
+    if response["tracked"] is False and response["total"] is None:
+        return None
+    if response["tracked"] is not True or not re.fullmatch(r"\d+(?:\.\d{1,2})?", response["total"]):
+        raise ValueError("시각 당시 합계의 형식이 잘못됐습니다")
+    return Decimal(response["total"])
 
 
 def read_rows(source, expense, month):
@@ -233,13 +268,93 @@ def compared(current, previous):
     return {"current": current, "previous": previous, "diff": diff}
 
 
+def reductions_for(targets, results, category_amounts):
+    reductions = []
+    for index in targets:
+        result = results[index]
+        amounts = category_amounts[index]
+        base = sum(amounts.values())
+        entry = {
+            "line": result["line"], "uuid": result["uuid"], "name": result["name"],
+            "over": result["over"], "base": base, "categories": [],
+            "reason": "나눌 카테고리 금액이 없습니다" if base == 0 else None,
+        }
+        for key, amount in ordered(amounts):
+            reduction = ceil(Fraction(result["over"]) * amount / (base * 1000)) * 1000
+            entry["categories"].append({
+                "categoryUuid": key[0], "categoryName": key[1], "amount": amount,
+                "reduction": reduction, "target": max(amount - reduction, 0),
+            })
+        reductions.append(entry)
+    return reductions
+
+
+def review_totals(rows):
+    amounts = defaultdict(int)
+    for row in rows:
+        if row["countsTowardBudget"]:
+            amounts[row["categoryUuid"]] += row["amount"]
+    return amounts
+
+
+def review_proposals(current_rows, history_rows, review_reductions):
+    current = review_totals(current_rows)
+    history = [review_totals(rows) for rows in history_rows if rows]
+    names = {
+        row["categoryUuid"]: row["categoryName"]
+        for rows in list(reversed(history_rows)) + [current_rows] for row in rows
+    }
+    shares = defaultdict(list)
+    for line in review_reductions:
+        for item in line["categories"]:
+            shares[item["categoryUuid"]].append(item["target"])
+    usual_amounts, proposals = [], []
+    category_ids = set(current).union(*history)
+    for category in sorted(category_ids, key=lambda key: (-current[key], str(names[key]), str(key))):
+        spent = current[category]
+        past = sorted(amounts[category] for amounts in history)
+        middle = len(past) // 2
+        usual = None if not past else past[middle] if len(past) % 2 else (past[middle - 1] + past[middle]) // 2
+        ratio = None
+        if usual:
+            tenths = spent * 10 // usual
+            ratio = "%d.%d" % divmod(tenths, 10)
+        above_usual = bool(usual and spent * 2 > usual * 3)
+        comparison = {
+            "categoryUuid": category, "categoryName": names[category], **compared(spent, usual),
+            "ratio": ratio, "aboveUsual": above_usual,
+        }
+        usual_amounts.append(comparison)
+        targets = shares.get(category, [])
+        if category is None or names[category] is None or not (above_usual or targets):
+            continue
+        candidates = targets + ([usual] if usual else [])
+        goal = (min(candidates) + 999) // 1000 * 1000
+        if goal < spent:
+            proposals.append({
+                **comparison, "target": goal, "overBudgetLine": bool(targets),
+            })
+    return usual_amounts, proposals
+
+
 month = PARAMS.get("month")
 month_days(month)
+review = PARAMS.get("review")
+as_of = None
+in_progress = PARAMS.get("inProgress") is True
+if review is not None:
+    run_at = instant(review["runAt"])
+    expected_month, in_progress = review_month(run_at)
+    if expected_month != month:
+        raise ValueError("실행 시각의 리뷰할 달이 month 와 다릅니다")
+    # DB 십진수의 합계를 원 단위로 반올림하지 않는다.
+    getcontext().prec = 64
+    as_of = total_at(review["asOf"], month, run_at)
+
 budget = read_budget(PARAMS["budget"], month)
 expenses = read_rows(PARAMS["expenses"], True, month)
 incomes = read_rows(PARAMS["incomes"], False, month)
 one_off = set(PARAMS.get("oneOffUuids") or [])
-in_progress = PARAMS.get("inProgress") is True
 missing = one_off - {row["uuid"] for row in expenses}
 if missing:
     raise ValueError("일회성으로 확인한 거래가 대상 달 지출 파일에 없습니다: " + ", ".join(sorted(missing)))
@@ -262,6 +377,7 @@ for row in expenses:
 checks = []
 results = []
 line_categories = []
+goal_categories = []
 removed_from = defaultdict(list)
 for line in lines:
     members = [row for row in expenses if in_line(row, line, item_categories)]
@@ -272,6 +388,8 @@ for line in lines:
     file_spent = amount_of(members)
     removed = file_spent - amount_of(kept)
     line_categories.append(by_category(kept))
+    if review is not None:
+        goal_categories.append(by_category([row for row in kept if row["countsTowardBudget"]]))
     # 파일과 서버가 어긋나 뺀 금액이 서버 사용액보다 크면 사용액을 0 으로 막는다.
     if budget is None:
         spent, limit, applies = max(file_spent - removed, 0), None, False
@@ -283,6 +401,8 @@ for line in lines:
         })
         spent, limit = max(server["spent"] - removed, 0), server["limit"]
         applies = limit > 0 if line["line"] == "item" else budget["total"]["limit"] > 0
+    if line["line"] == "budget" and review is not None:
+        spent = max((file_spent if as_of is None else as_of) - removed, 0)
     results.append({
         "line": line["line"], "uuid": line["uuid"], "name": line["name"],
         "spent": spent, "limit": limit, "limitApplies": applies,
@@ -291,34 +411,19 @@ for line in lines:
     })
 
 reductions = []
-if not in_progress:
+targets = []
+if not in_progress or review is not None:
     # 생활비나 항목이 초과하면 그 줄마다, 둘 다 한도 안이면 예산 줄 하나만 계산한다.
     targets = [index for index, result in enumerate(results) if result["line"] != "budget" and result["over"] > 0]
     if not targets and results[0]["over"] > 0:
         targets = [0]
-    for index in targets:
-        result = results[index]
-        amounts = {key: amount for key, amount in line_categories[index].items() if amount > 0}
-        base = sum(amounts.values())
-        entry = {
-            "line": result["line"], "uuid": result["uuid"], "name": result["name"],
-            "over": result["over"], "base": base, "categories": [], "reason": None,
-        }
-        if base == 0:
-            entry["reason"] = "나눌 카테고리 금액이 없습니다"
-        for key, amount in ordered(amounts):
-            share = (result["over"] * amount + base - 1) // base
-            reduction = (share + 999) // 1000 * 1000
-            entry["categories"].append({
-                "categoryUuid": key[0], "categoryName": key[1], "amount": amount,
-                "reduction": reduction, "target": max(amount - reduction, 0),
-            })
-        reductions.append(entry)
+    reductions = reductions_for(targets, results, line_categories)
 
 total_expense = amount_of(expenses)
 total_income = amount_of(incomes)
 comparison = None
 previous = PARAMS.get("previous")
+previous_expenses = []
 if previous is not None:
     previous_month = month_before(month)
     previous_expenses = read_rows(previous["expenses"], True, previous_month)
@@ -357,6 +462,40 @@ if previous is not None:
         ],
     }
 
+review_output = {}
+if review is not None:
+    history = review["olderExpenses"]
+    if previous is None or len(history) != 2:
+        raise ValueError("월말 리뷰에는 앞선 석 달의 지출 목록 응답이 필요합니다")
+    two_months_back = month_before(month_before(month))
+    history_rows = [
+        previous_expenses,
+        read_rows(history[0], True, two_months_back),
+        read_rows(history[1], True, month_before(two_months_back)),
+    ]
+    kept = [row for row in expenses if row["uuid"] not in one_off]
+    usual, proposals = review_proposals(kept, history_rows, reductions_for(targets, results, goal_categories))
+    progress = review.get("progress")
+    if progress is not None and progress["month"] != month:
+        raise ValueError("목표 대비 진행의 달이 리뷰할 달과 다릅니다")
+    file_total = amount_of([row for row in expenses if row["countsTowardBudget"]])
+    previous_change = None
+    previous_run = review.get("previousRunAt")
+    pair = review.get("previousAsOf")
+    if previous_run and pair:
+        previous_at = instant(previous_run)
+        previous_month, _ = review_month(previous_at)
+        if previous_at < run_at and previous_month == month_before(month):
+            before = total_at(pair["then"], previous_month, previous_at)
+            after = total_at(pair["now"], previous_month, run_at)
+            if before is not None and after is not None:
+                previous_change = compared(after, before)
+    review_output = {"review": {
+        "goalMonth": month_after(month), "usual": usual, "proposals": proposals, "progress": progress,
+        "asOf": compared(as_of, file_total), "previousChange": previous_change,
+        "budgetTotal": file_total if as_of is None else as_of,
+    }}
+
 print(json.dumps({
     "inProgress": in_progress,
     "totalExpense": total_expense,
@@ -374,7 +513,8 @@ print(json.dumps({
         for row in expenses if row["uuid"] in one_off
     ],
     "comparison": comparison,
-}, ensure_ascii=False))
+    **review_output,
+}, ensure_ascii=False, default=str))
 ```
 
 파일이 없거나 행 수가 다르거나 금액이 원 단위 정수가 아니면 스크립트가 멈춘다.

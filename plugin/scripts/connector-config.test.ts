@@ -38,6 +38,10 @@ test("조회와 미리보기는 READ, 등록과 수정은 승인이 필요한 WR
     "list_recurring_expenses",
     "list_recurring_incomes",
     "get_budget_summary",
+    "get_monthly_goals",
+    "get_goal_progress",
+    "get_budget_total_as_of",
+    "get_briefing_lines",
   ];
   const writeTools = [
     "create_expense",
@@ -56,6 +60,24 @@ test("조회와 미리보기는 READ, 등록과 수정은 승인이 필요한 WR
   for (const name of writeTools) {
     expect(connector.tools[name]).toMatchObject({ risk: "WRITE", approval: "required" });
   }
+});
+
+test("월 목표는 상시 허락 없이 카드마다 승인하고 말일 리뷰 스킬을 예약한다", () => {
+  const goal = connector.tools.update_monthly_goals;
+  expect(goal).toMatchObject({ risk: "WRITE", approval: "required", outbound: false, grant: false });
+  expect(goal).not.toHaveProperty("conversation_grant");
+  expect(goal).not.toHaveProperty("pending");
+  expect(connector).not.toHaveProperty("briefing");
+  expect(connector.errors.ACCOUNTBOOK_GOAL_CHANGED).toEqual({ category: "invalid_input", recovery: "recheck" });
+  expect(connector.scheduled_tasks).toEqual([{
+    id: "month-end-review", title: "말일 지출 리뷰", cron: "0 20 L * *",
+    skill: "accountbook-api", instruction: expect.stringContaining("월말 리뷰 절차"),
+  }]);
+  const skill = readFileSync(join(import.meta.dir, "../skills/accountbook-api/SKILL.md"), "utf8");
+  const review = readFileSync(join(import.meta.dir, "../skills/accountbook-api/references/month-end-review.md"), "utf8");
+  expect(skill).toContain("references/month-end-review.md");
+  expect(review).toContain("연결에서 가족을 골라 주세요");
+  expect(review).toContain("같은 가족·달의 `get_monthly_goals`를 다시 호출");
 });
 
 test("삭제는 WRITE 승인 정책이며 상시 허락을 받지 않는다", () => {
@@ -122,7 +144,9 @@ test("options.tool 과 verify.tool 은 readOnlyHint 가 true 인 도구다", () 
       f.options ? [f.options.tool] : [],
     ),
   ];
-  for (const tool of tools) expect(registered[tool]?.annotations?.readOnlyHint).toBe(true);
+  for (const tool of [...tools, "get_monthly_goals", "get_goal_progress", "get_budget_total_as_of", "get_briefing_lines"])
+    expect(registered[tool]?.annotations?.readOnlyHint).toBe(true);
+  expect(registered.update_monthly_goals?.annotations?.readOnlyHint).toBe(false);
 });
 
 test("errors 표의 값은 공통 어휘와 복구 계약만 쓴다", () => {
