@@ -30,3 +30,4 @@
   고치지 않으면 서버 합계 대조가 불일치를 알려 리포트가 조용히 틀리지 않는다.
 - 연동 토큰은 예산 읽기 경로 두 개(`dashboard/budget-summary`, `budget-items`)를 허용받아야 한다. 허용 전에는 `ACCOUNTBOOK_FORBIDDEN`이고 스킬은 한도 없이 답한다.
 - 목록 파일의 보관 규칙은 [ADR-P06](ADR-P06-list-output-file.md)과 같다.
+목표 대비 진행과 시각 당시 예산 합계는 [ADR-P08](ADR-P08-server-computed-goal-tools.md) 이 예외로 두어 서버가 계산한 값을 도구가 넘긴다(2026-11-30).
