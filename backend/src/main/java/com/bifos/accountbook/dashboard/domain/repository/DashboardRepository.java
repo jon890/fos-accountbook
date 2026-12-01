@@ -84,6 +84,14 @@ public interface DashboardRepository {
   BigDecimal getMonthlyLivingExpenseAmount(CustomUuid familyUuid, int year, int month);
 
   /**
+   * 특정 월의 카테고리별 예산 대상 지출 합계. 예산 합계(getMonthlyExpenseAmount)와 같은 조건이라 값의 합이 예산 합계와 같다.
+   *
+   * @return 카테고리 UUID 값별 합계. 예산 대상 지출이 없는 카테고리는 키가 없다
+   */
+  Map<String, BigDecimal> getMonthlyBudgetExpenseAmountsByCategory(
+      CustomUuid familyUuid, int year, int month);
+
+  /**
    * 특정 월의 예산 항목별 지출 합계 조회. ACTIVE 지출 가운데 카테고리가 항목에 속하고 지출 자체에 예산 제외 표시가 없는 것을 더한다 (ADR-B25).
    *
    * @return 예산 항목 UUID 값별 합계. 지출이 없는 항목은 키가 없다

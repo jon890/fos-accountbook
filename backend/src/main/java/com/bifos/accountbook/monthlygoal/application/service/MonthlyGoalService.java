@@ -4,11 +4,14 @@ import com.bifos.accountbook.category.application.dto.CategoryResponse;
 import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.value.CategoryType;
+import com.bifos.accountbook.dashboard.domain.repository.DashboardRepository;
 import com.bifos.accountbook.family.application.access.FamilyUuid;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalItemResponse;
+import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalProgressItem;
+import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalProgressResponse;
 import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalResponse;
 import com.bifos.accountbook.monthlygoal.application.dto.ReplaceMonthlyGoalRequest;
 import com.bifos.accountbook.monthlygoal.domain.entity.MonthlyGoal;
@@ -20,6 +23,8 @@ import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import com.bifos.accountbook.user.domain.repository.UserRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -48,6 +53,7 @@ public class MonthlyGoalService {
   private final FamilyRepository familyRepository;
   private final CategoryService categoryService;
   private final UserRepository userRepository;
+  private final DashboardRepository dashboardRepository;
   private final Clock clock;
 
   /** 한 달 목표를 읽는다. 저장한 적이 없으면 버전 0 과 빈 항목이다. */
@@ -59,6 +65,66 @@ public class MonthlyGoalService {
         familyUuid,
         month,
         monthlyGoalRepository.findByFamilyUuidAndMonth(familyUuid, month));
+  }
+
+  private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+  private static final BigDecimal EIGHTY = BigDecimal.valueOf(80);
+
+  /**
+   * 한 달 목표 대비 진행을 계산한다. 지난 달도 읽는다. 쓴 금액은 그 달 그 카테고리의 예산 대상 지출 합이고, 카테고리의 예산 제외는 지금 설정으로
+   * 본다(ADR-B25). 지운 카테고리와 예산 제외로 바뀐 카테고리의 항목은 쓴 금액이 0 이다.
+   */
+  @ValidateFamilyAccess
+  public MonthlyGoalProgressResponse getProgress(
+      @UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, YearMonth month) {
+    Optional<MonthlyGoal> goal = monthlyGoalRepository.findByFamilyUuidAndMonth(familyUuid, month);
+    if (goal.isEmpty()) {
+      return MonthlyGoalProgressResponse.builder()
+          .month(month.toString())
+          .version(0)
+          .items(List.of())
+          .build();
+    }
+    Map<String, BigDecimal> spentByCategory =
+        dashboardRepository.getMonthlyBudgetExpenseAmountsByCategory(
+            familyUuid, month.getYear(), month.getMonthValue());
+    Map<CustomUuid, String> names = categoryNames(familyUuid);
+    List<MonthlyGoalProgressItem> items =
+        monthlyGoalRepository.findItems(goal.get().getUuid()).stream()
+            .map(
+                item ->
+                    progressOf(
+                        item,
+                        names.get(item.getCategoryUuid()),
+                        spentByCategory.getOrDefault(
+                            item.getCategoryUuid().getValue(), BigDecimal.ZERO)))
+            .toList();
+    return MonthlyGoalProgressResponse.builder()
+        .month(month.toString())
+        .version(goal.get().getVersion())
+        .items(items)
+        .build();
+  }
+
+  private static MonthlyGoalProgressItem progressOf(
+      MonthlyGoalItem item, String categoryName, BigDecimal spent) {
+    BigDecimal goal = item.getAmount();
+    BigDecimal difference = goal.subtract(spent);
+    Integer percent =
+        goal.signum() == 0
+            ? null
+            : spent.multiply(HUNDRED).divide(goal, 0, RoundingMode.CEILING).intValueExact();
+    return MonthlyGoalProgressItem.builder()
+        .categoryUuid(item.getCategoryUuid().getValue())
+        .categoryName(categoryName)
+        .goal(goal)
+        .spent(spent)
+        .remaining(difference.max(BigDecimal.ZERO))
+        .over(difference.negate().max(BigDecimal.ZERO))
+        .percent(percent)
+        .over80(spent.multiply(HUNDRED).compareTo(goal.multiply(EIGHTY)) > 0)
+        .over100(spent.compareTo(goal) > 0)
+        .build();
   }
 
   /**
@@ -172,10 +238,7 @@ public class MonthlyGoalService {
           .build();
     }
     MonthlyGoal value = goal.get();
-    Map<CustomUuid, String> names = new HashMap<>();
-    for (Category category : categoryService.getFamilyCategoriesEntity(familyUuid)) {
-      names.put(category.getUuid(), category.getName());
-    }
+    Map<CustomUuid, String> names = categoryNames(familyUuid);
     List<MonthlyGoalItemResponse> items =
         monthlyGoalRepository.findItems(value.getUuid()).stream()
             .map(
@@ -201,6 +264,15 @@ public class MonthlyGoalService {
         .build();
   }
 
+  /** 가족의 활성 카테고리 이름. 지운 카테고리는 키가 없다. */
+  private Map<CustomUuid, String> categoryNames(CustomUuid familyUuid) {
+    Map<CustomUuid, String> names = new HashMap<>();
+    for (Category category : categoryService.getFamilyCategoriesEntity(familyUuid)) {
+      names.put(category.getUuid(), category.getName());
+    }
+    return names;
+  }
+
   private static CustomUuid parseUuid(String raw) {
     try {
       return CustomUuid.from(raw);
@@ -209,7 +281,7 @@ public class MonthlyGoalService {
     }
   }
 
-  private record ParsedItem(CustomUuid categoryUuid, java.math.BigDecimal amount, String reason) {
+  private record ParsedItem(CustomUuid categoryUuid, BigDecimal amount, String reason) {
 
     boolean sameAs(MonthlyGoalItem existing) {
       return existing != null

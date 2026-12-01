@@ -21,6 +21,7 @@ com.bifos.accountbook
 ├── invitation/              초대
 ├── notification/            알림, 예산 알림
 ├── budgetitem/              예산 항목 (이름, 월 한도, 카테고리 묶음. ADR-B25)
+├── monthlygoal/             카테고리별 월 목표와 목표 대비 진행. 예산과 따로 저장한다 (ADR-B30)
 ├── installment/             할부 기록과 진행 상황 계산. 다른 도메인을 부르지 않는다 (ADR-B27)
 ├── dashboard/               대시보드 (read model)
 ├── user/                    사용자, 인증, 프로필
@@ -79,7 +80,7 @@ user ◄── family ──► category
 
 | 서비스                  | 의존 대상 (서비스)                                                        | 비고                                 |
 | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
-| ExpenseService          | CategoryService, UserService, FamilyValidationService                     |                                      |
+| ExpenseService          | CategoryService, UserService, FamilyValidationService, ExpenseHistoryClock | 쓰기마다 가족 잠금 뒤 고치기 전 값을 남긴다 (ADR-B31) |
 | IncomeService           | CategoryService, UserService, FamilyValidationService                     |                                      |
 | CategoryService         | ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
 | FamilyService           | UserService, CategoryService, UserProfileService, FamilyValidationService | 가족 생성 시 카테고리/프로필         |
@@ -89,7 +90,8 @@ user ◄── family ──► category
 | InvitationService       | UserService                                                               | FamilyRepository 직접 참조           |
 | NotificationService     | FamilyValidationService                                                   |                                      |
 | BudgetAlertService      | —                                                                         | Repository 직접 참조 (이벤트 구독자) |
-| DashboardService        | —                                                                         | Repository 직접 참조 (read model)    |
+| DashboardService        | ExpenseHistoryClock                                                       | Repository 직접 참조 (read model). 시각 당시 합계는 가족 잠금 뒤 계산 |
+| MonthlyGoalService      | CategoryService                                                           | 가족 행 잠금 뒤 버전 비교. 진행은 DashboardRepository 의 카테고리별 합계 |
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
 | AuthService             | UserService                                                               |                                      |
@@ -189,6 +191,8 @@ public class RecurringExpenseScheduler {
 멱등성: DB UNIQUE constraint로 보장. 재실행 시 중복 생성 없음.
 
 ### Clock 주입으로 시간에 의존하는 로직 테스트하기
+
+JPA 감사 시각(`@CreatedDate`, `@LastModifiedDate`)도 `Clock` 빈에서 받는다(`AuditingConfig`). 지출 쓰기는 가족 잠금 뒤 정한 시각을 트랜잭션에 묶어 감사 시각으로 쓴다 ([ADR-B31](adr/ADR-B31-expense-revisions.md)). 감사 시각과 지출 이력 시각을 함께 움직이는 테스트는 `MutableClock` 을 쓴다.
 
 날짜/시간에 의존하는 로직(스케줄러 등)은 `Clock` Bean을 주입하여 테스트 가능성을 확보한다:
 

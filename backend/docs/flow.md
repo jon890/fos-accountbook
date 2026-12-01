@@ -214,6 +214,9 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
     GET    /families/{familyUuid}/categories
     GET    /families/{familyUuid}/budget-items
     GET    /families/{familyUuid}/dashboard/budget-summary
+    GET    /families/{familyUuid}/dashboard/budget-total-as-of
+    GET    PUT             /families/{familyUuid}/monthly-goals/{month}
+    GET                    /families/{familyUuid}/monthly-goals/{month}/progress
     GET    POST            /families/{familyUuid}/expenses
     GET    PUT    DELETE   /families/{familyUuid}/expenses/{expenseUuid}
     GET    POST            /families/{familyUuid}/incomes
@@ -225,7 +228,8 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
 ```
 
 반복 설정은 목록 조회와 항목 수정만 연다. 등록과 종료, 반복 지출 `/monthly-total` 은 연동 토큰으로 부를 수 없다.
-예산은 예산 항목 목록과 월 예산 요약 조회만 연다. 예산 항목의 등록, 수정, 삭제, 단건 조회와 다른 `/dashboard/**` 경로는 연동 토큰으로 부를 수 없다.
+예산은 예산 항목 목록과 월 예산 요약, 시각 당시 예산 합계 조회만 연다. 예산 항목의 등록, 수정, 삭제, 단건 조회와 다른 `/dashboard/**` 경로는 연동 토큰으로 부를 수 없다.
+월 목표는 한 달 목표의 조회와 통째 바꾸기(PUT), 목표 대비 진행 조회를 연다([ADR-B30](adr/ADR-B30-monthly-goals.md)).
 지출 응답의 `recurringExpenseUuid` 로 에이전트가 그 지출을 만든 템플릿을 찾는다. 직접 등록한 지출이면 null 이다.
 
 ---

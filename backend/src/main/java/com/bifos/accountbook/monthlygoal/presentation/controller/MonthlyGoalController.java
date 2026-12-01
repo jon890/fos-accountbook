@@ -1,5 +1,6 @@
 package com.bifos.accountbook.monthlygoal.presentation.controller;
 
+import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalProgressResponse;
 import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalResponse;
 import com.bifos.accountbook.monthlygoal.application.dto.ReplaceMonthlyGoalRequest;
 import com.bifos.accountbook.monthlygoal.application.service.MonthlyGoalService;
@@ -68,6 +69,21 @@ public class MonthlyGoalController {
         monthlyGoalService.replaceMonthlyGoal(
             loginUser.userUuid(), familyUuid, parseMonth(month), request);
     return ResponseEntity.ok(ApiSuccessResponse.of("월 목표가 저장되었습니다", response));
+  }
+
+  @Operation(
+      summary = "목표 대비 진행 조회",
+      description =
+          "카테고리마다 목표, 예산 대상 지출 합, 남은 금액, 넘은 금액, 비율(올림), 80% 초과와 100% 초과 여부를 조회합니다. 지난 달도 읽습니다.")
+  @ApiResponse(responseCode = "200", description = "조회 성공. 목표가 없는 달은 빈 items")
+  @GetMapping("/progress")
+  public ResponseEntity<ApiSuccessResponse<MonthlyGoalProgressResponse>> getProgress(
+      @LoginUser LoginUserDto loginUser,
+      @Parameter(description = "가족 UUID") @PathVariable CustomUuid familyUuid,
+      @Parameter(description = "달 (YYYY-MM)") @PathVariable String month) {
+    return ResponseEntity.ok(
+        ApiSuccessResponse.of(
+            monthlyGoalService.getProgress(loginUser.userUuid(), familyUuid, parseMonth(month))));
   }
 
   static YearMonth parseMonth(String month) {
