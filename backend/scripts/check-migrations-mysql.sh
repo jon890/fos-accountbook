@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Flyway 마이그레이션을 실제 MySQL 8.4 에 적용하고, 운영과 같은 스키마 검증 모드로 앱이 기동하는지 본다.
+# 기동하면 앱을 끄고 같은 DB 에 실제 MySQL 이 필요한 테스트(./gradlew mysqlTest, @Tag("mysql"))를 돌린다.
 #
 # 테스트는 H2 에서 ddl-auto: create-drop 으로 스키마를 만들어 마이그레이션 SQL 과
 # 운영의 ddl-auto: validate 를 검증하지 못한다. 엔티티와 마이그레이션이 어긋나면 운영 기동이 실패한다.
 #
 # 사용법: backend/scripts/check-migrations-mysql.sh
-# 종료 코드: 0 기동 성공, 1 마이그레이션이나 기동 실패, 2 docker 가 없거나 MySQL 이 뜨지 않음, 130 INT, 143 TERM
+# 종료 코드: 0 기동과 MySQL 테스트 성공, 1 마이그레이션, 기동 또는 MySQL 테스트 실패, 2 docker 가 없거나 MySQL 이 뜨지 않음, 130 INT, 143 TERM
 set -u
 
 BACKEND_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -88,5 +89,27 @@ done
 grep -E "Successfully applied|Schema .* is up to date|Started AccountBookApplication|APPLICATION FAILED|Schema-validation|FlywayException|Caused by" "$LOG" | tail -10
 if [ "$result" -ne 0 ]; then
   echo "기동 실패. 전체 로그: $LOG" >&2
+  exit "$result"
+fi
+
+# 스케줄러가 같은 DB 에 쓰지 않게 앱의 프로세스 그룹을 먼저 끈다.
+kill -TERM -- "-$APP_PID" 2>/dev/null
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  kill -0 -- "-$APP_PID" 2>/dev/null || break
+  sleep 1
+done
+kill -KILL -- "-$APP_PID" 2>/dev/null
+wait "$APP_PID" 2>/dev/null
+
+TEST_LOG="$(mktemp "${TMPDIR:-/tmp}/accountbook-mysqltest.XXXXXX")" || exit 2
+if (cd "$BACKEND_DIR" && ./gradlew mysqlTest --no-daemon --console=plain \
+  -Paccountbook.mysql.url="$URL" \
+  -Paccountbook.mysql.username=accountbook_user \
+  -Paccountbook.mysql.password=accountbook_password) >"$TEST_LOG" 2>&1; then
+  grep -E "tests completed|BUILD SUCCESSFUL" "$TEST_LOG" | tail -3
+else
+  grep -E "FAILED|tests completed|BUILD FAILED" "$TEST_LOG" | tail -20
+  echo "MySQL 테스트 실패. 전체 로그: $TEST_LOG" >&2
+  result=1
 fi
 exit "$result"

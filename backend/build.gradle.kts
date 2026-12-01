@@ -119,6 +119,33 @@ tasks.register<Test>("archTest") {
     }
 }
 
+// 실제 MySQL 이 필요한 테스트(@Tag("mysql"))는 기본 test 에서 빼고 mysqlTest 로만 돌린다
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("mysql")
+    }
+}
+
+val mysqlTestProperties = listOf(
+    "accountbook.mysql.url",
+    "accountbook.mysql.username",
+    "accountbook.mysql.password",
+)
+
+tasks.register<Test>("mysqlTest") {
+    group = "verification"
+    description = "Flyway 를 적용한 실제 MySQL 에서 경합 테스트를 실행한다. scripts/check-migrations-mysql.sh 가 부른다."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("mysql")
+    }
+    mysqlTestProperties.forEach { name ->
+        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+    }
+    outputs.upToDateWhen { false }
+}
+
 tasks.register("qualityCheck") {
     group = "verification"
     description = "포맷, Checkstyle, ArchUnit 검사를 함께 실행한다."
