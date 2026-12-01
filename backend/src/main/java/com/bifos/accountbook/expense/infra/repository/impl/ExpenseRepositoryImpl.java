@@ -128,8 +128,19 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @Override
-  public void moveExpenses(CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid) {
-    jpaRepository.moveExpenses(oldCategoryUuid, newCategoryUuid);
+  public void moveExpenses(
+      CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid, LocalDateTime updatedAt) {
+    jpaRepository.moveExpenses(oldCategoryUuid, newCategoryUuid, updatedAt);
+  }
+
+  @Override
+  public Optional<Expense> lockActiveByUuid(CustomUuid uuid) {
+    return jpaRepository.lockActiveByUuid(uuid);
+  }
+
+  @Override
+  public List<Expense> lockAllByCategoryUuid(CustomUuid categoryUuid) {
+    return jpaRepository.lockAllByCategoryUuid(categoryUuid);
   }
 
   @Override

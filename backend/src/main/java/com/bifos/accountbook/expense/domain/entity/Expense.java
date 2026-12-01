@@ -31,7 +31,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
     name = "expenses",
     indexes = {
       @Index(name = "idx_family_uuid_date", columnList = "family_uuid,date"),
-      @Index(name = "idx_category_uuid", columnList = "category_uuid")
+      @Index(name = "idx_category_uuid", columnList = "category_uuid"),
+      @Index(name = "idx_expenses_family_updated", columnList = "family_uuid,updated_at")
     })
 @EntityListeners(AuditingEntityListener.class)
 @Getter

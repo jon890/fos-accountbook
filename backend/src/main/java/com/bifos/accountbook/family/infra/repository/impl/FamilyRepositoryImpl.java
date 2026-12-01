@@ -9,6 +9,7 @@ import com.bifos.accountbook.family.domain.entity.QFamily;
 import com.bifos.accountbook.family.domain.entity.QFamilyMember;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.family.domain.repository.projection.FamilyWithCountsProjection;
+import com.bifos.accountbook.family.domain.value.ExpenseHistoryCutoff;
 import com.bifos.accountbook.family.domain.value.FamilyMemberStatus;
 import com.bifos.accountbook.family.domain.value.FamilyStatus;
 import com.bifos.accountbook.family.infra.repository.jpa.FamilyJpaRepository;
@@ -17,6 +18,9 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +33,7 @@ public class FamilyRepositoryImpl implements FamilyRepository {
 
   private final FamilyJpaRepository jpaRepository;
   private final JPAQueryFactory queryFactory;
+  private final EntityManager entityManager;
 
   @Override
   public Family save(Family family) {
@@ -48,6 +53,45 @@ public class FamilyRepositoryImpl implements FamilyRepository {
   @Override
   public Optional<Family> lockActiveByUuid(CustomUuid uuid) {
     return jpaRepository.lockActiveByUuid(uuid);
+  }
+
+  @Override
+  public Optional<ExpenseHistoryCutoff> lockExpenseHistoryCutoff(CustomUuid familyUuid) {
+    List<?> rows =
+        entityManager
+            .createNativeQuery(
+                "SELECT uuid, expense_history_cutoff FROM families"
+                    + " WHERE uuid = :uuid AND status = 'ACTIVE' FOR UPDATE")
+            .setParameter("uuid", familyUuid.getValue())
+            .getResultList();
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    Object cutoff = ((Object[]) rows.get(0))[1];
+    return Optional.of(new ExpenseHistoryCutoff(toLocalDateTime(cutoff)));
+  }
+
+  @Override
+  public void advanceExpenseHistoryCutoff(CustomUuid familyUuid, LocalDateTime at) {
+    // updated_at 을 그대로 다시 써서 MySQL 의 ON UPDATE CURRENT_TIMESTAMP 가 가족의 수정 시각을 바꾸지 않게 한다
+    entityManager
+        .createNativeQuery(
+            "UPDATE families SET expense_history_cutoff = CASE"
+                + " WHEN expense_history_cutoff IS NULL OR expense_history_cutoff < :at THEN :at"
+                + " ELSE expense_history_cutoff END, updated_at = updated_at WHERE uuid = :uuid")
+        .setParameter("at", at)
+        .setParameter("uuid", familyUuid.getValue())
+        .executeUpdate();
+  }
+
+  private static LocalDateTime toLocalDateTime(Object value) {
+    if (value == null) {
+      return null;
+    }
+    if (value instanceof Timestamp timestamp) {
+      return timestamp.toLocalDateTime();
+    }
+    return (LocalDateTime) value;
   }
 
   @Override
