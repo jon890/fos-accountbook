@@ -153,6 +153,16 @@ class MonthlyGoalControllerTest extends AbstractControllerTest {
         .andExpect(status().isBadRequest());
     save("2026-11", 0, item(food, 1000, "가".repeat(201))).andExpect(status().isBadRequest());
     save("2026-11", 0, item(food, 1000, "두\n줄")).andExpect(status().isBadRequest());
+    java.util.ArrayList<Object> withNull = new java.util.ArrayList<>();
+    withNull.add(null);
+    mockMvc
+        .perform(
+            put(URL, family.getUuid().getValue(), "2026-11")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    objectMapper.writeValueAsString(
+                        Map.of("expectedVersion", 0, "items", withNull))))
+        .andExpect(status().isBadRequest());
     save("2026-11", 0, item(food, 1000, "가".repeat(200))).andExpect(status().isOk());
   }
 

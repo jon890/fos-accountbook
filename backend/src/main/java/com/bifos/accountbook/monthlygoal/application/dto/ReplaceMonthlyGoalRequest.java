@@ -27,7 +27,7 @@ public class ReplaceMonthlyGoalRequest {
 
   @NotNull(message = "items 는 필수입니다")
   @Valid
-  private List<Item> items;
+  private List<@NotNull(message = "items 의 원소는 null 일 수 없습니다") Item> items;
 
   /** 카테고리 한 줄. */
   @Getter
