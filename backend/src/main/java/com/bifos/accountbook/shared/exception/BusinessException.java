@@ -17,6 +17,9 @@ public class BusinessException extends RuntimeException {
   /** 디버그용 추가 정보 개발/테스트 환경에서만 노출 */
   private final Map<String, Object> debugInfo;
 
+  /** 오류 응답의 data 칸으로 늘 내보낼 값. 디버그 모드와 상관없다. 없으면 null 이다. */
+  private Object data;
+
   /**
    * 기본 생성자
    *
@@ -76,6 +79,12 @@ public class BusinessException extends RuntimeException {
    * @param value 파라미터 값
    * @return this
    */
+  /** 오류 응답의 data 칸에 넣을 값을 정한다. 409 에 그때의 상태를 함께 돌려줄 때 쓴다. */
+  public BusinessException withData(Object data) {
+    this.data = data;
+    return this;
+  }
+
   public BusinessException addParameter(String key, Object value) {
     this.parameters.put(key, value);
     return this;

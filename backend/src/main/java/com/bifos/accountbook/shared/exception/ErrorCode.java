@@ -108,7 +108,14 @@ public enum ErrorCode {
   // ============================================
   // Installment Errors
   // ============================================
-  INSTALLMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "IS001", "할부를 찾을 수 없습니다");
+  INSTALLMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "IS001", "할부를 찾을 수 없습니다"),
+
+  // ========================================
+  // Monthly Goal Errors (ADR-B30)
+  // ========================================
+  MONTHLY_GOAL_VERSION_CONFLICT(HttpStatus.CONFLICT, "MG001", "그 사이 이 달의 목표가 바뀌었습니다"),
+  MONTHLY_GOAL_MONTH_NOT_EDITABLE(HttpStatus.BAD_REQUEST, "MG002", "이번 달과 다음 달의 목표만 정할 수 있습니다"),
+  MONTHLY_GOAL_CATEGORY_EXCLUDED(HttpStatus.BAD_REQUEST, "MG003", "예산에서 제외한 카테고리라 목표를 정할 수 없어요");
 
   private final HttpStatus httpStatus;
   private final String code;
