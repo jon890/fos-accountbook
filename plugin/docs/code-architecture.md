@@ -21,13 +21,14 @@ plugin/
 | 경로 | 책임 |
 |---|---|
 | `plugin/` | `fos-accountbook` Claude Code plugin 배포 단위. 버전 0.2.0 |
-| `connector.json` | fos-assistant 연결 화면이 읽는 입력 칸, 확인 도구, 오류 대응과 도구별 호출 정책 |
+| `connector.json` | fos-assistant가 읽는 연결 입력, 확인 도구, 오류 대응과 호출 정책, 월말 정기 작업 |
 | `src/client.ts` | Bearer HTTP client와 응답 스키마 |
 | `src/tools.ts` | MCP 도구 정의, 입력과 응답 검증, 가계부 REST 호출. 도구별 계약은 [데이터 계약](data-schema.md#mcp-계약)이 소유 |
 | `src/output-file.ts` | 검증한 목록의 JSONL 배타 생성과 24시간 지난 자기 파일 삭제 |
 | `src/screenshot-contracts.ts` | 화면 추출 입력 스키마 |
 | `src/screenshot-validation.ts` | 일별 합계 계산과 후보 식별자 생성 |
 | `src/screenshot-tools.ts` | 화면 가져오기 미리보기, 기존 기록 대조와 순차 등록 |
+| `src/monthly-goals.ts` | 월 목표 승인 인자 검증, 목표 대비 진행·시각 당시 합계·브리핑 줄 조회 |
 | `src/server.ts` | `accountbook` 서버의 stdio MCP 실행과 도구별 읽기 전용 표시 |
 | `src/*.test.ts`, `scripts/*.test.ts` | fetch 대역으로 도는 도구 테스트, 번들 일치와 manifest 일치 검사 |
 | `scripts/build.ts`, `dist/accountbook-mcp.js` | 의존성을 포함한 단일 실행 파일 빌드와 배포 |
@@ -53,6 +54,7 @@ MCP 도구는 다음 책임을 가진다.
 에이전트의 추출 결과는 상태 변경에 쓰이기 전에 결정적 검증을 거친다([ADR-P01](adr/ADR-P01-vision-extraction-deterministic-validation.md)).
 화면 가져오기는 파일 상태를 두지 않는다([ADR-P05](adr/ADR-P05-screenshot-import-as-mcp-tools.md)).
 목록 파일 출력과 코드 실행 계산은 [ADR-P06](adr/ADR-P06-list-output-file.md)을 따른다.
+월말 리뷰의 평소 금액과 목표 제안은 공통 월 리포트 스크립트가 계산한다. 목표 대비 진행과 시각 당시 합계는 [ADR-P08](adr/ADR-P08-server-computed-goal-tools.md)에 따라 서버 값을 쓴다.
 진행 중 표시는 메모리에만 있고 프로세스가 끝나면 사라진다.
 
 ## 외부 의존
@@ -77,6 +79,7 @@ fos-assistant는 이 저장소의 `plugin/`을 복사하거나 마운트해 mani
 지출은 반복지출 UUID도 표시한다. 도구는 DELETE 직전 GET 결과와 현재 카테고리 이름을 승인 인자와 대조한다.
 불일치하면 DELETE 없이 `ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH`(`recheck`)를 반환한다.
 `identifiers`는 날짜·금액·내용·카테고리를 승인 카드에 표시하며 `grant: false`는 상시 허락을 막는다.
+월 목표도 `WRITE/required`, `grant: false`로 호출마다 승인받는다. 월말 리뷰 정기 작업은 조회와 승인 요청까지만 수행한다.
 백엔드의 지출·수입 삭제는 행을 지우지 않고 상태를 `DELETED`로 바꾼다.
 `default_tool_policy: deny`는 선언되지 않은 도구의 호출을 거절한다.
 새 MCP 도구를 추가할 때는 같은 변경에서 `tools`에 위험도와 승인 방식을 선언해야 한다.

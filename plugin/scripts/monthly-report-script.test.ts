@@ -119,6 +119,14 @@ type Input = Month & {
   oneOffUuids?: string[];
   inProgress?: boolean;
   budgetText?: string;
+  review?: {
+    runAt: string;
+    older?: [Row[], Row[]];
+    asOf?: { month: string; at: string; tracked: boolean; total: string | null };
+    previousRunAt?: string | null;
+    previousAsOf?: unknown;
+    progress?: unknown;
+  };
 };
 
 function run(input: Input) {
@@ -143,6 +151,14 @@ function run(input: Input) {
     budget: "__BUDGET__",
     oneOffUuids: input.oneOffUuids ?? [],
     inProgress: input.inProgress ?? false,
+    ...(input.review && { review: {
+      ...input.review,
+      olderExpenses: [
+        file(input.review.older?.[0] ?? [], { from: "2026-07-01", to: "2026-07-31" }),
+        file(input.review.older?.[1] ?? [], { from: "2026-06-01", to: "2026-06-30" }),
+      ],
+      asOf: input.review.asOf ?? asOf(input.review.runAt, null),
+    } }),
   };
   // 도구 결과 JSON 을 글자 그대로 붙이는 경우를 재현하려고 budget 자리는 문자열로 끼운다.
   const budgetText = input.budgetText ?? JSON.stringify(input.budget ?? null);
@@ -714,4 +730,132 @@ test.each<[string, Partial<Input>, string]>([
   expect(result.exitCode).not.toBe(0);
   expect(result.stderr).toContain(message);
   expect(result.stdout).toBe("");
+});
+
+const RUN_AT = "2026-09-15T15:00:00Z"; // 한국 시간 16일 00:00
+const asOf = (at: string, total: string | null, month = MONTH) => ({
+  month, at, total, tracked: total !== null,
+});
+
+test("예산 안에서도 평소의 1.5배를 넘은 항목에 제안하고 경계값과 평소 0원은 제외한다", () => {
+  const output = report({
+    expenses: [expense(19_001, FOOD), expense(15_000, CAFE), expense(50_000, HOBBY)],
+    previous: { expenses: [expense(12_001, FOOD), expense(10_000, CAFE), expense(1_000, HOBBY)] },
+    budget: budget({ spent: 84_001, limit: 100_000 }, { spent: 84_001, limit: 100_000 }, []),
+    review: {
+      runAt: RUN_AT,
+      older: [
+        [expense(10_000, FOOD), expense(10_000, CAFE)],
+        [expense(8_000, FOOD), expense(10_000, CAFE)],
+      ],
+    },
+  });
+  expect(output.inProgress).toBe(true);
+  expect(output.review.goalMonth).toBe("2026-10");
+  expect(output.review.proposals).toEqual([{
+    categoryUuid: FOOD.uuid, categoryName: FOOD.name, current: 19_001, previous: 10_000,
+    diff: 9_001, ratio: "1.9", aboveUsual: true, target: 10_000, overBudgetLine: false,
+  }]);
+  expect(output.review.usual.find((entry: any) => entry.categoryUuid === CAFE.uuid))
+    .toMatchObject({ ratio: "1.5", aboveUsual: false });
+  expect(output.review.usual.find((entry: any) => entry.categoryUuid === HOBBY.uuid))
+    .toMatchObject({ previous: 0, aboveUsual: false });
+});
+
+test("평소 금액은 지출이 있던 달만 사용하고 두 달 평균의 원 미만을 버린다", () => {
+  const current = {
+    expenses: [expense(25_000, FOOD), expense(30_000, HOBBY)],
+    previous: { expenses: [expense(10_001, FOOD)] },
+  };
+  const one = report({ ...current, review: { runAt: RUN_AT } }).review;
+  expect(one.proposals.map((p: any) => [p.categoryUuid, p.previous, p.target]))
+    .toEqual([[FOOD.uuid, 10_001, 11_000]]);
+  const two = report({
+    ...current, review: { runAt: RUN_AT, older: [[expense(12_002, FOOD)], []] },
+  }).review;
+  expect(two.proposals.map((p: any) => [p.categoryUuid, p.previous, p.target]))
+    .toEqual([[FOOD.uuid, 11_001, 12_000]]);
+  const none = report({ ...current, previous: { expenses: [] }, review: { runAt: RUN_AT } }).review;
+  expect(none.proposals).toEqual([]);
+  expect(none.usual.every((entry: any) => entry.previous === null)).toBe(true);
+});
+
+test("항목 초과 목표는 예산 대상 지출만으로 배분하고 일회성 확인 뒤 다시 계산한다", () => {
+  const oneOff = uuid(801);
+  const input = {
+    expenses: [
+      expense(100_000, HOUSE, { recurring: true }), expense(30_000, GIFT),
+      expense(20_000, PHONE), expense(30_000, PHONE, { id: oneOff }),
+    ],
+    previous: { expenses: [expense(5_001, PHONE)] },
+    review: { runAt: RUN_AT, asOf: asOf(RUN_AT, "50000.00") },
+    budget: budget({ spent: 50_000, limit: 100_000 }, { spent: 0, limit: 50_000 }, [{
+      ...fixedItem(150_000, 180_000), categories: [HOUSE, PHONE, GIFT],
+    }]),
+  };
+  const before = report(input);
+  expect(before.reductions[0].categories.map((p: any) => p.categoryUuid))
+    .toEqual([HOUSE.uuid, PHONE.uuid, GIFT.uuid]);
+  expect(before.review.proposals).toEqual([expect.objectContaining({
+    categoryUuid: PHONE.uuid, current: 50_000, target: 6_000, overBudgetLine: true,
+  })]);
+  const onlyOverspent = report({ ...input, previous: { expenses: [] } }).review;
+  expect(onlyOverspent.proposals).toEqual([expect.objectContaining({
+    categoryUuid: PHONE.uuid, current: 50_000, target: 20_000, overBudgetLine: true,
+  })]);
+  const after = report({ ...input, oneOffUuids: [oneOff] });
+  expect(after.reductions).toEqual([]);
+  expect(after.review.proposals).toEqual([expect.objectContaining({
+    categoryUuid: PHONE.uuid, current: 20_000, target: 6_000, overBudgetLine: false,
+  })]);
+  expect(after.review.budgetTotal).toBe("50000.00");
+});
+
+test("시각 합계의 0.01원과 바로 앞 리뷰의 차이를 보존하며 목표 진행은 그대로 전달한다", () => {
+  const previous = "2026-08-31T20:00:00+09:00";
+  const progress = { month: MONTH, version: 1, items: [{ goal: "10000", spent: "10000.01", over: "0.01" }] };
+  const review = {
+    runAt: RUN_AT,
+    asOf: asOf(RUN_AT, "10000.01"),
+    previousRunAt: previous,
+    previousAsOf: { now: asOf(RUN_AT, "20000.11", PREVIOUS_MONTH), then: asOf(previous, "20000.10", PREVIOUS_MONTH) },
+    progress,
+  };
+  const input = {
+    expenses: [expense(10_000, CAFE)], previous: { expenses: [] },
+    budget: budget({ spent: 10_000, limit: 10_000 }, { spent: 10_000, limit: 10_000 }, []),
+  };
+  const output = report({ ...input, review });
+  expect(output.review).toMatchObject({
+    asOf: { current: "10000.01", previous: 10_000, diff: "0.01" },
+    previousChange: { diff: "0.01" }, progress, budgetTotal: "10000.01",
+  });
+  expect(line(output, "예산").over).toBe("0.01");
+  for (const changed of [
+    { previousRunAt: "2026-07-31T20:00:00+09:00" },
+    { previousRunAt: null },
+    { previousAsOf: { ...review.previousAsOf, then: asOf(previous, null, PREVIOUS_MONTH) } },
+  ]) {
+    expect(report({ ...input, review: { ...review, ...changed } }).review.previousChange).toBeNull();
+  }
+  expect(report({ ...input, review: { ...review, asOf: asOf(RUN_AT, null) } }).review)
+    .toMatchObject({ asOf: { current: null, previous: 10_000, diff: null }, budgetTotal: 10_000 });
+});
+
+test.each([
+  ["2026-09-16T00:00:00+09:00", true],
+  ["2026-10-01T00:00:00+09:00", false],
+  ["2026-10-15T23:59:59+09:00", false],
+] as const)("한국 시각 %s의 리뷰 달을 계산한다", (runAt, inProgress) => {
+  const output = report({ expenses: [], previous: { expenses: [] }, review: { runAt } });
+  expect(output.inProgress).toBe(inProgress);
+  expect(output.review.goalMonth).toBe("2026-10");
+});
+
+test("리뷰 달과 기준 시각이 다른 데이터를 거절한다", () => {
+  const base = { expenses: [], previous: { expenses: [] } };
+  expect(run({ ...base, review: { runAt: "2026-09-15T23:59:59+09:00" } }).stderr)
+    .toContain("실행 시각의 리뷰할 달이 month 와 다릅니다");
+  expect(run({ ...base, review: { runAt: RUN_AT, asOf: asOf("2026-09-16T00:01:00+09:00", "0") } }).stderr)
+    .toContain("합계의 달 또는 시각이 요청과 다릅니다");
 });

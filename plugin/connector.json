@@ -161,6 +161,38 @@
       "approval": "none",
       "title": "예산 요약 조회",
       "description": "가족의 한 달 예산 요약을 가계부 서버가 계산한 값 그대로 조회한다. familyUuid는 선택이며 생략하면 설정된 기본 가족을 쓰고, 설정이 없으면 접근 가능한 가족이 하나일 때만 자동 선택한다. 가족이 여러 개면 ACCOUNTBOOK_FAMILY_SELECTION, 없으면 ACCOUNTBOOK_NO_FAMILY로 중단한다. month는 필수이며 YYYY-MM 형식이다. month(입력값), total(예산 합계 spent와 월 예산 limit), living(생활비 spent와 limit), allocationExceeded(항목 한도 합이 월 예산을 넘었는지), items(예산 항목별 uuid, name, limit, spent, categories)를 반환한다. items 순서는 서버 순서이며 categories는 그 항목에 속한 카테고리의 uuid와 name이고, 카테고리 목록에 없는 이름은 null이다. 금액은 0 이상의 숫자다. total.limit이 0이면 월 예산이 없어 예산과 생활비의 한도를 판정하지 않는다. 월 예산이 있으면 living.limit 0은 남은 한도가 0이라는 뜻이다. 항목의 limit 0은 그 항목에 한도가 없다는 뜻이다. 지난달을 조회해도 지금의 월 예산과 항목 구성으로 계산된다. 연동 토큰이 예산 조회를 허용받기 전이면 ACCOUNTBOOK_FORBIDDEN이다. 가계부 기록을 변경하지 않는다. 인증·권한·응답 오류는 ACCOUNTBOOK_* 코드와 안내를 반환한다."
+    },
+    "get_monthly_goals": {
+      "risk": "READ",
+      "approval": "none",
+      "title": "월 목표 조회",
+      "description": "가족의 월 목표와 버전·확정 시각·확정한 사람을 조회한다. month는 YYYY-MM, familyUuid는 선택이다. 저장한 적이 없으면 버전 0과 빈 목록을 반환한다. 카테고리 이름이 null이면 지운 카테고리다. 목표 금액은 십진 문자열이며 새 승인 카드를 준비할 때 이 버전과 기존 항목을 읽는다."
+    },
+    "get_goal_progress": {
+      "risk": "READ",
+      "approval": "none",
+      "title": "월 목표 대비 진행 조회",
+      "description": "가족의 월 목표별 목표·사용·남은 금액·초과액과 서버가 계산한 percent, over80, over100을 읽는다. month는 YYYY-MM, familyUuid는 선택이다. 금액은 십진 문자열이다. 목표가 0원이면 percent는 null이고 목표가 없는 달은 항목이 비어 있다."
+    },
+    "get_budget_total_as_of": {
+      "risk": "READ",
+      "approval": "none",
+      "title": "시각 당시 예산 대상 지출 조회",
+      "description": "가족의 지정 시각 당시 월 예산 대상 지출 합계를 읽는다. familyUuid, month(YYYY-MM), at(오프셋이 붙은 ISO 8601)은 선택이다. at이 없으면 서버가 기준 시각을 정한다. 이력이 보장되지 않으면 tracked:false와 total:null을 반환한다."
+    },
+    "get_briefing_lines": {
+      "risk": "READ",
+      "approval": "none",
+      "title": "월 목표 브리핑 줄 조회",
+      "description": "한국 시간 이번 달 목표의 80%를 넘긴 카테고리를 서버 판정대로 한 줄에 담는다. 해당 항목이 없거나 연결에서 가족을 정할 수 없으면 빈 lines를 반환한다. 각 항목은 카테고리, 비율과 남은 금액 또는 넘은 금액을 보여 준다. 입력은 받지 않는다."
+    },
+    "update_monthly_goals": {
+      "risk": "WRITE",
+      "approval": "required",
+      "outbound": false,
+      "grant": false,
+      "title": "월 목표 확정",
+      "description": "가족의 한 달 목표를 승인 카드에 담긴 항목 전체로 바꾼다. familyUuid, month(YYYY-MM), expectedVersion, items, confirmed:true가 필요하다. items에는 카테고리 UUID와 표시 이름, 원 단위 정수와 근거 한 줄을 담는다. 남길 기존 목표도 포함하고 삭제하려는 목표만 뺀다. 빈 배열이면 목표가 모두 지워진다. 한국 시간 이번 달과 다음 달만 저장할 수 있다. 카드가 낡았으면 같은 가족과 달의 현재 목표를 다시 조회한다."
     }
   },
   "default_tool_policy": "deny",
@@ -235,7 +267,32 @@
     "ACCOUNTBOOK_OUTPUT_LIMIT": {
       "category": "invalid_input",
       "recovery": "fix_input"
+    },
+    "ACCOUNTBOOK_GOAL_CHANGED": {
+      "category": "invalid_input",
+      "recovery": "recheck"
+    },
+    "ACCOUNTBOOK_GOAL_CATEGORY_CHANGED": {
+      "category": "invalid_input",
+      "recovery": "recheck"
+    },
+    "ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE": {
+      "category": "invalid_input",
+      "recovery": "fix_input"
+    },
+    "ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED": {
+      "category": "invalid_input",
+      "recovery": "fix_input"
     }
   },
-  "owner_output_env": "ACCOUNTBOOK_OUTPUT_DIR"
+  "owner_output_env": "ACCOUNTBOOK_OUTPUT_DIR",
+  "scheduled_tasks": [
+    {
+      "id": "month-end-review",
+      "title": "말일 지출 리뷰",
+      "cron": "0 20 L * *",
+      "skill": "accountbook-api",
+      "instruction": "지출을 리뷰하고 절감 목표를 제안해 주세요. 가계부 스킬의 월말 리뷰 절차를 따릅니다."
+    }
+  ]
 }

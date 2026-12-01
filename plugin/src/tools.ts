@@ -16,6 +16,15 @@ import {
 } from "./screenshot-tools.ts";
 
 import { writeOutputFile } from "./output-file.ts";
+import {
+  getBriefingLines,
+  getBudgetTotalAsOf,
+  getGoalProgress,
+  getMonthlyGoals,
+  GoalChangedError,
+  monthlyGoalToolDefinitions,
+  updateMonthlyGoals,
+} from "./monthly-goals.ts";
 
 const uuid = z.string().uuid();
 const day = z.iso.date();
@@ -141,6 +150,7 @@ export const toolDefinitions = {
     schema: z.strictObject({ ...familyShape, month }),
   },
   ...screenshotToolDefinitions,
+  ...monthlyGoalToolDefinitions,
 };
 
 // 서버의 BigDecimal 금액은 숫자나 숫자 문자열로 온다. 0 은 「한도 없음」 같은 뜻을 가지므로 그대로 둔다.
@@ -307,9 +317,31 @@ export class AccountbookTools {
       }
       if (args.output === "file" && !configuredValue(this.outputDirectory))
         throw new AccountbookError("ACCOUNTBOOK_OUTPUT_UNAVAILABLE");
+      if (name === "get_briefing_lines") {
+        let familyUuid: string;
+        try {
+          familyUuid = await this.family();
+        } catch (error) {
+          if (error instanceof SelectionError &&
+              ["ACCOUNTBOOK_FAMILY_SELECTION", "ACCOUNTBOOK_NO_FAMILY"].includes(error.code))
+            return this.success({ lines: [] });
+          throw error;
+        }
+        return this.success(await getBriefingLines(this.client, `/families/${familyUuid}`, this.now()));
+      }
       const familyUuid = await this.family(args.familyUuid as string | undefined);
       const root = `/families/${familyUuid}`;
       if (name === "list_categories") return this.success(await this.categories(root));
+      if (name === "get_monthly_goals")
+        return this.success(await getMonthlyGoals(this.client, root, String(args.month)));
+      if (name === "get_goal_progress")
+        return this.success(await getGoalProgress(this.client, root, String(args.month)));
+      if (name === "get_budget_total_as_of")
+        return this.success(await getBudgetTotalAsOf(this.client, root, args));
+      if (name === "update_monthly_goals")
+        return this.success(await updateMonthlyGoals(
+          this.client, root, args as Parameters<typeof updateMonthlyGoals>[2], this.now(), () => this.categories(root),
+        ));
       // 접미사 분기로 내려가면 수입 목록 경로로 떨어지므로 이름으로 먼저 고른다.
       if (name === "get_budget_summary")
         return this.success(await this.budgetSummary(root, String(args.month)));
@@ -364,7 +396,9 @@ export class AccountbookTools {
         error instanceof SelectionError || error instanceof ScreenshotImportError
           ? { code: error.code, message: error.message }
           : safeError(error);
-      const extra = error instanceof ScreenshotImportError ? error.details : {};
+      const extra = error instanceof ScreenshotImportError ? error.details
+        : error instanceof GoalChangedError && error.current ? { details: { current: error.current } }
+        : {};
       return {
         isError: true,
         content: [{ type: "text" as const, text: JSON.stringify({ error: details, ...extra }) }],

@@ -134,10 +134,7 @@ MCP 서버는 profile마다 별도 프로세스와 환경 변수로 실행한다
 
 ## MCP 계약
 
-입력 스키마 정본은 [tools.ts](../src/tools.ts)에 있다.
-도구 이름은 `list_families`, `list_categories`, `list_expenses`, `list_incomes`,
-`get_expense`, `get_income`, `create_expense`, `create_income`, `update_expense`, `update_income`, `delete_expense`, `delete_income`,
-`preview_screenshot_import`, `submit_screenshot_import`, `list_recurring_expenses`, `update_recurring_expense`, `get_budget_summary`다.
+도구 목록과 정책은 [connector.json](../connector.json), 입력 스키마는 [tools.ts](../src/tools.ts)에서 찾는다.
 Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도구>`로 노출한다.
 `list_`, `get_`, `preview_`로 시작하는 도구는 읽기 전용으로 표시한다. 기록을 바꾸는 도구는 `create_`, `update_`, `delete_`, `submit_`이다.
 
@@ -206,6 +203,8 @@ Hermes에서는 서버 이름 `accountbook`을 사용해 `mcp__accountbook__<도
 - 거래 응답은 REST API의 `data`를 MCP text JSON으로 전달한다. 목록은 `items`, `totalElements`, `totalPages`, `currentPage`를 가진다.
 - 삭제는 HTTP 2xx 응답의 `data`가 없거나 `null`이면 성공으로 처리한다. HTTP 204도 성공으로 처리한다.
 - 화면 가져오기 도구의 입력과 결과는 위 「화면 추출 입력」, 「미리보기 결과」, 「등록 결과」를 따른다.
+- 월 목표·진행·시각 당시 합계의 입력과 결과는 [월말 지출 리뷰 설계](../../docs/features/spending-review/design.md#플러그인-도구)를 따른다. 돈의 응답 값은 십진 문자열이다. `update_monthly_goals`는 가족 UUID와 한 달의 목표 전부를 받으며, 승인 인자의 현재 이름과 카테고리 상태를 검사하고 서버 버전으로 낡은 저장을 막는다.
+- 월 목표 버전이 다르면 `ACCOUNTBOOK_GOAL_CHANGED`를 반환한다. 검증한 현재 목표는 있으면 `details.current`에 넣는다. 같은 가족·달을 조회한 뒤 새 제안 여부를 확인한다. 승인한 카테고리와 현재 목록이 다르면 `ACCOUNTBOOK_GOAL_CATEGORY_CHANGED`다. 저장할 수 없는 달과 예산 제외 오류는 각각 `ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE`, `ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED`로 돌려준다.
 - 오류는 MCP `isError: true`와 `{ error: { code, message } }`로 반환한다. 화면 가져오기 오류는 같은 객체에 추가 필드를 더한다. 입력 스키마 오류도 SDK 글이 아니라 `ACCOUNTBOOK_INVALID_INPUT`으로 반환한다.
   fos-assistant 는 JSON 이 아닌 오류 글을 `unavailable` 로 기록하기 때문이다.
 
