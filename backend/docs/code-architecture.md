@@ -74,6 +74,8 @@ user ◄── family ──► category
   │                    └── recurring ──► notification
   │                              (반복 지출: event, 반복 수입: 같은 트랜잭션 안의 동기 호출, ADR-B29)
   └── dashboard (read model, 여러 도메인 조회)
+
+monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 ```
 
 ### 서비스 간 의존성 상세
@@ -91,7 +93,8 @@ user ◄── family ──► category
 | NotificationService     | FamilyValidationService                                                   |                                      |
 | BudgetAlertService      | —                                                                         | Repository 직접 참조 (이벤트 구독자) |
 | DashboardService        | ExpenseHistoryClock                                                       | Repository 직접 참조 (read model). 시각 당시 합계는 가족 잠금 뒤 계산 |
-| MonthlyGoalService      | CategoryService                                                           | 가족 행 잠금 뒤 버전 비교. 진행은 DashboardRepository 의 카테고리별 합계 |
+| MonthlyGoalService      | CategoryService                                                           | FamilyRepository, UserRepository, DashboardRepository 직접 참조. 가족 행 잠금 뒤 버전 비교 |
+| RecurringExpenseGenerator | ExpenseHistoryClock                                                     | 지출을 만들기 전에 가족을 잠그고 만든 시각을 정한다 (ADR-B31) |
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
 | AuthService             | UserService                                                               |                                      |

@@ -20,6 +20,7 @@
 |------|------|------|----------|
 | Unit | JUnit 5 | 순수 로직 (계산, 변환) | `./gradlew test` |
 | Integration | `@SpringBootTest` + H2 | API 엔드포인트 → DB 왕복 전체 검증 | `./gradlew test` |
+| MySQL | `@SpringBootTest` + `@Tag("mysql")` + 실제 MySQL 8.4 | 잠금과 격리 수준에 기대는 경합(시각 당시 합계, 월 목표 저장). 기본 `test` 에서 빠진다 | `scripts/check-migrations-mysql.sh` (마이그레이션 기동 뒤 `./gradlew mysqlTest`) |
 | Contract | SpringDoc + CI script | OpenAPI 스냅샷 추출 → 프론트엔드와 스키마 동기화 | CI pipeline |
 
 ---
