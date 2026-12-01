@@ -67,10 +67,13 @@ CREATE TABLE families (
     name            VARCHAR(100)    NOT NULL,
     monthly_budget  DECIMAL(15, 2)  NOT NULL DEFAULT 0,  -- 0 = 미설정
     status          VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE',
+    expense_history_cutoff DATETIME(3),                  -- 지출 이력 시각 상한 (ADR-B31). NULL = 아직 없음
     created_at      DATETIME(3)     NOT NULL,
     updated_at      DATETIME(3)     NOT NULL
 );
 ```
+
+- `expense_history_cutoff` 는 지출 쓰기와 시각 당시 합계 조회가 가족 행을 잠근 뒤 확정한 가장 늦은 시각이다. 쓰기는 지금 시각과 이 값의 다음 밀리초 가운데 큰 값을 쓴다. 이 칸을 고쳐도 `updated_at` 은 바꾸지 않는다
 
 ### [family] family_members
 
@@ -130,9 +133,48 @@ CREATE TABLE expenses (
     FOREIGN KEY (family_uuid) REFERENCES families(uuid),
     UNIQUE KEY uq_recurring_month (recurring_expense_uuid, year_month),  -- NULL 허용 (MySQL NULL != NULL)
     INDEX idx_expense_family_date  (family_uuid, date),
-    INDEX idx_expense_category_uuid (category_uuid)
+    INDEX idx_expense_category_uuid (category_uuid),
+    INDEX idx_expenses_family_updated (family_uuid, updated_at)  -- 시각 당시 합계의 이력 누락 검사 (ADR-B31)
 );
 ```
+
+- `created_at`, `updated_at` 은 `Clock` 빈에서 받는다. 지출 쓰기는 가족 행을 잠근 뒤 정한 시각 하나를 감사 시각과 고치기 전 값의 `changed_at` 에 함께 쓴다 (ADR-B31)
+
+### [expense] expense_revisions, expense_history_guarantees
+
+지출을 고치거나 지우기 직전의 값과 그 기록을 보장하기 시작한 시각이다 ([ADR-B31](adr/ADR-B31-expense-revisions.md)).
+
+```sql
+CREATE TABLE expense_revisions (
+    id                  BIGINT          PRIMARY KEY AUTO_INCREMENT,
+    expense_uuid        VARCHAR(36)     NOT NULL,
+    family_uuid         VARCHAR(36)     NOT NULL,
+    changed_at          DATETIME(3)     NOT NULL,   -- 바꾼 시각 = 바꾼 뒤 지출의 updated_at
+    amount              DECIMAL(15, 2)  NOT NULL,   -- 아래 칸은 모두 바꾸기 전 값
+    date                DATETIME(3)     NOT NULL,
+    category_uuid       VARCHAR(36)     NOT NULL,
+    exclude_from_budget BOOLEAN         NOT NULL,
+    status              VARCHAR(20)     NOT NULL,
+    INDEX idx_expense_revisions_expense_changed (expense_uuid, changed_at),
+    INDEX idx_expense_revisions_family_changed (family_uuid, changed_at)
+);
+
+CREATE TABLE expense_history_guarantees (
+    id         SMALLINT     PRIMARY KEY,   -- 늘 1 (단일 행)
+    started_at DATETIME(3)  NOT NULL
+);
+```
+
+- 지출 수정, 삭제, 카테고리 삭제의 일괄 이동이 지출마다 한 줄 남긴다. 설명만 고쳐도 남긴다. 만들기와 가족 삭제의 일괄 삭제는 남기지 않는다. 설명 글은 담지 않는다. 줄은 지우지 않는다
+- 시각 `at` 당시 지출 값은 만든 시각이 `at` 뒤면 없고, `at` 뒤의 가장 이른 줄(같은 시각이면 작은 `id`)이 있으면 그 값, 없으면 지금 행이다
+- `expense_history_guarantees` 에 행이 없거나 `at` 이 `started_at` 보다 이르면 시각 당시 합계는 `tracked: false` 다
+- **보장 시작 시각 기록**: 이력을 남기는 버전으로 모든 쓰기 인스턴스를 바꾼 것을 확인한 뒤 한 번 넣는다. 시각은 애플리케이션 `Clock`(JVM 기본 시간대)의 지역 시각이다. DB 의 `NOW()` 는 세션 시간대가 다를 수 있어 쓰지 않는다
+
+  ```sql
+  INSERT INTO expense_history_guarantees (id, started_at) VALUES (1, '<전환을 확인한 뒤의 JVM 시간대 시각>');
+  ```
+
+- 이력을 남기지 않는 버전으로 되돌리면 `DELETE FROM expense_history_guarantees WHERE id = 1;` 로 보장을 멈추고, 다시 배포한 뒤 새 시각으로 넣는다
 
 ### [income] incomes
 
@@ -296,6 +338,38 @@ CREATE TABLE budget_item_categories (
 - `status` 가 없다. 항목을 지우거나 카테고리를 지우거나 항목의 카테고리 묶음을 바꾸면 행을 실제로 지운다
 - 그래서 이 테이블에 행이 있는 카테고리는 항상 ACTIVE 항목에 속한다. 생활비 합계 쿼리는 항목의 `status` 를 보지 않고 이 테이블만 본다
 
+### [monthlygoal] monthly_goals, monthly_goal_items
+
+가족의 카테고리별 월 목표다 ([ADR-B30](adr/ADR-B30-monthly-goals.md)). 예산(`families.monthly_budget`, `budget_items`)과 따로 저장한다.
+
+```sql
+CREATE TABLE monthly_goals (
+    id                     BIGINT       PRIMARY KEY AUTO_INCREMENT,
+    uuid                   VARCHAR(36)  NOT NULL UNIQUE,
+    family_uuid            VARCHAR(36)  NOT NULL,   -- FK families(uuid)
+    year_month             VARCHAR(7)   NOT NULL,   -- YYYY-MM
+    version                INT          NOT NULL,   -- 저장할 때마다 1 씩 오른다. 행이 없는 달은 0 으로 읽는다
+    confirmed_by_user_uuid VARCHAR(36)  NOT NULL,
+    confirmed_at           DATETIME(3)  NOT NULL,
+    created_at             DATETIME(3)  NOT NULL,
+    updated_at             DATETIME(3)  NOT NULL,
+    UNIQUE KEY uq_monthly_goals_family_month (family_uuid, year_month)
+);
+
+CREATE TABLE monthly_goal_items (
+    id                BIGINT          PRIMARY KEY AUTO_INCREMENT,
+    uuid              VARCHAR(36)     NOT NULL UNIQUE,
+    monthly_goal_uuid VARCHAR(36)     NOT NULL,   -- FK monthly_goals(uuid)
+    category_uuid     VARCHAR(36)     NOT NULL,   -- FK 없음. 카테고리를 지워도 남는다
+    amount            DECIMAL(15, 2)  NOT NULL,   -- 원 단위 정수, 0 이상
+    reason            VARCHAR(200)    NOT NULL,   -- 근거 한 줄
+    UNIQUE KEY uq_monthly_goal_items_goal_category (monthly_goal_uuid, category_uuid)
+);
+```
+
+- 저장은 통째 바꾸기다. 가족 행을 잠근 뒤 버전을 비교하고, 항목을 모두 지우고 새로 넣은 뒤 버전을 올린다
+- 저장할 수 있는 달은 한국 시간 이번 달과 다음 달이다. 목표는 다음 달로 복사하지 않는다
+
 ### [installment] installments
 
 할부 한 건이다. 지출을 만들지 않고 예산과 집계에 들어가지 않는다 ([ADR-B27](adr/ADR-B27-installments-outside-budget.md)).
@@ -348,6 +422,8 @@ CREATE TABLE installments (
 | V20261004_1200 | installments 테이블 생성 ([ADR-B27](adr/ADR-B27-installments-outside-budget.md)) |
 | V20261130_1200 | recurring_incomes, recurring_income_runs 테이블 생성 |
 | V20261201_1200 | notifications 에 processed_date 와 일별 유일 키 추가 ([ADR-B29](adr/ADR-B29-recurring-income-notification.md)) |
+| V20261202_1200 | families 에 expense_history_cutoff, expense_revisions·expense_history_guarantees 테이블, expenses 의 (family_uuid, updated_at) 색인 추가 ([ADR-B31](adr/ADR-B31-expense-revisions.md)) |
+| V20261202_1300 | monthly_goals, monthly_goal_items 테이블 생성 ([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
 
 ---
 
@@ -443,7 +519,15 @@ GET    /families/{uuid}/dashboard/expenses/by-category        카테고리별 �
 GET    /families/{uuid}/dashboard/stats/monthly-trend         월별 지출 추이 (from/to)
 GET    /families/{uuid}/dashboard/stats/category-breakdown    카테고리 분포 + 전월 delta
 GET    /families/{uuid}/dashboard/budget-summary              생활비와 예산 항목별 쓴 금액과 한도 (year, month 필수)
+GET    /families/{uuid}/dashboard/budget-total-as-of          시각 당시 예산 대상 지출 합계 (month=YYYY-MM, at=오프셋 ISO 8601, 둘 다 선택. ADR-B31)
+
+# [monthlygoal] 월 목표 (ADR-B30)
+GET    /families/{uuid}/monthly-goals/{YYYY-MM}               한 달 목표 (저장 전이면 version 0, 빈 items)
+PUT    /families/{uuid}/monthly-goals/{YYYY-MM}               통째로 바꾸기 (expectedVersion, items). 409 MG001 이면 data 에 지금 목표
+GET    /families/{uuid}/monthly-goals/{YYYY-MM}/progress      카테고리별 목표, 쓴 금액, 남은·넘은 금액, 비율, 80%·100% 초과
 ```
+
+시각 당시 합계, 월 목표, 진행의 요청과 응답 칸은 [월말 지출 리뷰 기술 설계](../../docs/features/spending-review/design.md#인터페이스와-데이터)가 소유한다.
 
 ### 예산 항목 요청과 응답
 

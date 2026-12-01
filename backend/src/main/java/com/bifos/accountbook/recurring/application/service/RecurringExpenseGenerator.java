@@ -2,6 +2,7 @@ package com.bifos.accountbook.recurring.application.service;
 
 import com.bifos.accountbook.expense.domain.entity.Expense;
 import com.bifos.accountbook.expense.domain.repository.ExpenseRepository;
+import com.bifos.accountbook.family.application.service.ExpenseHistoryClock;
 import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
@@ -22,6 +23,7 @@ public class RecurringExpenseGenerator {
   private final RecurringExpenseRepository recurringExpenseRepository;
   private final ExpenseRepository expenseRepository;
   private final FamilyRepository familyRepository;
+  private final ExpenseHistoryClock expenseHistoryClock;
 
   @Transactional
   public boolean generate(RecurringExpense template, String yearMonth, LocalDate today) {
@@ -42,6 +44,9 @@ public class RecurringExpenseGenerator {
       log.warn("Family not found for recurring expense: familyUuid={}", template.getFamilyUuid());
       return false;
     }
+
+    // 가족을 잠그고 만든 시각을 정한다 (ADR-B31)
+    expenseHistoryClock.beginWrite(family.getUuid());
 
     LocalDateTime expenseDate = today.atTime(0, 0);
 

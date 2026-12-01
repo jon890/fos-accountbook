@@ -64,6 +64,7 @@ public class GlobalExceptionHandler {
             .message(e.getMessage())
             .path(request.getRequestURI())
             .timestamp(java.time.LocalDateTime.now())
+            .data(e.getData())
             .parameters(isDebugMode() && !e.getParameters().isEmpty() ? e.getParameters() : null)
             .debugInfo(isDebugMode() && !e.getDebugInfo().isEmpty() ? e.getDebugInfo() : null)
             .build();

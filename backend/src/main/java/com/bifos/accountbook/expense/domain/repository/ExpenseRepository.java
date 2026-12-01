@@ -21,6 +21,12 @@ public interface ExpenseRepository {
   /** UUID로 활성화된 지출 조회 (삭제되지 않은) */
   Optional<Expense> findActiveByUuid(CustomUuid uuid);
 
+  /** UUID로 활성 지출에 쓰기 잠금을 얻으며 조회한다. 가족 행을 먼저 잠근 쓰기 트랜잭션에서 부른다 (ADR-B31). */
+  Optional<Expense> lockActiveByUuid(CustomUuid uuid);
+
+  /** 카테고리의 모든 지출(지운 것 포함)에 UUID 순으로 쓰기 잠금을 얻으며 조회한다. */
+  List<Expense> lockAllByCategoryUuid(CustomUuid categoryUuid);
+
   /** 가족 UUID로 모든 활성 지출 조회 (페이징) */
   Page<Expense> findAllByFamilyUuid(CustomUuid familyUuid, Pageable pageable);
 
@@ -48,8 +54,10 @@ public interface ExpenseRepository {
    *
    * @param oldCategoryUuid 이동 전 카테고리 UUID
    * @param newCategoryUuid 이동 후 카테고리 UUID
+   * @param updatedAt 옮긴 지출의 수정 시각
    */
-  void moveExpenses(CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid);
+  void moveExpenses(
+      CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid, LocalDateTime updatedAt);
 
   /** 가족의 모든 활성 지출을 DELETED 상태로 벌크 변경 */
   long softDeleteAllByFamilyUuid(CustomUuid familyUuid);

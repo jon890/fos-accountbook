@@ -11,11 +11,14 @@ import com.bifos.accountbook.expense.application.dto.UpdateExpenseRequest;
 import com.bifos.accountbook.expense.application.event.ExpenseCreatedEvent;
 import com.bifos.accountbook.expense.application.event.ExpenseUpdatedEvent;
 import com.bifos.accountbook.expense.domain.entity.Expense;
+import com.bifos.accountbook.expense.domain.entity.ExpenseRevision;
 import com.bifos.accountbook.expense.domain.repository.ExpenseRepository;
+import com.bifos.accountbook.expense.domain.repository.ExpenseRevisionRepository;
 import com.bifos.accountbook.family.application.access.FamilyUuid;
 import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.application.service.ExpenseHistoryClock;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.utils.BusinessTime;
@@ -26,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -49,8 +53,14 @@ public class ExpenseService {
   private final FamilyValidationService familyValidationService; // 가족 검증 로직
   private final ApplicationEventPublisher eventPublisher; // 이벤트 발행
   private final Clock clock;
+  private final ExpenseRevisionRepository expenseRevisionRepository;
+  private final ExpenseHistoryClock expenseHistoryClock; // 가족 잠금과 지출 이력 시각 (ADR-B31)
 
-  /** 특정 카테고리의 모든 지출을 가족의 기본 카테고리로 이동 CategoryService에서 카테고리 삭제 시 호출됨 */
+  /**
+   * 특정 카테고리의 모든 지출을 가족의 기본 카테고리로 이동 CategoryService에서 카테고리 삭제 시 호출됨.
+   *
+   * <p>가족을 잠근 뒤 옮길 지출을 UUID 순으로 잠그고, 지출마다 옮기기 전 값을 남긴 다음 같은 시각을 수정 시각으로 쓴다 (ADR-B31).
+   */
   @Transactional
   public void moveExpensesToDefaultCategory(CustomUuid familyUuid, CustomUuid oldCategoryUuid) {
     // 지출 기본 카테고리(미분류) 조회
@@ -59,8 +69,13 @@ public class ExpenseService {
             .getDefaultCategoryByFamily(familyUuid, CategoryType.EXPENSE)
             .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND));
 
+    LocalDateTime changedAt = expenseHistoryClock.beginWrite(familyUuid);
+    List<Expense> moving = expenseRepository.lockAllByCategoryUuid(oldCategoryUuid);
+    expenseRevisionRepository.saveAll(
+        moving.stream().map(expense -> ExpenseRevision.before(expense, changedAt)).toList());
+
     // 지출 이동
-    expenseRepository.moveExpenses(oldCategoryUuid, defaultCategory.getUuid());
+    expenseRepository.moveExpenses(oldCategoryUuid, defaultCategory.getUuid(), changedAt);
     log.info(
         "Moved expenses from category {} to default category {}",
         oldCategoryUuid,
@@ -81,6 +96,9 @@ public class ExpenseService {
 
     // 카테고리 확인 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
     categoryService.validateAndFindCached(familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
+
+    // 가족을 잠그고 만든 시각을 정한다 (ADR-B31)
+    expenseHistoryClock.beginWrite(familyUuid);
 
     Expense expense =
         Expense.builder()
@@ -202,21 +220,7 @@ public class ExpenseService {
       CustomUuid familyUuid,
       CustomUuid expenseUuid,
       UpdateExpenseRequest request) {
-    Expense expense =
-        expenseRepository
-            .findActiveByUuid(expenseUuid)
-            .orElseThrow(
-                () ->
-                    new BusinessException(ErrorCode.EXPENSE_NOT_FOUND)
-                        .addParameter("expenseUuid", expenseUuid.getValue()));
-
-    // URL familyUuid와 지출의 familyUuid 일치 여부 검증 (IDOR 방지)
-    if (!expense.getFamilyUuid().equals(familyUuid)) {
-      throw new BusinessException(ErrorCode.ACCESS_DENIED);
-    }
-
-    // 권한 확인
-    familyValidationService.validateFamilyAccess(userUuid, expense.getFamilyUuid());
+    Expense expense = lockExpenseForWrite(userUuid, familyUuid, expenseUuid);
 
     // 카테고리 변경 검증 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
     CustomUuid categoryCustomUuid = null;
@@ -225,6 +229,9 @@ public class ExpenseService {
       categoryService.validateAndFindCached(
           expense.getFamilyUuid(), categoryCustomUuid, CategoryType.EXPENSE);
     }
+
+    // 바꾸기 직전 값을 남긴다. 설명만 고쳐도 남긴다 (ADR-B31)
+    saveRevision(expense);
 
     // 이벤트 발행을 위해 기존 금액 저장
     BigDecimal oldAmount = expense.getAmount();
@@ -256,9 +263,25 @@ public class ExpenseService {
   /** 지출 삭제 (Soft Delete) */
   @Transactional
   public void deleteExpense(CustomUuid userUuid, CustomUuid familyUuid, CustomUuid expenseUuid) {
+    Expense expense = lockExpenseForWrite(userUuid, familyUuid, expenseUuid);
+
+    saveRevision(expense);
+    expense.delete();
+  }
+
+  /**
+   * 가족 권한을 확인하고 가족을 잠근 뒤 지출 행을 잠가 최신 값을 읽는다 (ADR-B31). 가족 잠금이 지출 잠금보다 먼저다.
+   *
+   * @throws BusinessException 지출이 없으면 EXPENSE_NOT_FOUND, URL 의 가족과 다르면 ACCESS_DENIED
+   */
+  private Expense lockExpenseForWrite(
+      CustomUuid userUuid, CustomUuid familyUuid, CustomUuid expenseUuid) {
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    expenseHistoryClock.beginWrite(familyUuid);
+
     Expense expense =
         expenseRepository
-            .findActiveByUuid(expenseUuid)
+            .lockActiveByUuid(expenseUuid)
             .orElseThrow(
                 () ->
                     new BusinessException(ErrorCode.EXPENSE_NOT_FOUND)
@@ -268,10 +291,12 @@ public class ExpenseService {
     if (!expense.getFamilyUuid().equals(familyUuid)) {
       throw new BusinessException(ErrorCode.ACCESS_DENIED);
     }
+    return expense;
+  }
 
-    // 권한 확인
-    familyValidationService.validateFamilyAccess(userUuid, expense.getFamilyUuid());
-
-    expense.delete();
+  /** 지금 트랜잭션이 정한 지출 시각으로 바꾸기 직전 값을 한 줄 남긴다. */
+  private void saveRevision(Expense expense) {
+    LocalDateTime changedAt = expenseHistoryClock.beginWrite(expense.getFamilyUuid());
+    expenseRevisionRepository.save(ExpenseRevision.before(expense, changedAt));
   }
 }

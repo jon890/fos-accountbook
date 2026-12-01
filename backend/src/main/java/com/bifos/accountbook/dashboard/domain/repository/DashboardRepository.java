@@ -1,5 +1,6 @@
 package com.bifos.accountbook.dashboard.domain.repository;
 
+import com.bifos.accountbook.dashboard.domain.repository.projection.BudgetTotalAsOfProjection;
 import com.bifos.accountbook.dashboard.domain.repository.projection.MonthlyTrendProjection;
 import com.bifos.accountbook.expense.domain.repository.projection.CategoryExpenseProjection;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -83,6 +84,14 @@ public interface DashboardRepository {
   BigDecimal getMonthlyLivingExpenseAmount(CustomUuid familyUuid, int year, int month);
 
   /**
+   * 특정 월의 카테고리별 예산 대상 지출 합계. 예산 합계(getMonthlyExpenseAmount)와 같은 조건이라 값의 합이 예산 합계와 같다.
+   *
+   * @return 카테고리 UUID 값별 합계. 예산 대상 지출이 없는 카테고리는 키가 없다
+   */
+  Map<String, BigDecimal> getMonthlyBudgetExpenseAmountsByCategory(
+      CustomUuid familyUuid, int year, int month);
+
+  /**
    * 특정 월의 예산 항목별 지출 합계 조회. ACTIVE 지출 가운데 카테고리가 항목에 속하고 지출 자체에 예산 제외 표시가 없는 것을 더한다 (ADR-B25).
    *
    * @return 예산 항목 UUID 값별 합계. 지출이 없는 항목은 키가 없다
@@ -108,4 +117,20 @@ public interface DashboardRepository {
 
   List<MonthlyTrendProjection> getMonthlyExpenseTrend(
       CustomUuid familyUuid, LocalDateTime from, LocalDateTime to);
+
+  /**
+   * 기준 시각 당시의 상태로 한 기간의 예산 대상 지출 합계를 되짚는다 (ADR-B31). 만든 시각이 기준 시각 뒤인 지출은 뺀다. 기준 시각 뒤에 남긴 고치기 전 값이
+   * 있으면 그 가운데 가장 이른 줄을, 없으면 지금 행을 당시 값으로 쓴다. 카테고리의 예산 제외는 지금 설정으로 본다.
+   *
+   * <p>예산 대상 조건은 getMonthlyExpenseAmount 와 같다. 함께 고친다.
+   *
+   * @param startInclusive 기간 시작 (포함)
+   * @param endExclusive 기간 끝 (미포함)
+   * @param at 기준 시각 (감사 시각과 같은 Clock 시간대, 밀리초)
+   */
+  BudgetTotalAsOfProjection getBudgetTotalAsOf(
+      CustomUuid familyUuid,
+      LocalDateTime startInclusive,
+      LocalDateTime endExclusive,
+      LocalDateTime at);
 }

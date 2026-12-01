@@ -56,6 +56,13 @@ public class Family {
   @Column(name = "updated_at", nullable = false)
   private LocalDateTime updatedAt;
 
+  /**
+   * 조회와 지출 쓰기가 확정한 지출 이력 시각의 상한 (ADR-B31). 읽기 전용으로만 매핑하고 FamilyRepository 의 잠금 조회와 native UPDATE 로만
+   * 읽고 쓴다. 가족 엔티티가 다른 이유로 저장될 때 낡은 값으로 덮지 않게 하려는 것이다.
+   */
+  @Column(name = "expense_history_cutoff", insertable = false, updatable = false)
+  private LocalDateTime expenseHistoryCutoff;
+
   /** 가족 상태 FamilyStatusConverter가 자동으로 코드값으로 변환하여 DB에 저장합니다. */
   @Column(nullable = false, length = 20)
   @Builder.Default

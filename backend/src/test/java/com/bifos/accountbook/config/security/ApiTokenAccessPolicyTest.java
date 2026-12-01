@@ -33,7 +33,11 @@ class ApiTokenAccessPolicyTest {
     "GET, /api/v1/families/" + FAMILY + "/recurring-expenses",
     "PUT, /api/v1/families/" + FAMILY + "/recurring-expenses/" + ITEM,
     "GET, /api/v1/families/" + FAMILY + "/recurring-incomes",
-    "PUT, /api/v1/families/" + FAMILY + "/recurring-incomes/" + ITEM
+    "PUT, /api/v1/families/" + FAMILY + "/recurring-incomes/" + ITEM,
+    "GET, /api/v1/families/" + FAMILY + "/dashboard/budget-total-as-of",
+    "GET, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12",
+    "PUT, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12",
+    "GET, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12/progress"
   })
   void allowedRequests(String method, String uri) {
     assertThat(policy.isAllowed(method, uri)).as("%s %s 는 허용 목록에 있어야 한다", method, uri).isTrue();
@@ -70,7 +74,14 @@ class ApiTokenAccessPolicyTest {
     "GET, /api/v1/families/" + FAMILY + "/recurring-expenses/" + ITEM,
     "GET, /api/v1/families/" + FAMILY + "/recurring-expenses/monthly-total",
     "GET, /api/v1/families/" + FAMILY + "/recurring-expenses-extra",
-    "PUT, /api/v1/families/" + FAMILY + "/recurring-expenses-extra/" + ITEM
+    "PUT, /api/v1/families/" + FAMILY + "/recurring-expenses-extra/" + ITEM,
+    "POST, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12",
+    "DELETE, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12",
+    "GET, /api/v1/families/" + FAMILY + "/monthly-goals",
+    "PUT, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12/progress",
+    "GET, /api/v1/families/" + FAMILY + "/monthly-goals/2026-12/items",
+    "POST, /api/v1/families/" + FAMILY + "/dashboard/budget-total-as-of",
+    "GET, /api/v1/families/" + FAMILY + "/dashboard/budget-total-as-of/extra"
   })
   void deniedRequests(String method, String uri) {
     assertThat(policy.isAllowed(method, uri)).as("%s %s 는 허용 목록 밖이어야 한다", method, uri).isFalse();

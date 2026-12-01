@@ -8,6 +8,7 @@ import com.bifos.accountbook.expense.infra.repository.jpa.ExpenseJpaRepository;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,6 +29,7 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
 
   private final ExpenseJpaRepository jpaRepository;
   private final JPAQueryFactory queryFactory;
+  private final EntityManager entityManager;
 
   @Override
   public Expense save(Expense expense) {
@@ -128,8 +130,24 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @Override
-  public void moveExpenses(CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid) {
-    jpaRepository.moveExpenses(oldCategoryUuid, newCategoryUuid);
+  public void moveExpenses(
+      CustomUuid oldCategoryUuid, CustomUuid newCategoryUuid, LocalDateTime updatedAt) {
+    jpaRepository.moveExpenses(oldCategoryUuid, newCategoryUuid, updatedAt);
+  }
+
+  @Override
+  public Optional<Expense> lockActiveByUuid(CustomUuid uuid) {
+    // 같은 트랜잭션에서 미리 읽어 둔 엔티티면 잠금 조회가 낡은 값을 돌려주므로 잠금 뒤 다시 읽는다
+    Optional<Expense> locked = jpaRepository.lockActiveByUuid(uuid);
+    locked.ifPresent(entityManager::refresh);
+    return locked;
+  }
+
+  @Override
+  public List<Expense> lockAllByCategoryUuid(CustomUuid categoryUuid) {
+    List<Expense> locked = jpaRepository.lockAllByCategoryUuid(categoryUuid);
+    locked.forEach(entityManager::refresh);
+    return locked;
   }
 
   @Override

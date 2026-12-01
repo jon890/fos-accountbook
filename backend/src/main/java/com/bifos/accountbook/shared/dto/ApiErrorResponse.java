@@ -37,6 +37,9 @@ public class ApiErrorResponse {
   /** 에러 발생 시간 */
   @Builder.Default private LocalDateTime timestamp = LocalDateTime.now();
 
+  /** 오류와 함께 돌려주는 값 (BusinessException.withData). 예: 월 목표 409 의 그때 목표 */
+  private Object data;
+
   /** 전달된 파라미터 정보 (BusinessException용) */
   private Map<String, Object> parameters;
 

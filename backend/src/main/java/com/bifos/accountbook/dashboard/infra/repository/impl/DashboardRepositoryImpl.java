@@ -4,6 +4,7 @@ import com.bifos.accountbook.budgetitem.domain.entity.QBudgetItemCategory;
 import com.bifos.accountbook.category.domain.entity.QCategory;
 import com.bifos.accountbook.category.domain.value.CategoryStatus;
 import com.bifos.accountbook.dashboard.domain.repository.DashboardRepository;
+import com.bifos.accountbook.dashboard.domain.repository.projection.BudgetTotalAsOfProjection;
 import com.bifos.accountbook.dashboard.domain.repository.projection.MonthlyTrendProjection;
 import com.bifos.accountbook.dashboard.infra.repository.projection.MonthlyTrendProjectionImpl;
 import com.bifos.accountbook.expense.domain.entity.QExpense;
@@ -18,6 +19,7 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -31,7 +33,36 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class DashboardRepositoryImpl implements DashboardRepository {
 
+  /**
+   * 지출마다 기준 시각 뒤의 가장 이른 고치기 전 값(같은 시각이면 id 가 작은 것)을 붙여 당시 값으로 합한다. 같은 문장이 고치기 전 값 없이 수정 시각만 오른 지출
+   * 수를 함께 센다. H2(MySQL 모드)와 MySQL 에서 함께 돈다.
+   */
+  private static final String BUDGET_TOTAL_AS_OF_SQL =
+      """
+      SELECT
+        COALESCE(SUM(CASE
+          WHEN COALESCE(r.status, e.status) = 'ACTIVE'
+           AND COALESCE(r.`date`, e.`date`) >= :startInclusive
+           AND COALESCE(r.`date`, e.`date`) < :endExclusive
+           AND COALESCE(r.exclude_from_budget, e.exclude_from_budget) = FALSE
+           AND e.recurring_expense_uuid IS NULL
+           AND (c.exclude_from_budget IS NULL OR c.exclude_from_budget = FALSE)
+          THEN COALESCE(r.amount, e.amount) ELSE 0 END), 0) AS total,
+        COALESCE(SUM(CASE WHEN r.id IS NULL AND e.updated_at > :at THEN 1 ELSE 0 END), 0)
+          AS untracked
+      FROM expenses e
+      LEFT JOIN expense_revisions r ON r.id = (
+        SELECT r2.id FROM expense_revisions r2
+        WHERE r2.expense_uuid = e.uuid AND r2.changed_at > :at
+        ORDER BY r2.changed_at, r2.id
+        LIMIT 1)
+      LEFT JOIN categories c
+        ON c.uuid = COALESCE(r.category_uuid, e.category_uuid) AND c.status = 'ACTIVE'
+      WHERE e.family_uuid = :familyUuid AND e.created_at <= :at
+      """;
+
   private final JPAQueryFactory queryFactory;
+  private final EntityManager entityManager;
 
   /**
    * 카테고리별 지출 통계 조회 (QueryDSL) - LEFT JOIN으로 카테고리 정보 결합 - GROUP BY로 카테고리별 집계 - SUM, COUNT 집계 함수 사용 -
@@ -202,7 +233,8 @@ public class DashboardRepositoryImpl implements DashboardRepository {
    * 특정 월의 예산 합계 조회 (QueryDSL) - YEAR(date), MONTH(date) 조건 사용 - ACTIVE 상태만 집계 - 예산 제외 플래그가 true인 지출
    * 제외 - 카테고리의 예산 제외 플래그가 true인 지출도 제외 - 반복 지출이 만든 지출 제외. 예산 항목에 속한 카테고리의 지출은 포함한다 (ADR-B26).
    *
-   * <p>같은 규칙이 ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween 에도 있다. 함께 고친다.
+   * <p>같은 규칙이 ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween 과 이 클래스의 시각 당시 합계
+   * SQL(BUDGET_TOTAL_AS_OF_SQL) 에도 있다. 함께 고친다.
    */
   @Override
   public BigDecimal getMonthlyExpenseAmount(CustomUuid familyUuid, int year, int month) {
@@ -222,18 +254,9 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                     .and(category.status.eq(CategoryStatus.ACTIVE)))
             .where(
                 expense.family.uuid.eq(familyUuid),
-                expense.status.eq(ExpenseStatus.ACTIVE),
                 expense.date.year().eq(year),
                 expense.date.month().eq(month),
-                expense
-                    .excludeFromBudget
-                    .eq(false)
-                    .and(
-                        category
-                            .excludeFromBudget
-                            .isNull()
-                            .or(category.excludeFromBudget.eq(false))),
-                expense.recurringExpenseUuid.isNull())
+                budgetTarget(expense, category))
             .fetchOne();
 
     return result != null ? result : BigDecimal.ZERO;
@@ -263,18 +286,9 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                     .and(category.status.eq(CategoryStatus.ACTIVE)))
             .where(
                 expense.family.uuid.eq(familyUuid),
-                expense.status.eq(ExpenseStatus.ACTIVE),
                 expense.date.year().eq(year),
                 expense.date.month().eq(month),
-                expense
-                    .excludeFromBudget
-                    .eq(false)
-                    .and(
-                        category
-                            .excludeFromBudget
-                            .isNull()
-                            .or(category.excludeFromBudget.eq(false))),
-                expense.recurringExpenseUuid.isNull(),
+                budgetTarget(expense, category),
                 JPAExpressions.selectOne()
                     .from(budgetItemCategory)
                     .where(budgetItemCategory.categoryUuid.eq(expense.categoryUuid))
@@ -282,6 +296,58 @@ public class DashboardRepositoryImpl implements DashboardRepository {
             .fetchOne();
 
     return result != null ? result : BigDecimal.ZERO;
+  }
+
+  /**
+   * 예산 대상 지출 조건 (ADR-B26). 지운 지출, 거래의 예산 제외, 활성 카테고리의 예산 제외, 반복지출이 만든 지출을 뺀다. 카테고리는 활성 카테고리만 LEFT
+   * JOIN 하므로 지운 카테고리의 지출은 제외가 아닌 것으로 센다.
+   *
+   * <p>예산 합계, 생활비 합계, 카테고리별 합계가 함께 쓴다. 같은 규칙이
+   * ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween 과 시각 당시 합계
+   * SQL(BUDGET_TOTAL_AS_OF_SQL)에도 있다. 함께 고친다.
+   */
+  private static BooleanExpression budgetTarget(QExpense expense, QCategory category) {
+    return expense
+        .status
+        .eq(ExpenseStatus.ACTIVE)
+        .and(expense.excludeFromBudget.eq(false))
+        .and(category.excludeFromBudget.isNull().or(category.excludeFromBudget.eq(false)))
+        .and(expense.recurringExpenseUuid.isNull());
+  }
+
+  @Override
+  public Map<String, BigDecimal> getMonthlyBudgetExpenseAmountsByCategory(
+      CustomUuid familyUuid, int year, int month) {
+    QExpense expense = QExpense.expense;
+    QCategory category = QCategory.category;
+
+    List<Tuple> rows =
+        queryFactory
+            .select(expense.categoryUuid, expense.amount.sum())
+            .from(expense)
+            .leftJoin(category)
+            .on(
+                expense
+                    .categoryUuid
+                    .eq(category.uuid)
+                    .and(category.status.eq(CategoryStatus.ACTIVE)))
+            .where(
+                expense.family.uuid.eq(familyUuid),
+                expense.date.year().eq(year),
+                expense.date.month().eq(month),
+                budgetTarget(expense, category))
+            .groupBy(expense.categoryUuid)
+            .fetch();
+
+    Map<String, BigDecimal> amounts = new HashMap<>();
+    for (Tuple row : rows) {
+      CustomUuid categoryUuid = row.get(expense.categoryUuid);
+      BigDecimal amount = row.get(expense.amount.sum());
+      if (categoryUuid != null && amount != null) {
+        amounts.put(categoryUuid.getValue(), amount);
+      }
+    }
+    return amounts;
   }
 
   /** 특정 월의 수입 합계 조회 (QueryDSL) - YEAR(date), MONTH(date) 조건 사용 - ACTIVE 상태만 집계 */
@@ -402,5 +468,25 @@ public class DashboardRepositoryImpl implements DashboardRepository {
       }
     }
     return amountByDay;
+  }
+
+  @Override
+  public BudgetTotalAsOfProjection getBudgetTotalAsOf(
+      CustomUuid familyUuid,
+      LocalDateTime startInclusive,
+      LocalDateTime endExclusive,
+      LocalDateTime at) {
+    Object[] row =
+        (Object[])
+            entityManager
+                .createNativeQuery(BUDGET_TOTAL_AS_OF_SQL)
+                .setParameter("familyUuid", familyUuid.getValue())
+                .setParameter("startInclusive", startInclusive)
+                .setParameter("endExclusive", endExclusive)
+                .setParameter("at", at)
+                .getSingleResult();
+    BigDecimal total = row[0] == null ? BigDecimal.ZERO : new BigDecimal(row[0].toString());
+    long untracked = row[1] == null ? 0 : ((Number) row[1]).longValue();
+    return new BudgetTotalAsOfProjection(total, untracked);
   }
 }
