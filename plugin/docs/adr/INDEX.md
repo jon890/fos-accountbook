@@ -12,3 +12,4 @@
 | [ADR-P06](ADR-P06-list-output-file.md) | 목록 파일을 코드로 계산한다 | accepted |
 | [ADR-P07](ADR-P07-budget-scope-row-flag.md) | 예산 대상 판정은 플러그인이 행마다 넣고 서버 예산 합계로 대조한다 | accepted |
 | [ADR-P08](ADR-P08-server-computed-goal-tools.md) | 목표 대비 진행과 브리핑 줄은 서버가 계산한 값을 도구가 그대로 준다 | accepted |
+| [ADR-P09](ADR-P09-publish-plugin-image.md) | 플러그인을 출처 증명을 단 이미지로 게시한다 | accepted |

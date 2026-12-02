@@ -91,6 +91,7 @@ plugin 테스트에는 원본과 배포 번들의 일치 검사, 설치 없는 s
 
 GitHub Actions의 [가계부 플러그인 CI](../.github/workflows/plugin-ci.yml)은 `plugin/` 을 바꾼 main 대상 PR과 main push에서 위 테스트와 타입 검사를 Bun 1.3.14로 실행한다.
 SDK 초기화·도구 목록과 manifest 이름·정책, 번들 일치 검사를 포함하며 비밀 값이나 운영 API를 사용하지 않는다.
+main push와 수동 실행에서는 검증을 통과한 뒤 `plugin/` 을 `ghcr.io/jon890/fos-accountbook-plugin:<40자리 commit SHA>` 이미지로 게시하고 출처 증명을 붙인다([ADR-P09](docs/adr/ADR-P09-publish-plugin-image.md)).
 
 fos-assistant 체크아웃이 있으면 외부 reader와의 계약도 확인할 수 있다.
 아래 검사는 기본적으로 해당 저장소의 `origin/main` Git object만 읽으며 작업 파일과 운영 설정을 바꾸지 않는다.
