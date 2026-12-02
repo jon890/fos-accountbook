@@ -193,6 +193,35 @@ test("브리핑은 80% 초과 항목을 정렬해 200자가 넘어도 한 줄에
   expect(result.lines[0].length).toBeGreaterThan(200);
 });
 
+test("브리핑 줄이 비서의 플러그인당 2,000자 상한을 넘으면 앞 항목을 남기고 나머지 개수를 알린다", async () => {
+  const record = { categoryUuid: food, goal: 10_000, spent: 8_100,
+    remaining: 1900, over: 0, percent: 81, over80: true, over100: false };
+  const part = (name: string) => `${name} 목표의 81%, 1,900원 남음`;
+  const count = (text: string) => [...text].length;
+  // 이모지는 UTF-16 두 칸이지만 비서는 코드 포인트로 센다.
+  const names = Array.from({ length: 40 }, (_, i) => `😀${String(i).padStart(2, "0")}${"가".repeat(47)}`);
+  // 경계: 27개 항목의 합이 정확히 2,000자면 줄임 없이 그대로 낸다.
+  const exactNames = names.slice(0, 27);
+  exactNames[26] += "나".repeat(2_000 - count(exactNames.map(part).join(" · ")));
+  const exact = exactNames.map(part);
+  const fits = exactNames.map((categoryName) => ({ ...record, categoryName }));
+  const fitting = await setup(() => response({ month, version: 1, items: fits }), family).call("get_briefing_lines");
+  expect(count(fitting.lines[0])).toBe(2_000);
+  expect(fitting.lines).toEqual([exact.join(" · ")]);
+
+  const over = names.map((categoryName) => ({ ...record, categoryName }));
+  const result = await setup(() => response({ month, version: 1, items: over }), family).call("get_briefing_lines");
+  expect(result.lines).toHaveLength(1);
+  const [line] = result.lines;
+  expect(count(line)).toBeLessThanOrEqual(2_000);
+  const shown = line.split(" · ").slice(0, -1);
+  expect(shown).toEqual(names.slice(0, shown.length).map(part));
+  expect(line.endsWith(` · 외 ${names.length - shown.length}개 카테고리도 목표의 80%를 넘음`)).toBe(true);
+  // UTF-16 길이(이모지 두 칸)로 셌다면 한 항목을 덜 남겨 아래 검사가 실패한다.
+  const next = [...shown, part(names[shown.length]), `외 ${names.length - shown.length - 1}개 카테고리도 목표의 80%를 넘음`];
+  expect(count(next.join(" · "))).toBeGreaterThan(2_000);
+});
+
 test("가족을 고를 수 없거나 초과 목표가 없으면 빈 목록을 반환한다", async () => {
   for (const families of [[], [{ uuid: family, name: "가족" }, { uuid: otherFamily, name: "다른 가족" }]]) {
     const { call, calls } = setup(() => response(families));
