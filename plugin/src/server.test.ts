@@ -6,7 +6,6 @@ import { mkdtempSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./server.ts";
-import { AccountbookError } from "./client.ts";
 import connector from "../connector.json";
 
 const env = {
@@ -100,16 +99,64 @@ test("Hermes가 남긴 변수 참조를 선택 설정으로 쓰지 않는다", a
     await client.close();
     await server.close();
   }
-  for (const key of ["ACCOUNTBOOK_API_BASE_URL", "ACCOUNTBOOK_API_TOKEN"]) {
+});
+
+test("설정 값이 없거나 틀려도 도구 목록에 답하고 도구 호출만 ACCOUNTBOOK_CONFIG 로 답한다", async () => {
+  const configured = await toolsOf(env);
+  for (const broken of [
+    {},
+    { ...env, ACCOUNTBOOK_API_BASE_URL: "${UNSET}" },
+    { ...env, ACCOUNTBOOK_API_TOKEN: "${UNSET}" },
+    { ...env, ACCOUNTBOOK_API_BASE_URL: "http://accountbook.example.com/api/v1" },
+    { ...env, ACCOUNTBOOK_API_TOKEN: "not-a-token" },
+    { ...env, ACCOUNTBOOK_FAMILY_UUID: "not-a-uuid" },
+  ]) {
+    let calls = 0;
+    const server = createServer(broken, async () => {
+      calls++;
+      return new Response(JSON.stringify({ data: [] }));
+    });
+    const client = new Client({ name: "config-test", version: "1.0.0" });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
     try {
-      createServer({ ...env, [key]: "${UNSET}" });
-      throw new Error("expected config error");
-    } catch (error) {
-      expect(error).toBeInstanceOf(AccountbookError);
-      expect((error as AccountbookError).code).toBe("ACCOUNTBOOK_CONFIG");
+      await server.connect(st);
+      await client.connect(ct);
+      expect((await client.listTools()).tools).toEqual(configured);
+      for (const name of ["list_families", "list_expenses"]) {
+        const result = await client.callTool({ name, arguments: {} });
+        expect(result.isError).toBe(true);
+        const text = (result.content as Array<{ text: string }>)[0]!.text;
+        expect(JSON.parse(text).error.code).toBe("ACCOUNTBOOK_CONFIG");
+        expect(text).not.toContain("not-a-token");
+      }
+      // 입력 검증은 설정과 상관없이 먼저 답한다.
+      const invalid = await client.callTool({ name: "list_expenses", arguments: { extra: 1 } });
+      expect(JSON.parse((invalid.content as Array<{ text: string }>)[0]!.text).error.code).toBe(
+        "ACCOUNTBOOK_INVALID_INPUT",
+      );
+      expect(calls).toBe(0);
+    } finally {
+      await client.close();
+      await server.close();
     }
   }
 });
+
+async function toolsOf(config: Record<string, string | undefined>) {
+  const server = createServer(config);
+  const client = new Client({ name: "tools-of", version: "1.0.0" });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(st);
+    await client.connect(ct);
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(Object.keys(connector.tools).length);
+    return tools;
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}
 
 test("MCP 프로토콜로 도구를 탐색하고 조회하며 미확인 삭제를 차단한다", async () => {
   let calls = 0;

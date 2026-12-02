@@ -20,7 +20,7 @@ plugin/
 
 | 경로 | 책임 |
 |---|---|
-| `plugin/` | `fos-accountbook` Claude Code plugin 배포 단위. 버전 0.2.0 |
+| `plugin/` | `fos-accountbook` Claude Code plugin 배포 단위. 버전 0.2.1 |
 | `connector.json` | fos-assistant가 읽는 연결 입력, 확인 도구, 오류 대응과 호출 정책, 월말 정기 작업 |
 | `src/client.ts` | Bearer HTTP client와 응답 스키마 |
 | `src/tools.ts` | MCP 도구 정의, 입력과 응답 검증, 가계부 REST 호출. 도구별 계약은 [데이터 계약](data-schema.md#mcp-계약)이 소유 |

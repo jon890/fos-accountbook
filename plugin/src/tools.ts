@@ -285,9 +285,10 @@ export class AccountbookTools {
     private readonly now: () => Date = () => new Date(),
     private readonly outputDirectory?: string,
   ) {
-    if (defaultFamilyUuid && !uuid.safeParse(defaultFamilyUuid).success)
-      throw new SelectionError("ACCOUNTBOOK_CONFIG", "기본 가족 UUID 설정을 확인해 주세요.");
+    // 주소와 토큰처럼 잘못된 기본 가족 설정도 서버 시작이 아니라 도구 호출에서 알린다.
+    this.familyConfigValid = !defaultFamilyUuid || uuid.safeParse(defaultFamilyUuid).success;
   }
+  private readonly familyConfigValid: boolean;
 
   async call(name: string, raw: unknown) {
     try {
@@ -301,6 +302,8 @@ export class AccountbookTools {
           "요청 필드와 날짜, 금액, 확인 여부를 확인해 주세요.",
         );
       const args = parsed.data as Record<string, unknown>;
+      if (!this.familyConfigValid)
+        throw new SelectionError("ACCOUNTBOOK_CONFIG", "기본 가족 UUID 설정을 확인해 주세요.");
       if (name === "list_families") {
         const families = await this.families();
         if (

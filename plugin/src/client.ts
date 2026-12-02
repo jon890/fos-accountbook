@@ -69,51 +69,57 @@ export function safeError(error: unknown): { code: string; message: string } {
   };
 }
 
+function validConfig(config: { apiBaseUrl: string; apiToken: string }) {
+  let url: URL;
+  try {
+    url = new URL(config.apiBaseUrl);
+  } catch {
+    return undefined;
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !/^\/.*api\/v1\/?$/.test(url.pathname) ||
+    !/^fab_[A-Za-z0-9_-]{43}$/.test(config.apiToken)
+  )
+    return undefined;
+  return { baseUrl: url.href.replace(/\/+$/, ""), token: config.apiToken };
+}
+
 type ResponseOptions = {
   parse: (text: string) => unknown;
   errorFrom?: (status: number, body: unknown) => AccountbookError | undefined;
 };
 
 export class AccountbookClient {
-  private readonly baseUrl: string;
+  // 설정 오류는 서버 시작을 막지 않고 도구 호출에서 돌려준다. 연결 값 없이 띄운 서버도
+  // initialize 와 tools/list 에는 답해야 하기 때문이다. 환경 값은 프로세스 동안 바뀌지 않으므로
+  // 검증은 생성할 때 한 번만 한다.
+  private readonly config?: { baseUrl: string; token: string };
   constructor(
     config: { apiBaseUrl: string; apiToken: string },
     private readonly fetchImpl: FetchLike = fetch,
   ) {
-    try {
-      const url = new URL(config.apiBaseUrl);
-      if (
-        url.protocol !== "https:" ||
-        url.username ||
-        url.password ||
-        url.search ||
-        url.hash ||
-        !/^\/.*api\/v1\/?$/.test(url.pathname)
-      ) {
-        throw new Error();
-      }
-      this.baseUrl = url.href.replace(/\/+$/, "");
-    } catch {
-      throw new AccountbookError("ACCOUNTBOOK_CONFIG");
-    }
-    if (!/^fab_[A-Za-z0-9_-]{43}$/.test(config.apiToken))
-      throw new AccountbookError("ACCOUNTBOOK_CONFIG");
-    this.token = config.apiToken;
+    this.config = validConfig(config);
   }
-  private readonly token: string;
 
   async request<T>(path: string, method = "GET", body?: unknown, options?: ResponseOptions): Promise<T> {
+    if (!this.config) throw new AccountbookError("ACCOUNTBOOK_CONFIG");
+    const { baseUrl, token } = this.config;
     // Do not follow redirects: a connector credential belongs to this origin only.
     // A change request that failed after it may have been sent is not a plain failure;
     // fos-assistant records it as outcome_unknown so nobody retries a write that went through.
     const write = method !== "GET";
     let response: Response;
     try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      response = await this.fetchImpl(`${baseUrl}${path}`, {
         method,
         redirect: "error",
         signal: AbortSignal.timeout(15_000),
-        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch {
