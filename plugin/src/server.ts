@@ -20,7 +20,7 @@ export function createServer(
     undefined,
     configuredValue(env.ACCOUNTBOOK_OUTPUT_DIR),
   );
-  const server = new McpServer({ name: "fos-accountbook", version: "0.2.1" });
+  const server = new McpServer({ name: "fos-accountbook", version: "0.2.2" });
   for (const [name, definition] of Object.entries(toolDefinitions)) {
     server.registerTool(
       name,

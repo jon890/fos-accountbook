@@ -62,12 +62,13 @@ test("조회와 미리보기는 READ, 등록과 수정은 승인이 필요한 WR
   }
 });
 
-test("월 목표는 상시 허락 없이 카드마다 승인하고 말일 리뷰 스킬을 예약한다", () => {
+test("월 목표는 상시 허락 없이 카드마다 승인하고 새 카드가 앞 카드를 닫으며 브리핑 줄과 말일 리뷰를 선언한다", () => {
   const goal = connector.tools.update_monthly_goals;
   expect(goal).toMatchObject({ risk: "WRITE", approval: "required", outbound: false, grant: false });
   expect(goal).not.toHaveProperty("conversation_grant");
-  expect(goal).not.toHaveProperty("pending");
-  expect(connector).not.toHaveProperty("briefing");
+  expect(goal.pending).toBe("replace");
+  expect(connector.briefing).toEqual({ tool: "get_briefing_lines" });
+  expect(connector.tools[connector.briefing.tool]).toMatchObject({ risk: "READ", approval: "none" });
   expect(connector.errors.ACCOUNTBOOK_GOAL_CHANGED).toEqual({ category: "invalid_input", recovery: "recheck" });
   expect(connector.scheduled_tasks).toEqual([{
     id: "month-end-review", title: "말일 지출 리뷰", cron: "0 20 L * *",
@@ -78,6 +79,7 @@ test("월 목표는 상시 허락 없이 카드마다 승인하고 말일 리뷰
   expect(skill).toContain("references/month-end-review.md");
   expect(review).toContain("연결에서 가족을 골라 주세요");
   expect(review).toContain("같은 가족·달의 `get_monthly_goals`를 다시 호출");
+  expect(review).toContain("앞 카드가 닫힌다");
 });
 
 test("삭제는 WRITE 승인 정책이며 상시 허락을 받지 않는다", () => {

@@ -191,6 +191,7 @@
       "approval": "required",
       "outbound": false,
       "grant": false,
+      "pending": "replace",
       "title": "월 목표 확정",
       "description": "가족의 한 달 목표를 승인 카드에 담긴 항목 전체로 바꾼다. familyUuid, month(YYYY-MM), expectedVersion, items, confirmed:true가 필요하다. items에는 카테고리 UUID와 표시 이름, 원 단위 정수와 근거 한 줄을 담는다. 남길 기존 목표도 포함하고 삭제하려는 목표만 뺀다. 빈 배열이면 목표가 모두 지워진다. 한국 시간 이번 달과 다음 달만 저장할 수 있다. 카드가 낡았으면 같은 가족과 달의 현재 목표를 다시 조회한다."
     }
@@ -286,6 +287,9 @@
     }
   },
   "owner_output_env": "ACCOUNTBOOK_OUTPUT_DIR",
+  "briefing": {
+    "tool": "get_briefing_lines"
+  },
   "scheduled_tasks": [
     {
       "id": "month-end-review",
