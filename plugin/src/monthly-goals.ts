@@ -174,10 +174,25 @@ export async function getBriefingLines(client: AccountbookClient, root: string, 
       (b.percent ?? 0) - (a.percent ?? 0) ||
       a.name.localeCompare(b.name, "ko"),
     );
-  const line = items.map(({ name, percent, remaining, over, over100 }) => {
+  const parts = items.map(({ name, percent, remaining, over, over100 }) => {
     if (percent === null) return `${name} 목표 0원, ${formatWon(over)} 넘음`;
     const difference = over100 ? `${formatWon(over)} 넘음` : `${formatWon(remaining)} 남음`;
     return `${name} 목표의 ${percent}%, ${difference}`;
-  }).join(" · ");
-  return { lines: line ? [line] : [] };
+  });
+  return { lines: parts.length ? [fitBriefingLine(parts)] : [] };
+}
+
+// fos-assistant 는 한 플러그인의 줄 글자(코드 포인트) 합이 이 값을 넘으면 그 플러그인의 줄을 모두 버린다.
+export const BRIEFING_MAX_CHARS = 2_000;
+const SEPARATOR = " · ";
+const codePoints = (text: string) => [...text].length;
+
+/** 상한을 넘으면 앞선 항목을 남기고 뒤쪽은 개수만 알린다. 줄 전체가 버려지지 않게 하려는 것이다. */
+function fitBriefingLine(parts: string[]): string {
+  const whole = parts.join(SEPARATOR);
+  if (codePoints(whole) <= BRIEFING_MAX_CHARS) return whole;
+  for (let kept = parts.length - 1; ; kept--) {
+    const line = [...parts.slice(0, kept), `외 ${parts.length - kept}개 카테고리도 목표의 80%를 넘음`].join(SEPARATOR);
+    if (kept === 0 || codePoints(line) <= BRIEFING_MAX_CHARS) return line;
+  }
 }

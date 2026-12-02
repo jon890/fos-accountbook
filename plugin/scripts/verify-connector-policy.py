@@ -56,6 +56,10 @@ print("owner_output_env:", checked["owner_output_env"])
 declared = json.loads((root / "connector.json").read_text())
 assert checked.get("scheduled_tasks") == declared["scheduled_tasks"], "정기 작업이 manifest 검사를 통과하지 못했다"
 print("정기 작업 선언 검증 통과")
+assert checked.get("briefing") == declared["briefing"], "브리핑 선언이 manifest 검사를 통과하지 못했다"
+assert declared["briefing"]["tool"] in checked["call_tools"], "브리핑 도구가 호출 허용 목록에 없다"
+assert checked["tools"]["update_monthly_goals"].get("pending") == "replace", "앞 카드 닫기 선언이 정책에 없다"
+print("브리핑과 앞 카드 닫기 선언 검증 통과")
 descriptions = importlib.import_module(package.__name__ + ".connector_description")
 expected = {name: item["description"] for name, item in declared["tools"].items()}
 assert checked["tool_descriptions"] == expected
