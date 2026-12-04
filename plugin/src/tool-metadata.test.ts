@@ -98,10 +98,13 @@ test("설명 reader의 코드포인트·공백·제어문자·UTF-8 계약을 �
     expect(readable(value)).toBe(false);
 });
 
-test("공식 서비스와 main README 링크를 유지한다", () => {
+test("연결 카드에 가계부 서비스와 안내 링크를 제공한다", () => {
   expect(connector.link).toBe("https://accountbook.fosworld.co.kr");
-  expect(connector.link_kind).toBe("service");
+  expect(connector.link_kind).toBe("own");
   expect(connector.readme_url).toBe(
     "https://github.com/jon890/fos-accountbook/blob/main/plugin/README.md",
+  );
+  expect(connector.changelog_url).toBe(
+    "https://github.com/jon890/fos-accountbook/blob/main/plugin/CHANGELOG.md",
   );
 });
