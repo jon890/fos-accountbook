@@ -66,7 +66,10 @@ assert checked["tool_descriptions"] == expected
 assert all(descriptions._tool_description(value) == value for value in expected.values())
 assert checked["link"] == declared["link"]
 assert checked["readme_url"] == declared["readme_url"]
-assert checked["link_kind"] == "service"
+assert checked["link_kind"] == "own"
+assert checked["version"] == declared["version"]
+assert checked["changes"][0]["version"] == checked["version"]
+assert checked["changelog_url"] == declared["changelog_url"]
 for value in (None, {}, "", " \t\n", "가" * 2001, "😀" * 2001,
               "설명\x00", "설명\x85", "설명\u202e", "설명\u2066", "설명\ud800"):
     assert descriptions._tool_description(value) is None
