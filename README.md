@@ -77,7 +77,7 @@ cd backend && ./gradlew qualityCheck test
 | `docs-ci.yml` | 문서가 바뀐 PR 에서 ADR 링크 검사 |
 | `frontend-image.yml`, `backend-image.yml` | main 에 머지되면 이미지를 `ghcr.io/jon890/fos-accountbook-{frontend,backend}` 로 올린다 |
 
-PR 리뷰는 Codex 클라우드 리뷰가 한다. 리뷰 기준은 [AGENTS.md](AGENTS.md#code-review-rules) 를 따른다.
+PR 리뷰는 GitHub Actions 의 Claude 가 한다. 리뷰 기준은 [docs/code-review.md](docs/code-review.md) 를 따른다.
 
 홈서버는 올라간 이미지를 받아 실행한다.
 DB 스키마는 백엔드가 시작할 때 Flyway 가 적용한다.
