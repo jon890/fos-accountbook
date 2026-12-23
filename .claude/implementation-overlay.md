@@ -23,10 +23,9 @@
 
 | 역할 | 에이전트 |
 | --- | --- |
-| critic | `oh-my-claudecode:critic` |
-| executor | `oh-my-claudecode:executor` |
-| code-reviewer | `oh-my-claudecode:code-reviewer` |
-| docs-verifier | `oh-my-claudecode:architect` |
+| critic | `fos-skills:critic` |
+| code-reviewer | `fos-skills:code-reviewer` |
+| docs-verifier | `fos-skills:verifier` |
 
 ## 브랜치와 PR
 

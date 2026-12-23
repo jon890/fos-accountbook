@@ -18,9 +18,9 @@
 
 critic 과 code-reviewer 는 `backend/.claude/skills/_shared/common-critic-patterns.md` 를 점검 대상으로 쓴다.
 
-## docs-verifier 검증 관점 (architect 위임 시 전달)
+## docs-verifier 검증 관점 (verifier 위임 시 전달)
 
-전용 도메인 에이전트가 없으므로, `oh-my-claudecode:architect` 스폰 시 아래 항목을 프롬프트에 명시한다:
+전용 도메인 에이전트가 없으므로, `fos-skills:verifier` 스폰 시 아래 항목을 프롬프트에 명시한다:
 
 1. `docs/adr/INDEX.md` 결정사항 위반 여부 (특히 상황별 필수 ADR — `CLAUDE.md` "상황별 ADR 필수 참조" 표).
 2. 한국어 발음 표기 식별자 금지. 레이어 규칙과 `@Data` 금지는 ArchUnit, Checkstyle 이 막는다.
