@@ -17,7 +17,7 @@ OCR 엔진 자체를 제공하지 않으며 이미지 입력을 지원하지 않
 
 ## MCP plugin
 
-배포 단위는 이 `plugin/` 디렉터리, plugin 이름은 `fos-accountbook` 0.2.3이다.
+배포 단위는 이 `plugin/` 디렉터리, plugin 이름은 `fos-accountbook` 0.2.4이다.
 에이전트는 단일 `accountbook-api` 스킬을 통해 MCP 도구로 화면 검증과 미리보기, 조회를 한다.
 등록·수정·삭제 도구는 부르면 승인 화면 없이 바로 실행된다. 스킬은 사용자가 시켰거나 확인한 것만 부른다.
 fos-assistant는 [plugin 설치 계약](docs/code-architecture.md#plugin-설치-계약)과 `connector.json`을 읽고 사용자별 profile에 `accountbook` 서버를 설치한다.
