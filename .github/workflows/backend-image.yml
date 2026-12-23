@@ -74,6 +74,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
+          # apk upgrade 층이 캐시에서 재사용되면 옛 패키지가 남으므로 실행 단계는 매번 다시 만든다
+          no-cache-filters: runner
           # 홈 서버가 x86_64 라 amd64 만 만든다. arm64 는 QEMU 에뮬레이션이라 수십 분 걸리거나 멈췄다
           platforms: linux/amd64
 
