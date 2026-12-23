@@ -26,7 +26,7 @@ test("확인 도구와 선택지 도구는 승인 없는 READ 정책이다", () 
   }
 });
 
-test("조회와 미리보기는 READ, 등록과 수정은 승인이 필요한 WRITE다", () => {
+test("조회와 미리보기는 READ, 등록과 수정은 required 로 선언한 WRITE다", () => {
   const readTools = [
     "list_families",
     "list_categories",
@@ -62,7 +62,7 @@ test("조회와 미리보기는 READ, 등록과 수정은 승인이 필요한 WR
   }
 });
 
-test("월 목표는 상시 허락 없이 카드마다 승인하고 새 카드가 앞 카드를 닫으며 브리핑 줄과 말일 리뷰를 선언한다", () => {
+test("월 목표는 상시 허락 없는 required 와 앞 카드 닫기를 선언하고 브리핑 줄과 말일 리뷰를 선언한다", () => {
   const goal = connector.tools.update_monthly_goals;
   expect(goal).toMatchObject({ risk: "WRITE", approval: "required", outbound: false, grant: false });
   expect(goal).not.toHaveProperty("conversation_grant");
@@ -79,7 +79,7 @@ test("월 목표는 상시 허락 없이 카드마다 승인하고 새 카드가
   expect(skill).toContain("references/month-end-review.md");
   expect(review).toContain("연결에서 가족을 골라 주세요");
   expect(review).toContain("같은 가족·달의 `get_monthly_goals`를 다시 호출");
-  expect(review).toContain("앞 카드가 닫힌다");
+  expect(review).toContain("다시 확인받는다");
 });
 
 test("삭제는 WRITE 승인 정책이며 상시 허락을 받지 않는다", () => {
@@ -108,17 +108,31 @@ test("삭제 도구는 MCP 목록과 deny 기본 정책의 허용 도구 목록�
   }
 });
 
-test("삭제 스킬은 재조회·한 건씩 승인·반복지출 경고를 안내한다", () => {
+test("삭제 스킬은 재조회·확인 뒤 한 건씩·반복지출 경고를 안내한다", () => {
   const skill = readFileSync(join(import.meta.dir, "../skills/accountbook-api/SKILL.md"), "utf8");
   const section = skill.split("## 수정과 삭제")[1].split("## 반복지출 수정")[0];
   expect(section).toContain("get_expense");
   expect(section).toContain("get_income");
   expect(section).toContain("한 건");
-  expect(section).toContain("카드");
+  expect(section).toContain("확인");
   expect(section).toContain("다음 달 다시 생성");
   expect(section).toContain("delete_expense");
   expect(section).toContain("delete_income");
   expect(skill).not.toContain("삭제는 지원하지 않는다");
+});
+
+test("바로 실행되는 쓰기 앞에 중복 조회와 대화 확인을 두고 승인 카드를 말하지 않는다", () => {
+  const dir = join(import.meta.dir, "../skills/accountbook-api");
+  const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
+  const review = readFileSync(join(dir, "references/month-end-review.md"), "utf8");
+  const descriptions = Object.values(connector.tools).map((tool) => (tool as { description: string }).description);
+  for (const text of [skill, review, ...descriptions]) expect(text).not.toMatch(/승인 카드|승인해야|승인 요청/);
+  expect(skill).toContain("같은 날짜의 내역을 조회해 금액이 같은 기록을 찾는다");
+  expect(skill).toContain("삭제는 지울 내역을 보여 주고 대화에서 확인받은 뒤 한 건씩 부른다.");
+  expect(review).toContain("사용자가 확인하기 전에는 `update_monthly_goals`를 부르지 않는다");
+  expect(review).toContain("목표를 정할 달의 `get_monthly_goals`");
+  expect(review).toContain("기존 금액과 바뀔 금액을 함께 보여 주고");
+  expect(review).toContain("보여 준 적 없는 기존 금액을 바꾸게 되면");
 });
 
 test("서버 env 는 입력 칸과 운영자 설정, 사용자별 출력 디렉터리의 합과 같다", () => {
@@ -166,7 +180,7 @@ test("errors 표의 값은 공통 어휘와 복구 계약만 쓴다", () => {
   }
 });
 
-test("승인한 실행의 입력 오류는 unavailable 로 묻히지 않는다", () => {
+test("도구 실행의 입력 오류는 unavailable 로 묻히지 않는다", () => {
   // 표에 없는 코드는 fos-assistant 가 unavailable 로 기록한다. 인자를 고치면 되는 오류는 표에 둔다.
   for (const code of [
     "ACCOUNTBOOK_INVALID_INPUT",
@@ -189,7 +203,7 @@ test("승인한 실행의 입력 오류는 unavailable 로 묻히지 않는다",
     expect(connector.errors[code]).toMatchObject({ recovery: "retry_later" });
 });
 
-test("모든 도구는 승인 카드에 보일 한국어 제목을 가진다", () => {
+test("모든 도구는 화면에 보일 한국어 제목을 가진다", () => {
   for (const [name, policy] of Object.entries(connector.tools) as Array<
     [string, { title?: string }]
   >) {

@@ -40,7 +40,7 @@ const messages = {
   ACCOUNTBOOK_NOT_FOUND: "대상 기록을 찾을 수 없습니다. 최근 내역을 다시 조회해 주세요.",
   ACCOUNTBOOK_BAD_REQUEST: "요청 값을 확인해 주세요.",
   ACCOUNTBOOK_GOAL_CHANGED: "그 사이 목표가 바뀌었어요. 그 달 목표를 다시 조회해 주세요.",
-  ACCOUNTBOOK_GOAL_CATEGORY_CHANGED: "승인한 카테고리가 현재 목록과 다릅니다. 카테고리를 다시 조회해 주세요.",
+  ACCOUNTBOOK_GOAL_CATEGORY_CHANGED: "보낸 카테고리가 현재 목록과 다릅니다. 카테고리를 다시 조회해 주세요.",
   ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE: "이번 달과 다음 달의 목표만 정할 수 있습니다.",
   ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED: "예산에서 제외한 카테고리라 목표를 정할 수 없어요.",
   ACCOUNTBOOK_UNAVAILABLE: "가계부 서버가 응답하지 않습니다. 잠시 뒤 조회해 주세요.",

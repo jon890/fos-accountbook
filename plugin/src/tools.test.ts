@@ -52,7 +52,7 @@ function setup(families = [{ uuid: FAMILY, name: "예시 가족" }], defaultFami
 }
 
 describe("MCP 가계부 도구", () => {
-  test("삭제는 승인 카드의 대상 필드를 모두 받고 한 건의 DELETE만 보낸다", async () => {
+  test("삭제는 확인한 대상 필드를 모두 받고 한 건의 DELETE만 보낸다", async () => {
     const preview = {
       transactionUuid: RECORD,
       confirmed: true,
