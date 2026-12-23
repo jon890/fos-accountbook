@@ -130,6 +130,9 @@ test("바로 실행되는 쓰기 앞에 중복 조회와 대화 확인을 두고
   expect(skill).toContain("같은 날짜의 내역을 조회해 금액이 같은 기록을 찾는다");
   expect(skill).toContain("삭제는 지울 내역을 보여 주고 대화에서 확인받은 뒤 한 건씩 부른다.");
   expect(review).toContain("사용자가 확인하기 전에는 `update_monthly_goals`를 부르지 않는다");
+  expect(review).toContain("목표를 정할 달의 `get_monthly_goals`");
+  expect(review).toContain("기존 금액과 바뀔 금액을 함께 보여 주고");
+  expect(review).toContain("보여 준 적 없는 기존 금액을 바꾸게 되면");
 });
 
 test("서버 env 는 입력 칸과 운영자 설정, 사용자별 출력 디렉터리의 합과 같다", () => {
