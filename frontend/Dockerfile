@@ -37,6 +37,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# 기본 이미지의 패키지를 보안 수정 버전으로 올림
+RUN apk upgrade --no-cache
+
 # 실행에는 Node.js만 필요하므로 패키지 도구와 캐시 제거
 RUN rm -rf /usr/local/lib/node_modules/npm \
     /usr/local/bin/npm /usr/local/bin/npx \

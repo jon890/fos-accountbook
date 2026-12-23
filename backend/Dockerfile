@@ -20,12 +20,12 @@ COPY src ./src
 RUN gradle clean assemble --no-daemon
 
 # Stage 2: Runtime
-FROM eclipse-temurin:25-jre-alpine
+FROM eclipse-temurin:25-jre-alpine AS runner
 
 WORKDIR /app
 
-# Install curl for healthcheck
-RUN apk add --no-cache curl
+# 기본 이미지의 패키지를 보안 수정 버전으로 올리고 healthcheck 용 curl 설치
+RUN apk upgrade --no-cache && apk add --no-cache curl
 
 # Create non-root user
 RUN addgroup -S spring && adduser -S spring -G spring
