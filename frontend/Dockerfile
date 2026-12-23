@@ -1,7 +1,7 @@
 # Multi-stage build for Next.js application
 
 # Build stages share the package manager pinned in package.json
-FROM node:26.15.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 
 WORKDIR /app
 COPY package.json ./
@@ -30,7 +30,7 @@ ENV SKIP_ENV_VALIDATION=true
 RUN pnpm build
 
 # Stage 3: Runtime
-FROM node:26.15.0-alpine AS runner
+FROM node:26.15.1-alpine AS runner
 
 WORKDIR /app
 
