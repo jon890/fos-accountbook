@@ -28,7 +28,7 @@ plugin/
 | `src/screenshot-contracts.ts` | 화면 추출 입력 스키마 |
 | `src/screenshot-validation.ts` | 일별 합계 계산과 후보 식별자 생성 |
 | `src/screenshot-tools.ts` | 화면 가져오기 미리보기, 기존 기록 대조와 순차 등록 |
-| `src/monthly-goals.ts` | 월 목표 승인 인자 검증, 목표 대비 진행·시각 당시 합계·브리핑 줄 조회 |
+| `src/monthly-goals.ts` | 월 목표 저장 인자 검증, 목표 대비 진행·시각 당시 합계·브리핑 줄 조회 |
 | `src/server.ts` | `accountbook` 서버의 stdio MCP 실행과 도구별 읽기 전용 표시 |
 | `src/*.test.ts`, `scripts/*.test.ts` | fetch 대역으로 도는 도구 테스트, 번들 일치와 manifest 일치 검사 |
 | `scripts/build.ts`, `dist/accountbook-mcp.js` | 의존성을 포함한 단일 실행 파일 빌드와 배포 |
@@ -74,12 +74,11 @@ fos-assistant는 이 저장소의 `plugin/`을 복사하거나 마운트해 mani
 `tools`는 원래 MCP 도구 이름별 `risk`와 `approval`을 정한다.
 조회·미리보기는 `READ/none`, 등록·수정은 `WRITE/required`, 삭제는 `WRITE/required`와 `grant: false`다.
 `READ`가 아니고 `required`인 도구는 `outbound`를 선언한다. 이 커넥터의 쓰기 도구는 사용자의 가계부 서비스에 쓰므로 `outbound: false`다.
-등록·수정·삭제는 호출하면 승인 요청이 만들어지고 사용자가 승인 카드에서 승인한 것만 실행된다.
-삭제는 상시 허락 없이 한 건씩 매번 승인받는다. 승인 카드의 인자는 재조회한 날짜·금액·내용·카테고리를 포함한다.
-지출은 반복지출 UUID도 표시한다. 도구는 DELETE 직전 GET 결과와 현재 카테고리 이름을 승인 인자와 대조한다.
+선언은 `required` 지만 비서(fos-assistant)는 돈이 나가는 동작만 사람에게 승인받는다. 그래서 이 커넥터의 쓰기 도구는 부르면 바로 실행된다.
+확인은 스킬이 대화에서 받는다. 삭제 도구는 재조회한 날짜·금액·내용·카테고리를 인자로 받는다.
+지출은 반복지출 UUID도 받는다. 도구는 DELETE 직전 GET 결과와 현재 카테고리 이름을 받은 인자와 대조한다.
 불일치하면 DELETE 없이 `ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH`(`recheck`)를 반환한다.
-`identifiers`는 날짜·금액·내용·카테고리를 승인 카드에 표시하며 `grant: false`는 상시 허락을 막는다.
-월 목표도 `WRITE/required`, `grant: false`로 호출마다 승인받는다. 월말 리뷰 정기 작업은 조회와 승인 요청까지만 수행한다.
+월 목표도 `WRITE/required`, `grant: false`로 선언한다. 월말 리뷰 정기 작업은 조회와 목표 제안까지만 수행한다.
 백엔드의 지출·수입 삭제는 행을 지우지 않고 상태를 `DELETED`로 바꾼다.
 `default_tool_policy: deny`는 선언되지 않은 도구의 호출을 거절한다.
 새 MCP 도구를 추가할 때는 같은 변경에서 `tools`에 위험도와 승인 방식을 선언해야 한다.

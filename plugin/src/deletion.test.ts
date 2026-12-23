@@ -56,7 +56,7 @@ function setup(
   return { tools, requests };
 }
 
-describe("삭제 전 승인 대상 대조", () => {
+describe("삭제 전 확인 대상 대조", () => {
   for (const type of ["expense", "income"]) {
     const args = { ...preview, ...(type === "expense" ? { recurringExpenseUuid: null } : {}) };
 
@@ -78,7 +78,7 @@ describe("삭제 전 승인 대상 대조", () => {
       }
     });
 
-    test(`${type}: 승인 카드의 날짜·금액·내용·카테고리와 다르면 DELETE를 보내지 않는다`, async () => {
+    test(`${type}: 확인한 날짜·금액·내용·카테고리와 다르면 DELETE를 보내지 않는다`, async () => {
       for (const change of [
         { date: "2026-09-29T12:00:00" },
         { amount: 101 },

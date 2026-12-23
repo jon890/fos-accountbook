@@ -237,7 +237,7 @@ function updateSchema(expense: boolean) {
     );
 }
 
-// 승인 카드에서 UUID만 보고 삭제하지 않도록 재조회한 대상의 내용을 함께 받는다.
+// UUID만 보고 삭제하지 않도록 재조회한 대상의 내용을 함께 받는다.
 // 표시용 필드는 DELETE 요청 본문으로 전달하지 않는다.
 function deleteSchema(expense: boolean) {
   return z.strictObject({
@@ -439,7 +439,7 @@ export class AccountbookTools {
     )
       throw new SelectionError(
         "ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH",
-        "현재 기록이 승인한 삭제 대상과 다릅니다. 다시 조회하고 새 승인 요청을 만들어 주세요.",
+        "현재 기록이 확인한 삭제 대상과 다릅니다. 다시 조회해 확인받아 주세요.",
       );
   }
 

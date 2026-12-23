@@ -69,7 +69,7 @@ test("시각을 생략하면 서버 시각을 쓰고 오프셋 없는 입력은 
   expect(calls).toHaveLength(1);
 });
 
-test("승인한 UUID와 이름을 다시 검사하고 PUT에는 서버가 받는 필드만 넣는다", async () => {
+test("받은 UUID와 이름을 다시 검사하고 PUT에는 서버가 받는 필드만 넣는다", async () => {
   const { call, calls } = setup((url, req) => {
     if (url.pathname.endsWith("/categories")) return response([active]);
     if (req.method === "PUT") return response({ ...goal, version: 1, items: [item] });
@@ -92,7 +92,7 @@ test.each([
   [{ items: [{ ...item, amount: 0.01 }] }, "ACCOUNTBOOK_INVALID_INPUT"],
   [{ items: [{ ...item, reason: "두\n줄" }] }, "ACCOUNTBOOK_INVALID_INPUT"],
   [{ items: [item, item] }, "ACCOUNTBOOK_INVALID_INPUT"],
-] as const)("승인 입력 %j을 요청 전에 검증한다", async (override, code) => {
+] as const)("저장 입력 %j을 요청 전에 검증한다", async (override, code) => {
   const { call, calls } = setup(() => response(goal));
   expect((await call("update_monthly_goals", { ...input, ...override })).error.code).toBe(code);
   expect(calls).toEqual([]);
@@ -103,7 +103,7 @@ test.each([
   [[{ ...active, name: "새 이름" }], "ACCOUNTBOOK_GOAL_CATEGORY_CHANGED"],
   [[{ ...active, type: "INCOME" }], "ACCOUNTBOOK_GOAL_CATEGORY_CHANGED"],
   [[{ ...active, excludeFromBudget: true }], "ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED"],
-] as const)("달라진 카테고리 %j는 승인 실행에서도 쓰지 않는다", async (categories, code) => {
+] as const)("달라진 카테고리 %j는 저장 실행에서도 쓰지 않는다", async (categories, code) => {
   const { call, calls } = setup((url) => response(url.pathname.endsWith("/categories") ? categories : goal));
   expect((await call("update_monthly_goals", input)).error.code).toBe(code);
   expect(calls.every(({ init }) => init.method === "GET")).toBe(true);
@@ -149,7 +149,7 @@ test("서버의 409는 허용한 현재 목표 필드만 전하고 쓰기를 다
   expect(calls.filter(({ init }) => init.method === "PUT")).toHaveLength(1);
 });
 
-test("이미 달 버전이 달라졌으면 승인 실행에서 현재 값만 읽는다", async () => {
+test("이미 달 버전이 달라졌으면 저장 실행에서 현재 값만 읽는다", async () => {
   const current = { ...goal, version: 1, items: [{ ...item, amount: "10000.00" }] };
   const { call, calls } = setup(() => response(current));
   expect(await call("update_monthly_goals", input)).toMatchObject({
