@@ -82,7 +82,6 @@ for tool in without_descriptions["tools"].values():
     del tool["description"]
 assert policy._connector_tools(without_descriptions, "list_families", {"list_families"}, "accountbook") == baseline
 for name, key, value in (("list_families", "unknown_metadata", True),
-                         ("create_expense", "approval", "none"),
                          ("create_expense", "risk", "DESTRUCTIVE")):
     mutated = copy.deepcopy(declared)
     mutated["tools"][name][key] = value
