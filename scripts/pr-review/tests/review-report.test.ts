@@ -32,7 +32,7 @@ const thread = (over: Partial<Thread> = {}): Thread => ({
   path: "a.ts",
   line: 2,
   resolved: false,
-  body: "🟠 **P1**\n\n**문제**: 앞 지적",
+  body: "🔴 **P1**\n\n**문제**: 앞 지적",
   replies: [],
   ...over,
 });
@@ -63,11 +63,11 @@ test("막는 지적은 줄 댓글로 달고 P3 은 머지를 막지 않게 본�
   assert.equal(comments.length, 1);
   assert.deepEqual(
     { ...comments[0], body: comments[0].body.split("\n")[0] },
-    { path: "a.ts", side: "RIGHT", line: 2, body: "🟠 **P1**" },
+    { path: "a.ts", side: "RIGHT", line: 2, body: "🔴 **P1**" },
   );
   assert.match(comments[0].body, /\*\*문제\*\*: 값이/);
   assert.match(body, /P0 0건, P1 1건, P2 0건, P3 1건/);
-  assert.match(body, /🔵 \*\*P3\*\* `a\.ts:2`\n\n이름을 바꾼다/);
+  assert.match(body, /🟡 \*\*P3\*\* `a\.ts:2`\n\n이름을 바꾼다/);
 });
 
 test("PR 에 없는 줄의 막는 지적은 가까운 줄에 달고 원래 위치를 적는다", () => {
@@ -110,7 +110,7 @@ test("해결로 닫혔지만 남아 있는 앞 지적은 새 댓글로 다시 �
     [3, 7],
     "다음 실행이 원래 스레드를 또 열지 않는다",
   );
-  assert.match(comments[0].body, /^🟠 \*\*P1\*\*\n/);
+  assert.match(comments[0].body, /^🔴 \*\*P1\*\*\n/);
   assert.match(comments[0].body, /아직 비어 있다/);
 });
 

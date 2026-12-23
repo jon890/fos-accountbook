@@ -37,9 +37,9 @@ export type Mark = {
 // 표시는 docs/code-review.md 의 등급 표가 정한다.
 const BADGES: Record<Severity, string> = {
   P0: "🔴 **P0**",
-  P1: "🟠 **P1**",
-  P2: "🟡 **P2**",
-  P3: "🔵 **P3**",
+  P1: "🔴 **P1**",
+  P2: "🟠 **P2**",
+  P3: "🟡 **P3**",
 };
 const STATUS: Record<PreviousStatus, string> = {
   fixed: "반영됨",
