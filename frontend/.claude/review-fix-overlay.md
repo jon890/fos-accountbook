@@ -11,7 +11,7 @@
 ## 검증 명령
 
 `implementation-overlay.md` 의 「통합 검증 명령」 을 쓴다.
-Codex 줄 댓글의 배지에서 읽은 등급은 [저장소 공통 오버레이](../../.claude/review-fix-overlay.md) 에 따라 분류한다.
+리뷰 댓글의 등급은 [저장소 공통 오버레이](../../.claude/review-fix-overlay.md) 에 따라 읽고 분류한다.
 
 ## 반복될 지적을 넣을 곳
 

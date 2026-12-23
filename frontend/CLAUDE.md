@@ -36,7 +36,7 @@
 | URL searchParams 기반 input/필터 | [ADR-F17](docs/adr/ADR-F17-search-params-draft.md) — useEffect 안 setState 금지, `draft ?? current` derived value 패턴 |
 | Jest 테스트 추가 | [ADR-F09](docs/adr/ADR-F09-jest-mock-testing.md) — MSW 아닌 jest.mock 방식 |
 | 실시간 업데이트 vs revalidate | [ADR-F10](docs/adr/ADR-F10-recurring-server-actions.md) — Server Action + `revalidatePath` 유지 |
-| PR 코드 리뷰 방식 수정 | [ADR-M04](../docs/adr/ADR-M04-codex-cloud-code-review.md) — Codex 클라우드 리뷰와 머지 관문 |
+| PR 코드 리뷰 방식 수정 | [ADR-M05](../docs/adr/ADR-M05-claude-pr-review.md) — Claude 리뷰와 머지 관문 |
 | 디자인 lint 규칙 켜기 / 예외 추가 | [ADR-F43](docs/adr/ADR-F43-design-lint-ratchet.md) — 0건이 된 규칙만 켜고, 예외는 설정 파일에 이유와 함께 둔다 |
 
 ---

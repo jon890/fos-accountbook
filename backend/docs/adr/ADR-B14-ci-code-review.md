@@ -4,7 +4,7 @@
 
 **status**: superseded
 
-**대체 이력**: 모노레포 통합 당시 [ADR-F11](../../../frontend/docs/adr/ADR-F11-ci-code-review.md) 로 대체됐다. 현재 리뷰 방식은 [ADR-M04](../../../docs/adr/ADR-M04-codex-cloud-code-review.md) 가 정한다.
+**대체 이력**: 모노레포 통합 당시 [ADR-F11](../../../frontend/docs/adr/ADR-F11-ci-code-review.md) 로 대체됐다. 현재 리뷰 방식은 [ADR-M05](../../../docs/adr/ADR-M05-claude-pr-review.md) 가 정한다.
 
 **핵심 결정 사항**:
 
