@@ -54,6 +54,12 @@ test("예산 제외 스위치는 가로로 긴 막대로 표시하고 터치 영
 
   const toggle = page.getByRole("switch", { name: "예산에서 제외" });
   await toggle.scrollIntoViewIfNeeded();
+  // 입력 창이 커지며 열리는 동안에는 boundingBox 가 축소된 높이를 준다. 애니메이션이 끝난 뒤에 잰다.
+  await page
+    .locator('[data-slot="dialog-content"], [data-slot="sheet-content"]')
+    .evaluate((surface) =>
+      Promise.all(surface.getAnimations().map((animation) => animation.finished)),
+    );
   const toggleBox = await toggle.boundingBox();
   const trackBox = await toggle.locator('[data-slot="switch-track"]').boundingBox();
   if (!toggleBox || !trackBox) {
