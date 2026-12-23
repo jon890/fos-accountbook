@@ -1,3 +1,8 @@
 allowBuilds:
   # `@parcel/watcher` uses the prebuilt binary for each supported platform.
   '@parcel/watcher': false
+# Dependabot 보안 경고. 상위 패키지(jest 30.5, test-exclude)가 아직 취약한 메이저를 요구하고
+# 같은 메이저에는 수정 버전이 없어 해당 범위만 올린다. 상위 패키지가 올라가면 지운다.
+overrides:
+  'glob@>=13.0.5 <14.0.6': ^14.0.6
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
