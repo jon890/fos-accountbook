@@ -108,13 +108,15 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 `get_budget_summary` 는 선택 입력 `familyUuid` 와 필수 `month`(`YYYY-MM`)를 받아 가계부의 `dashboard/budget-summary`, `budget-items`, `categories` 를 읽는다. 반환 형식은 다음과 같다.
 
 ```text
-{ month, total: { spent, limit }, living: { spent, limit }, allocationExceeded,
-  items: [{ uuid, name, limit, spent, categories: [{ uuid, name }] }] }
+{ month, total: { spent, limit, remaining }, living: { spent, limit, remaining }, allocationExceeded,
+  items: [{ uuid, name, limit, spent, remaining, categories: [{ uuid, name }] }] }
 ```
 
-- 금액은 0 이상의 유한한 숫자다. 서버가 숫자 문자열로 주면 숫자로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
+- `spent` 와 `limit` 은 0 이상의 유한한 숫자다. 서버가 숫자 문자열로 주면 숫자로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
+- `remaining` 은 남은 돈이다. 도구가 `limit` 에서 `spent` 를 빼서 넣으며, 넘게 썼으면 음수 그대로다.
+- 한도를 정하지 않았으면 `remaining` 은 `null` 이다. 항목은 `limit` 이 0일 때, 예산과 생활비는 `total.limit` 이 0일 때다. 빼면 쓴 돈만큼 마이너스로 잘못 읽힌다.
 - `total.limit` 이 0이면 월 예산이 없다. 이때 예산과 생활비의 한도를 판정하지 않는다.
-- `total.limit` 이 0보다 크면 생활비 한도 0은 「남은 한도 0」이다. 항목은 `limit` 이 0보다 클 때만 한도를 판정한다.
+- `total.limit` 이 0보다 크면 생활비 한도 0은 항목 한도가 월 예산을 다 차지한 「남은 한도 0」이고, `remaining` 은 쓴 돈만큼 음수다. 항목은 `limit` 이 0보다 클 때만 한도를 판정한다.
 - `items` 순서는 서버 순서다. 항목 카테고리는 `budget-items` 의 `categoryUuids` 를 카테고리 목록 이름과 짝지으며 목록에 없으면 `name: null` 이다.
 - `budget-summary` 의 항목이 `budget-items` 에 없으면 두 요청 사이에 항목이 바뀐 것이므로 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
 - 연동 토큰이 예산 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN` 이다.
