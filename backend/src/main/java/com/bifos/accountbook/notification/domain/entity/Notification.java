@@ -79,7 +79,7 @@ public class Notification {
   @Column(name = "alert_month", nullable = false, length = 7)
   private String yearMonth;
 
-  /** 반복 수입 알림의 실제 처리일(한국 업무 날짜). 다른 알림은 NULL 이다. */
+  /** 반복 지출·수입 알림의 실제 처리일(한국 업무 날짜). 예산 알림은 NULL 이다. */
   @Column(name = "processed_date")
   private LocalDate processedDate;
 

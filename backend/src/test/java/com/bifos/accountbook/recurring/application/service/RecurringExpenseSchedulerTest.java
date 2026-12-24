@@ -19,24 +19,19 @@ import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.recurring.application.event.RecurringExpenseCreatedEvent;
 import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
+import com.bifos.accountbook.shared.MutableClock;
 import com.bifos.accountbook.shared.TestFixturesSupport;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -46,21 +41,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @DisplayName("RecurringExpenseScheduler 통합 테스트")
 @RecordApplicationEvents
-@Import(RecurringExpenseSchedulerTest.TestClockConfig.class)
+@Import(MutableClock.Config.class)
 class RecurringExpenseSchedulerTest extends TestFixturesSupport {
 
   private static final LocalDate FIXED_DATE = LocalDate.of(2025, 3, 15);
-  private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
 
-  @TestConfiguration
-  static class TestClockConfig {
-    @Bean
-    @Primary
-    public Clock testClock() {
-      Instant instant = FIXED_DATE.atStartOfDay(ZONE).toInstant();
-      return Clock.fixed(instant, ZONE);
-    }
-  }
+  @Autowired private MutableClock clock;
 
   @Autowired private RecurringExpenseScheduler scheduler;
 
@@ -92,6 +78,7 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
 
   @BeforeEach
   void setUp() {
+    clock.setTo(FIXED_DATE.atStartOfDay());
     user = fixtures.getDefaultUser();
     family = fixtures.getDefaultFamily();
     category = fixtures.getDefaultCategory();
@@ -316,7 +303,7 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
   }
 
   @Test
-  @DisplayName("반복 지출 생성 알림은 활성 구성원마다 한 번만 생성한다")
+  @DisplayName("반복 지출 생성 알림은 같은 날 활성 구성원마다 한 번만 생성한다")
   void shouldCreateRecurringExpenseNotificationForEachActiveMember() {
     User secondUser = fixtures.users.getOtherUser();
     addMember(secondUser, FamilyMemberStatus.ACTIVE);
@@ -328,6 +315,44 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
 
     assertThat(recurringNotificationsFor(user)).hasSize(1);
     assertThat(recurringNotificationsFor(secondUser)).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("같은 달이라도 반복 지출을 등록한 날마다 구성원에게 알림을 하나씩 만든다")
+  void shouldCreateRecurringExpenseNotificationOnEachDayInSameMonth() {
+    User secondUser = fixtures.users.getOtherUser();
+    addMember(secondUser, FamilyMemberStatus.ACTIVE);
+    fixtures.recurringExpenses.recurringExpense(family, category).dayOfMonth(5).build();
+    fixtures.recurringExpenses.recurringExpense(family, category).dayOfMonth(25).build();
+
+    clock.setTo(LocalDate.of(2025, 3, 5).atTime(1, 0));
+    scheduler.generateRecurringExpenses();
+    clock.setTo(LocalDate.of(2025, 3, 25).atTime(1, 0));
+    scheduler.generateRecurringExpenses();
+
+    for (User recipient : List.of(user, secondUser)) {
+      assertThat(recurringNotificationsFor(recipient))
+          .extracting(Notification::getProcessedDate)
+          .containsExactlyInAnyOrder(LocalDate.of(2025, 3, 5), LocalDate.of(2025, 3, 25));
+    }
+  }
+
+  @Test
+  @DisplayName("같은 날 배치가 두 번 돌면 두 번째에 새로 등록한 지출이 있어도 알림은 하나다")
+  void shouldCreateOneRecurringExpenseNotificationWhenRunTwiceOnSameDay() {
+    fixtures.recurringExpenses.recurringExpense(family, category).dayOfMonth(15).build();
+    // 한국 날짜는 3월 15일로 같지만 UTC 날짜는 14일과 15일로 다르다.
+    clock.setTo(FIXED_DATE.atTime(1, 0));
+    scheduler.generateRecurringExpenses();
+
+    fixtures.recurringExpenses.recurringExpense(family, category).dayOfMonth(15).build();
+    clock.setTo(FIXED_DATE.atTime(23, 0));
+    scheduler.generateRecurringExpenses();
+
+    assertThat(events.stream(RecurringExpenseCreatedEvent.class).count()).isEqualTo(2);
+    assertThat(recurringNotificationsFor(user))
+        .extracting(Notification::getProcessedDate)
+        .containsExactly(FIXED_DATE);
   }
 
   @Test
