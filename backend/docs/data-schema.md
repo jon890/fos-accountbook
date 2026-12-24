@@ -18,7 +18,7 @@
 ### 값
 
 - 내부 키는 숫자이고 밖에는 UUID 만 보인다([ADR-B02](adr/ADR-B02-uuid-dual-key.md)).
-- 지울 때는 행을 남기고 상태를 바꾼다([ADR-B03](adr/ADR-B03-soft-delete-strategy.md)). 예산 항목의 카테고리 묶음과 월 목표의 항목은 상태가 없어 행을 실제로 지운다.
+- 지울 때는 행을 남기고 상태를 바꾼다([ADR-B03](adr/ADR-B03-soft-delete-strategy.md)). 초대, 예산 항목의 카테고리 묶음, 월 목표의 항목은 행을 실제로 지운다.
 - 거래와 반복 설정은 카테고리를 UUID 로만 가리킨다. 소속과 종류는 서비스가 확인한다([ADR-B05](adr/ADR-B05-category-cache-strategy.md)).
 - 금액은 `BigDecimal` 로 다룬다([ADR-B07](adr/ADR-B07-bigdecimal-money-handling.md)).
 - 만든 시각과 고친 시각은 JPA Auditing 이 서버의 기본 시간대로 채운다. 「오늘」 과 「이번 달」 은 한국 날짜로 따로 구한다([ADR-B21](adr/ADR-B21-business-date-asia-seoul.md)).
@@ -54,13 +54,13 @@
 | --- | --- |
 | 공통 응답 틀과 쪽 나누기 | [공통 DTO](../src/main/java/com/bifos/accountbook/shared/dto) |
 | 오류 코드와 HTTP 상태 | [ErrorCode](../src/main/java/com/bifos/accountbook/shared/exception/ErrorCode.java) |
-| 로그인, 토큰 갱신, 프로필 | [컨트롤러](../src/main/java/com/bifos/accountbook/user/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/user/application/dto) |
+| 로그인, 토큰 갱신, 프로필 | [컨트롤러](../src/main/java/com/bifos/accountbook/user/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/user/application/dto), [토큰 갱신 요청](../src/main/java/com/bifos/accountbook/user/presentation/dto) |
 | 가족과 구성원 | [컨트롤러](../src/main/java/com/bifos/accountbook/family/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/family/application/dto) |
 | 초대 | [컨트롤러](../src/main/java/com/bifos/accountbook/invitation/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/invitation/application/dto) |
 | 카테고리 | [컨트롤러](../src/main/java/com/bifos/accountbook/category/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/category/application/dto) |
 | 지출 | [컨트롤러](../src/main/java/com/bifos/accountbook/expense/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/expense/application/dto) |
 | 수입 | [컨트롤러](../src/main/java/com/bifos/accountbook/income/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/income/application/dto) |
-| 반복 지출과 반복 수입 | [컨트롤러](../src/main/java/com/bifos/accountbook/recurring/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/recurring/application/dto) |
+| 반복 지출과 반복 수입 | [컨트롤러](../src/main/java/com/bifos/accountbook/recurring/presentation/controller), [요청과 응답 DTO](../src/main/java/com/bifos/accountbook/recurring/presentation/dto), [서비스 DTO](../src/main/java/com/bifos/accountbook/recurring/application/dto) |
 | 예산 항목 | [컨트롤러](../src/main/java/com/bifos/accountbook/budgetitem/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/budgetitem/application/dto) |
 | 월 목표와 진행 | [컨트롤러](../src/main/java/com/bifos/accountbook/monthlygoal/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/monthlygoal/application/dto) |
 | 할부 | [컨트롤러](../src/main/java/com/bifos/accountbook/installment/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/installment/application/dto) |
