@@ -10,9 +10,11 @@ export interface InvitationResponse {
   familyUuid: string;
   familyName: string | null;
   token: string;
+  // 만료와 사용 여부는 응답에 따로 없다. 서비스가 status 와 expiresAt 으로 계산한다
   status: string; // "PENDING" | "ACCEPTED" | "EXPIRED" | "CANCELLED"
   expiresAt: string;
   createdAt: string;
+  // inviter 와 memberCount 는 로그인 전에도 여는 토큰 조회에서만 온다. 그래서 이름과 사진만 싣는다
   inviter: { name: string | null; avatarUrl: string | null } | null;
   memberCount: number | null;
 }
@@ -21,7 +23,8 @@ export interface InvitationResponse {
  * 초대장 생성 요청
  */
 export interface CreateInvitationRequest {
-  expiresInHours?: number; // 기본값: 72시간 (3일)
+  // 백엔드가 읽는 이름은 expirationHours 라 이 값은 쓰이지 않는다. 만료는 백엔드 기본값인 72시간이다
+  expiresInHours?: number;
 }
 
 /**

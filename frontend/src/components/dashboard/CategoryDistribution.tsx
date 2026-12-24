@@ -21,6 +21,7 @@ const CategoryDistributionChart = dynamic(
   },
 );
 
+/** 지금은 쓰는 화면이 없다. 뒤에 정리하려고 남겨 두었다 */
 export function CategoryDistribution({ breakdown }: CategoryDistributionProps) {
   const { totalExpense, items } = breakdown;
   const isEmpty = items.length === 0;

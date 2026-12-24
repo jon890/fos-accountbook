@@ -67,6 +67,7 @@ export async function getMonthlyCategoryBreakdown(
   };
 }
 
+/** 지금은 부르는 화면이 없다. 뒤에 정리하려고 남겨 두었다 */
 export async function getRecentExpenses(
   familyUuid: string,
   limit: number = 10,
