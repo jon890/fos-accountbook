@@ -1,6 +1,6 @@
 # fos-accountbook 프론트엔드 테스트 전략
 
-> 최종 업데이트: 2026-10-01
+> 최종 업데이트: 2026-12-24
 
 ## 1. 테스트 피라미드
 
@@ -24,6 +24,7 @@
 | Component | Testing Library                   | UI 컴포넌트 렌더링과 사용자 동작               | `pnpm test` |
 | Contract  | openapi-typescript + tsc           | 백엔드 API 스키마와 프론트 타입 동기화 검증     | CI pipeline |
 | Browser   | Playwright + 가짜 백엔드           | 모바일과 데스크톱 폭에서 화면 배치와 여백 검증  | `pnpm test:browser`, CI browser job |
+| E2E       | Playwright + 가짜 백엔드 + 느린 프록시 | 느린 망과 여러 탭에서 가족을 바꾸는 중의 화면과 저장 검증 | `pnpm test:e2e`, CI e2e job |
 
 ---
 
@@ -180,6 +181,12 @@ jobs:
 1. 그 화면이 부르는 백엔드 경로를 가짜 백엔드에 더한다.
 2. `browser/{화면}.spec.ts` 를 만든다.
 
+### 가족 전환 테스트 (`e2e/`)
+
+- `family-switch-race.e2e.ts`: 전환 전에 떠난 화면 요청의 응답이 늦게 와도 새 가족의 화면과 저장이 유지되는지 확인한다.
+- `family-mismatch.e2e.ts`: 다른 탭이 가족을 바꿨는데 이 탭은 이전 가족을 보일 때, 저장하지 않고 알리는지 확인한다.
+- 지연은 로컬에서 0.2초, 0.8초, 2초를 모두 돌리고 CI 에서는 0.8초만 돌린다. 세 값을 모두 돌리면 화면 테스트보다 오래 걸린다. 고치기 전 코드에서 0.8초와 2초는 30번 모두 실패하고 0.2초는 4번만 실패해, 0.8초 하나로도 결함을 잡는다.
+
 ---
 
 ## 7. 실행 방법
@@ -199,4 +206,7 @@ pnpm exec tsc --noEmit
 
 # 브라우저 테스트 (처음 한 번 pnpm exec playwright install chromium)
 pnpm test:browser
+
+# 느린 망과 여러 탭의 가족 전환 테스트
+pnpm test:e2e
 ```
