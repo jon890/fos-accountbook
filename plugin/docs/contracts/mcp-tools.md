@@ -18,9 +18,22 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 카테고리는 UUID 와 이름 가운데 하나 이상으로 고른다. 둘을 함께 받으면 같은 카테고리를 가리킬 때만 쓰고, 다르면 `ACCOUNTBOOK_CATEGORY_SELECTION` 을 반환한다.
 지출은 `EXPENSE`, 수입은 `INCOME` 카테고리에서만 찾는다. 다른 종류를 선택하면 변경 요청 없이 `ACCOUNTBOOK_CATEGORY_SELECTION` 과 해당 종류의 이름 목록을 반환한다.
 
+## 결제수단
+
+결제수단은 가족이 함께 쓰는 카드, 계좌 같은 이름이며 지출에만 있다. 이름만 받고, 같은 이름인지는 가계부 서버가 정한다([결제수단 설계](../../../docs/features/payment-method/design.md)).
+
+- `list_payment_methods` 는 삭제하지 않은 결제수단을 `{ uuid, name }[]` 로 이름순으로 반환한다.
+- `create_expense`, `update_expense`, `list_expenses` 는 `paymentMethodName` 을 받는다. 공백을 정리한 뒤 1~50자다.
+- 대소문자와 연속 공백만 다른 이름은 같은 결제수단이다.
+- 등록과 수정은 서버의 추가 API 로 이름을 UUID 로 바꾼 뒤 지출을 보낸다. 있으면 그것을 쓰고, 삭제한 이름이면 되살리고, 없으면 만든다. 새로 만들었을 때만 결과에 `paymentMethodCreated: true` 가 있다.
+- 카테고리를 고르지 못하면 결제수단을 추가하지 않는다. 결제수단 추가가 실패하면 지출을 보내지 않는다. 추가는 다시 불러도 안전하므로 이때의 연결 실패와 5xx 는 `ACCOUNTBOOK_OUTCOME_UNKNOWN` 이 아니라 조회와 같은 오류다.
+- 결제수단을 새로 만든 뒤 지출 요청이 실패하면 결제수단은 남는다. 다시 부르면 있는 것으로 나오므로 이 오류의 `error` 옆에 `paymentMethodCreated: true` 를 둔다.
+- `update_expense` 는 `clearPaymentMethod: true` 로 결제수단을 비운다. `paymentMethodName` 과 함께 보내면 `ACCOUNTBOOK_INVALID_INPUT` 이다.
+- 조회는 결제수단을 만들지 않는다. `list_expenses` 에 목록에 없는 이름을 주면 `ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND` 와 고를 수 있는 이름을 반환한다. 삭제한 결제수단으로는 거를 수 없다.
+
 ## 목록
 
-목록은 `startDate`, `endDate`(유효한 `YYYY-MM-DD`), `limit`(1~100, 기본 20), `page`(0부터), `output` 을 받는다.
+목록은 `startDate`, `endDate`(유효한 `YYYY-MM-DD`), `limit`(1~100, 기본 20), `page`(0부터), `output` 을 받는다. 지출은 `paymentMethodName` 으로 거를 수 있고 파일 출력에도 적용된다.
 
 `output` 은 `inline`(기본) 또는 `file` 이다. `inline` 은 한 페이지의 `items`, `totalElements`, `totalPages`, `currentPage` 를 반환한다.
 거래 응답은 REST API 의 `data` 를 MCP text JSON 으로 전달한다.
@@ -35,6 +48,8 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `netAmount` | 실부담액. 서버가 `amount` 에서 `refundAmount` 를 뺀 값이다 |
 
 환급 필드가 없던 백엔드로 되돌리면 도구가 `0`, `null`, `amount` 로 채운다.
+
+지출의 `paymentMethodUuid`, `paymentMethodName` 은 결제수단이며 없으면 `null` 이다. 삭제한 결제수단도 이름이 나온다. 이 필드가 없던 백엔드로 되돌리면 도구가 `null` 로 채운다.
 
 ### 목록 파일
 
@@ -56,6 +71,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `categoryExcludeFromBudget` | 지출만. 그 카테고리의 예산 제외 표시이며 카테고리 목록에 없으면 `false` 다 |
 | `countsTowardBudget` | 지출만. 아래 [예산 대상 판정](#예산-대상-판정)의 결과 |
 | `refundAmount`, `refundedOn`, `netAmount` | 지출만. 뜻은 위 [목록](#목록)의 표와 같다. 두 금액은 원 단위 정수이며 0 일 수 있다 |
+| `paymentMethodName` | 지출만. 결제수단 이름이며 없으면 `null` 이다 |
 
 지출의 합계는 `netAmount`, 수입의 합계는 `amount` 로 낸다. 서버의 예산 합계도 실부담액이다.
 
@@ -82,6 +98,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 - `description` 은 최대 1000자이며, 지출만 `excludeFromBudget` 을 받는다.
 - 지출은 `refundAmount`(0 이상 정수)와 `refundedOn`(`YYYY-MM-DD`)도 받는다. 수정은 둘 중 하나만 보내도 된다. 생략했을 때와 0 을 보냈을 때의 결과는 [지출 환급액 설계](../../../docs/features/expense-reimbursement/design.md#api)를 따른다.
 - 환급액이 결제 금액보다 크면 `ACCOUNTBOOK_BAD_REQUEST` 이고 `message` 가 그 이유를 알린다. 결제 금액을 환급액보다 작게 고칠 때도 같다.
+- 지출은 [결제수단](#결제수단)도 받는다.
 - 수정은 바꿀 필드만 받는다. 카테고리는 등록과 같은 규칙으로 고른다.
 - 입력 스키마에서 수정과 삭제는 `confirmed: true` 가 필수다. 스킬은 사용자 확인 뒤 이 값을 전달하며, 도구는 부르면 바로 실행된다.
 - 반복지출에서 생성된 지출을 수정하면 그 기록 하나만 바뀌고 반복지출 설정은 그대로다. 설정은 `update_recurring_expense` 로 고친다.
@@ -148,7 +165,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 
 ## 오류
 
-오류는 MCP `isError: true` 와 `{ error: { code, message } }` 로 반환한다. 화면 가져오기 오류의 추가 필드와 월 목표의 `details` 는 `error` 옆에 놓인다.
+오류는 MCP `isError: true` 와 `{ error: { code, message } }` 로 반환한다. 화면 가져오기 오류의 추가 필드, 월 목표의 `details`, 결제수단을 만들었다는 `paymentMethodCreated` 는 `error` 옆에 놓인다.
 
 입력 스키마 오류도 SDK 글이 아니라 `ACCOUNTBOOK_INVALID_INPUT` 으로 반환한다. fos-assistant 는 JSON 이 아닌 오류 글을 `unavailable` 로 기록하기 때문이다.
 
@@ -158,10 +175,10 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `ACCOUNTBOOK_FORBIDDEN` | 403 또는 접근할 수 없는 기본 가족 |
 | `ACCOUNTBOOK_NOT_FOUND` | 404 |
 | `ACCOUNTBOOK_BAD_REQUEST` | 나머지 HTTP 4xx |
-| `ACCOUNTBOOK_UNAVAILABLE` | 조회의 HTTP 5xx |
-| `ACCOUNTBOOK_NETWORK` | 조회의 연결, redirect, timeout 실패 |
+| `ACCOUNTBOOK_UNAVAILABLE` | 조회나 결제수단 추가의 HTTP 5xx |
+| `ACCOUNTBOOK_NETWORK` | 조회나 결제수단 추가의 연결, redirect, timeout 실패 |
 | `ACCOUNTBOOK_OUTCOME_UNKNOWN` | 등록·수정·삭제 요청을 보낸 뒤의 연결 실패, HTTP 5xx, 읽을 수 없는 2xx 응답. 변경 결과 재조회 필요 |
-| `ACCOUNTBOOK_INVALID_RESPONSE` | 조회 응답의 JSON 또는 필수 구조를 확인할 수 없음 |
+| `ACCOUNTBOOK_INVALID_RESPONSE` | 조회나 결제수단 추가 응답의 JSON 또는 필수 구조를 확인할 수 없음 |
 | `ACCOUNTBOOK_OUTPUT_UNAVAILABLE` | 파일 출력 설정이 비었거나 파일을 쓸 수 없음 |
 | `ACCOUNTBOOK_OUTPUT_LIMIT` | 목록 파일 출력이 10,000건 또는 100페이지를 초과함 |
 | `ACCOUNTBOOK_CONFIG` | 주소, 토큰, 기본 가족 설정 오류 |
@@ -169,6 +186,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH` | 삭제 직전의 기록이 확인한 값과 다름. DELETE 없이 재조회와 다시 확인 필요 |
 | `ACCOUNTBOOK_FAMILY_SELECTION`, `ACCOUNTBOOK_NO_FAMILY` | 가족 선택 필요 또는 가족 없음 |
 | `ACCOUNTBOOK_CATEGORY_SELECTION` | 거래 종류에 맞는 카테고리가 없거나, 같은 종류 안에서 이름이 중복되거나, UUID 와 이름이 서로 다른 카테고리를 가리킴 |
+| `ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND` | 지출 목록을 거를 결제수단 이름이 목록에 없음. `message` 에 고를 수 있는 이름이 있다 |
 | `ACCOUNTBOOK_GOAL_CHANGED` | 월 목표 버전이 다름 |
 | `ACCOUNTBOOK_GOAL_CATEGORY_CHANGED` | 월 목표로 받은 카테고리와 현재 목록이 다름 |
 | `ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE`, `ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED` | 목표를 저장할 수 없는 달, 예산에서 제외한 카테고리 |

@@ -69,6 +69,7 @@
 
 - 새 도구 `list_payment_methods`(`READ`, 승인 없음)는 `{ uuid, name }[]` 를 준다.
 - `create_expense`, `update_expense`, `list_expenses` 에 `paymentMethodName`(1~50자)을 더한다. `update_expense` 는 `clearPaymentMethod: true` 도 받는다. 등록과 수정은 추가 API 로 UUID 를 얻고, 응답의 `created` 가 참이면 결과에 `paymentMethodCreated: true` 를 넣는다. `list_expenses` 는 목록에서 이름을 찾고, 없으면 `ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND` 와 이름 목록을 준다. 조회는 결제수단을 만들지 않는다.
+- 추가 API 는 다시 불러도 안전하므로 연결 실패와 5xx 를 결과 불명이 아니라 다시 시도할 수 있는 오류로 준다. 이때 지출은 보내지 않는다. 결제수단을 새로 만든 뒤 지출이 실패하면 오류 옆에 `paymentMethodCreated: true` 를 둔다. 다시 부르면 있는 것으로 나와 만든 사실을 알릴 기회가 없다.
 - 목록 파일의 지출에 `paymentMethodName` 칸을 더한다.
 - 스킬에는 "비슷한 이름이 목록에 있으면 그 이름을 쓴다" 를 적는다. 본문 길이 제한에 걸리면 `references/` 로 옮긴다.
 
@@ -80,7 +81,7 @@
 
 지출의 기존 기록은 날짜와 금액이 같은 것 가운데 아래 순서로 한 건씩 짝짓는다. 이름은 백엔드와 같이 공백을 정리하고 소문자로 바꿔 비교한다.
 
-1. `exact`: 설명과 결제수단 이름이 모두 같다. 둘 다 결제수단이 없는 것도 같다고 본다. 또는 기록의 설명이 옛 형식 `설명 | 결제수단` 과 같다. 이때 기록에 달린 결제수단은 보지 않는다.
+1. `exact`: 설명과 결제수단 이름이 모두 같다. 둘 다 결제수단이 없는 것도 같다고 본다. 또는 기록의 설명이 옛 형식 `설명 | 결제수단` 과 같다. 이때 기록에 달린 결제수단은 보지 않는다. 이름까지 같은 기록을 옛 형식 기록보다 먼저 짝짓는다. 두 형식이 섞인 날에 다른 거래의 짝을 가져가지 않게 하려는 것이다.
 2. `description-only`: 설명만 같다. 기록의 결제수단이 없거나 이름이 다른 경우다. 지금처럼 미리보기에서 따로 보여 사용자가 확인한다.
 
 완전한 하루의 거래만 가져오므로 설명과 금액이 같고 카드만 다른 두 거래도 한 건씩 짝지어 구별된다. 결제수단의 이름을 바꾼 뒤 다시 가져와도 새 거래로 보지 않는다. 묶음 ID 의 계산은 지금 방식을 유지한다.
@@ -138,4 +139,4 @@ PR 2 와 3 은 함께 진행할 수 있다. PR 1 은 환급액 기능(#571)의 �
 
 - PR 1: `backend` 의 새 모듈 `paymentmethod`, `expense` 의 엔티티, 요청과 응답 DTO, 서비스, 저장소, 컨트롤러, `ErrorCode`, `ApiTokenAccessPolicy`, 새 마이그레이션, `backend/docs` 의 `data-schema.md`, `flow.md`, `code-architecture.md`. 웹은 `frontend/src/types/expense.ts` 와 `frontend/src/lib/schemas/responses/transaction.ts`.
 - PR 2: `frontend/src/components/transactions` 의 `forms/TransactionFormFields.tsx`, `dialogs/AddTransactionDialog.tsx`, `dialogs/EditTransactionDialog.tsx`, `TransactionRow.tsx`. `frontend/src/actions/expense`, `frontend/src/services/expense`, 내역 화면의 `_components/filter-state.ts`, `_components/FilterSheet.tsx`, `_components/FilterChips.tsx`, `_components/TransactionsTabs.tsx`, `_components/TransactionsPageClient.tsx`, `page.tsx`, `frontend/src/components/expenses/list`(필터 적용 여부 판단 포함), `frontend/src/lib/client/refresh-after-family-switch.ts`. 새 화면 `payment-methods` 와 메뉴, `frontend/browser/fake-backend.mjs`, `frontend/docs/features` 의 `transaction-entry` 와 `transaction-list`.
-- PR 3: `plugin/src` 의 `tools.ts`, `client.ts`, `screenshot-contracts.ts`, `screenshot-tools.ts`, `connector.json`, `docs/contracts` 의 `mcp-tools.md` 와 `screenshot-import.md`, 스킬, `CHANGELOG.md`, 버전, `dist` 번들.
+- PR 3: `plugin/src` 의 `tools.ts`, `client.ts`, `payment-methods.ts`(새 파일), `screenshot-contracts.ts`, `screenshot-tools.ts`, `connector.json`, `docs/contracts` 의 `mcp-tools.md` 와 `screenshot-import.md`, 스킬, `CHANGELOG.md`, 버전, `dist` 번들.
