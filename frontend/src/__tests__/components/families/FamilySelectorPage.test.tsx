@@ -1,3 +1,6 @@
+jest.mock("@/actions/family/refresh-family-views-action", () => ({
+  refreshFamilyViewsAction: jest.fn().mockResolvedValue({ success: true, data: undefined }),
+}));
 jest.mock("@/actions/family/get-families-action", () => ({
   getFamiliesAction: jest.fn(),
 }));
@@ -8,17 +11,20 @@ jest.mock("@/actions/user/set-default-family-action", () => ({
   setDefaultFamilyAction: jest.fn(),
 }));
 
-const mockRefreshSession = jest.fn().mockResolvedValue(undefined);
+const mockRefreshSession = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/client/use-session-refresh", () => ({
   useSessionRefresh: () => ({ refreshSession: mockRefreshSession }),
 }));
 jest.mock("@/lib/client/navigation", () => ({ useAppRouter: jest.fn() }));
+jest.mock("@/lib/client/load-document", () => ({ loadDocument: jest.fn() }));
 jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 
 import { getFamiliesAction } from "@/actions/family/get-families-action";
 import { setDefaultFamilyAction } from "@/actions/user/set-default-family-action";
 import { getUserProfileAction } from "@/actions/user/get-user-profile-action";
 import { FamilySelectorPage } from "@/components/families/FamilySelectorPage";
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
+import { loadDocument } from "@/lib/client/load-document";
 import { useAppRouter } from "@/lib/client/navigation";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -38,7 +44,7 @@ const family = {
 describe("FamilySelectorPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockRefreshSession.mockResolvedValue(undefined);
+    mockRefreshSession.mockResolvedValue(true);
     jest.mocked(getFamiliesAction).mockResolvedValue({
       success: true,
       data: [family],
@@ -83,6 +89,7 @@ describe("FamilySelectorPage", () => {
     expect(setDefaultFamilyAction).toHaveBeenCalledTimes(1);
     expect(mockRefreshSession).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith("/calendar");
+    expect(loadDocument).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("이동 중...");
     expect(screen.getByRole("button", { name: "이동 중..." })).toBeDisabled();
     expect(screen.getByText("우리 가족").closest("[aria-disabled]")).toHaveAttribute(
@@ -142,6 +149,48 @@ describe("FamilySelectorPage", () => {
     expect(toast.error).toHaveBeenCalledWith("가족 선택에 실패했습니다.");
     expect(mockRefreshSession).not.toHaveBeenCalled();
   });
+
+  it("가족은 골랐지만 세션에 반영되지 않으면 달력으로 보내지 않고 오류를 표시한다", async () => {
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(setDefaultFamilyAction).mockResolvedValue({ success: true, data: undefined });
+    mockRefreshSession.mockResolvedValue(false);
+
+    render(<FamilySelectorPage />);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("가족 선택에 실패했습니다.");
+    });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["요청이 끊기면", () => Promise.reject(new Error("network"))],
+    [
+      "실패 결과를 받으면",
+      () =>
+        Promise.resolve({
+          success: false as const,
+          error: { code: "C003" as const, message: "화면을 새로 불러오지 못했습니다" },
+        }),
+    ],
+  ])(
+    "가족을 고른 뒤 화면 새로 받기에서 %s 옛 화면을 쓰지 않도록 달력 문서를 새로 불러온다",
+    async (_, refresh) => {
+      const router = createRouter();
+      jest.mocked(useAppRouter).mockReturnValue(router);
+      jest.mocked(setDefaultFamilyAction).mockResolvedValue({ success: true, data: undefined });
+      jest.mocked(refreshFamilyViewsAction).mockImplementationOnce(refresh);
+
+      render(<FamilySelectorPage />);
+
+      await waitFor(() => {
+        expect(loadDocument).toHaveBeenCalledWith("/calendar");
+      });
+      expect(router.push).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    },
+  );
 });
 
 function createRouter(): ReturnType<typeof useAppRouter> {

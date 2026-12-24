@@ -22,14 +22,14 @@ jest.mock("next/cache");
 import { createExpenseAction } from "@/actions/expense/create-expense-action";
 import { serverApiClient } from "@/lib/server/api/client";
 import {
-  requireAuthOrRedirect,
+  requireAuth,
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
 import { revalidatePath } from "next/cache";
 import { createExpense } from "@/services/expense/expense-service";
 
-const mockRequireAuthOrRedirect = requireAuthOrRedirect as jest.MockedFunction<
-  typeof requireAuthOrRedirect
+const mockRequireAuth = requireAuth as jest.MockedFunction<
+  typeof requireAuth
 >;
 const mockGetSelectedFamilyUuid = getSelectedFamilyUuid as jest.MockedFunction<
   typeof getSelectedFamilyUuid
@@ -45,7 +45,7 @@ const mockCreateExpense = createExpense as jest.MockedFunction<typeof createExpe
 describe("createExpenseAction", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockRequireAuthOrRedirect.mockResolvedValue(undefined as never);
+    mockRequireAuth.mockResolvedValue(undefined as never);
     mockCreateExpense.mockResolvedValue(undefined);
   });
 

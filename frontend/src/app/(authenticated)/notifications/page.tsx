@@ -31,6 +31,8 @@ export default async function NotificationsPage({
 
   return (
     <NotificationsClient
+      // 화면이 처음 받은 값을 state 로 들고 있다. 가족이 바뀌면 새로 만들어 이전 가족의 값을 남기지 않는다
+      key={familyUuid}
       familyUuid={familyUuid}
       notifications={notifications}
       filter={filter}

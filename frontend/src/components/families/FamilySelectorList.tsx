@@ -4,6 +4,7 @@ import { selectFamilyAction } from "@/actions/family/select-family-action";
 import { useSessionRefresh } from "@/lib/client/use-session-refresh";
 import type { Family } from "@/types/family";
 import { useAppRouter } from "@/lib/client/navigation";
+import { refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -32,14 +33,14 @@ export function FamilySelectorList({
     startSelectTransition(async () => {
       try {
         const result = await selectFamilyAction(familyUuid);
-        if (!result.success) {
+        // 세션이 이전 가족이면 거래가 이전 가족에 저장된다. 바뀐 것을 확인한 뒤에만 성공으로 본다
+        if (!result.success || !(await refreshSession(familyUuid))) {
           toast.error("가족 전환에 실패했습니다.");
           return;
         }
 
-        await refreshSession();
         startSelectTransition(() => {
-          router.refresh();
+          refreshAfterFamilySwitch(router);
           onSelected?.(familyUuid);
         });
       } catch {

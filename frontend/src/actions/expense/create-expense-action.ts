@@ -6,7 +6,7 @@
 
 import { ActionError } from "@/lib/errors";
 import {
-  requireAuthOrRedirect,
+  requireAuth,
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
 import { createExpense } from "@/services/expense/expense-service";
@@ -28,7 +28,7 @@ export async function createExpenseAction(
   formData: FormData
 ): Promise<CreateExpenseFormState> {
   try {
-    await requireAuthOrRedirect();
+    await requireAuth();
 
     const familyUuid = await getSelectedFamilyUuid();
     if (!familyUuid) {

@@ -24,7 +24,8 @@ const mockGetInvitationInfo = getInvitationInfo as jest.MockedFunction<
   typeof getInvitationInfo
 >;
 
-const VALID_UUID = "550e8400-e29b-41d4-a716-446655440000";
+// 백엔드가 만드는 초대 토큰 형식(영문 대소문자와 숫자 32자)
+const VALID_TOKEN = "aB3dE5gH7jK9mN1pQ3sT5vW7xY9zA1cD";
 
 describe("getInvitationInfoAction", () => {
   beforeEach(() => {
@@ -34,9 +35,10 @@ describe("getInvitationInfoAction", () => {
   describe("잘못된 토큰 형식", () => {
     it.each([
       ["빈 문자열", ""],
-      ["UUID 아닌 문자열", "not-a-uuid"],
+      ["하이픈이 든 문자열", "not-a-token"],
       ["스크립트 주입 시도", "<script>alert(1)</script>"],
-      ["일반 문자열", "abc123"],
+      ["짧은 문자열", "abc123"],
+      ["32자 경로 이동 시도", "../../families/aaaaaaaaaaaaaaaaa"],
     ])("%s → 에러 반환, service 호출 없음", async (_, token) => {
       const result = await getInvitationInfoAction(token);
 
@@ -45,7 +47,7 @@ describe("getInvitationInfoAction", () => {
     });
   });
 
-  it("유효한 UUID → service 호출 후 successResult 반환", async () => {
+  it("백엔드가 만든 토큰 → service 호출 후 successResult 반환", async () => {
     const mockData = {
       valid: true,
       familyName: "테스트 가족",
@@ -53,20 +55,20 @@ describe("getInvitationInfoAction", () => {
     };
     mockGetInvitationInfo.mockResolvedValue(mockData);
 
-    const result = await getInvitationInfoAction(VALID_UUID);
+    const result = await getInvitationInfoAction(VALID_TOKEN);
 
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data).toEqual(mockData);
     }
-    expect(mockGetInvitationInfo).toHaveBeenCalledWith(VALID_UUID);
+    expect(mockGetInvitationInfo).toHaveBeenCalledWith(VALID_TOKEN);
     expect(mockGetInvitationInfo).toHaveBeenCalledTimes(1);
   });
 
   it("service 에러 → 에러 ActionResult 반환", async () => {
     mockGetInvitationInfo.mockRejectedValue(new Error("서비스 오류"));
 
-    const result = await getInvitationInfoAction(VALID_UUID);
+    const result = await getInvitationInfoAction(VALID_TOKEN);
 
     expect(result.success).toBe(false);
   });

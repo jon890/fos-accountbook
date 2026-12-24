@@ -34,7 +34,7 @@ app/ (Page, Layout)
 export async function createExpenseAction(
   data: unknown,
 ): Promise<ActionResult> {
-  const session = await requireAuthOrRedirect();
+  const session = await requireAuth();
   const familyUuid = await getSelectedFamilyUuid(session);
 
   const parsed = createExpenseSchema.safeParse(data);
@@ -85,23 +85,17 @@ wrapper 가 `next/dynamic` 의 `ssr: false` 로 본체를 지연 로드해 recha
 - **HTTP 오류**: ky가 `HTTPError` 발생 → 서비스 레이어에서 catch 후 재throw 또는 null 반환
 - **응답 계약 오류**: `serverApiGet` 같은 래퍼에 `schema` 를 넘기면 `data` 를 Zod 로 검증한다. 어긋나면 엔드포인트와 필드 경로를 로그에 남기고 `ResponseValidationError` 를 던진다. Action 은 이를 내부 오류로 돌려준다 ([ADR-F42](adr/ADR-F42-service-response-validation.md))
 - **필드 검증 실패(400)**: 백엔드 응답의 `errors[0].message` 가 있으면 그 문구를 `INVALID_INPUT` 실패 결과의 메시지로 그대로 돌려준다. 백엔드가 사용자용 문장으로 만든 문구라서다. 없으면 기본 문구로 바꾼다
-- **인증 오류**: `requireAuthOrRedirect()` → `/auth/signin` 리다이렉트
+- **인증 오류**: Action 은 `requireAuth()` 로 실패 결과를 돌려준다. Page 는 그 결과가 `A001`, `A002` 면 `/auth/signin` 으로 보낸다 ([ADR-F26](adr/ADR-F26-unauthorized-session-redirect.md))
 
 ### 인증 흐름
 
-두 가지 패턴이 존재:
-
 ```
-페이지 진입 시 호출되는 Action (지출 등록 등)
-  └─ requireAuthOrRedirect()          세션 없으면 /auth/signin 리다이렉트
-       └─ getSelectedFamilyUuid()     JWT에 캐싱된 defaultFamilyUuid 반환
-
-이미 페이지 안에서 호출되는 Action (반복 지출 CRUD 등 Sheet/모달 내)
+Action
   └─ requireAuth()                    세션 없으면 에러 반환 (리다이렉트 안 함)
-       └─ getSelectedFamilyUuid()
+       └─ getSelectedFamilyUuid()     JWT에 캐싱된 defaultFamilyUuid 반환
 ```
 
-**규칙**: 페이지 최초 로드 시 호출 → `requireAuthOrRedirect`, Sheet/모달 내부 → `requireAuth`
+**규칙**: Action 은 `redirect()` 를 부르지 않는다. `redirect()` 는 예외를 던지므로 Action 의 `catch` 가 삼켜 내부 문구가 사용자에게 보이고, 시트에 적던 입력도 사라진다. 이동은 Page 와 `proxy.ts` 가 맡는다.
 
 ---
 

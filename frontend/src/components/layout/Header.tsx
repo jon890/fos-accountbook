@@ -134,7 +134,7 @@ export function Header({ session, selectedFamilyUuid }: HeaderProps) {
 
             <div className="flex items-center space-x-1.5 md:space-x-3">
               <div className="hidden md:block">
-                <FamilySelectorDropdown />
+                <FamilySelectorDropdown selectedFamilyUuid={selectedFamilyUuid} />
               </div>
               {selectedFamilyUuid && (
                 <NotificationBell familyUuid={selectedFamilyUuid} />

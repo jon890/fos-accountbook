@@ -60,7 +60,8 @@ describe("InvitePageClient", () => {
 
     expect(acceptInvitationAction).toHaveBeenCalledWith(baseProps.token);
     expect(acceptInvitationAction).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith("/calendar");
+    // 백엔드는 수락한 가족을 기본 가족으로 정하지 않는다. 가족 선택 화면이 기본 가족을 정하고 달력으로 보낸다.
+    expect(router.push).toHaveBeenCalledWith("/families/select");
     expect(screen.getByRole("button", { name: "수락 중..." })).toBeDisabled();
     expect(screen.getByRole("button", { name: "거절하기" })).toBeDisabled();
 

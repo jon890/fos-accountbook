@@ -8,7 +8,6 @@ import { serverApiPost, serverApiDelete } from "@/lib/server/api/client";
 
 // Mock modules
 jest.mock("@/lib/server/auth/auth-helpers", () => ({
-  requireAuthOrRedirect: jest.fn(),
   requireAuth: jest.fn(),
   getSelectedFamilyUuid: jest.fn(),
 }));
@@ -23,7 +22,7 @@ jest.mock("next/cache", () => ({
 }));
 
 import {
-  requireAuthOrRedirect,
+  requireAuth,
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
 import { revalidatePath } from "next/cache";
@@ -33,8 +32,8 @@ const mockRevalidatePath = revalidatePath as jest.MockedFunction<
   typeof revalidatePath
 >;
 
-const mockRequireAuth = requireAuthOrRedirect as jest.MockedFunction<
-  typeof requireAuthOrRedirect
+const mockRequireAuth = requireAuth as jest.MockedFunction<
+  typeof requireAuth
 >;
 
 // Mock Session 데이터

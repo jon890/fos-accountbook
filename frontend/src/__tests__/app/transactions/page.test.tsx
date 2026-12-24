@@ -9,6 +9,7 @@ import { getMonthRange } from "@/lib/utils/date-timezone";
 import { redirect } from "next/navigation";
 import { getRecurringExpensesAction } from "@/actions/recurring-expense";
 import { getRecurringIncomesAction } from "@/actions/recurring-income";
+import { getInstallmentsAction } from "@/actions/installment/get-installments-action";
 import type { ReactElement } from "react";
 
 jest.mock("@/lib/server/cache", () => ({ getCachedSession: jest.fn() }));
@@ -333,6 +334,33 @@ describe("내역 페이지", () => {
       const { list } = await recurringSlot({ kind: "income" });
 
       await expect(renderWrapper(list)).rejects.toThrow("redirect");
+      expect(redirect).toHaveBeenCalledWith(expect.stringContaining("/auth/signin"));
+    });
+
+    it("정기 지출 조회 중 세션이 만료됐으면 실패 화면 대신 로그인으로 보낸다", async () => {
+      jest.mocked(getRecurringExpensesAction).mockResolvedValue({
+        success: false,
+        error: { code: "A002", message: "세션이 만료되었습니다" },
+      });
+
+      const { list } = await recurringSlot({ kind: "expense" });
+
+      await expect(renderWrapper(list)).rejects.toThrow("redirect");
+      expect(redirect).toHaveBeenCalledWith(expect.stringContaining("/auth/signin"));
+    });
+
+    it("할부 조회 중 세션이 만료됐으면 실패 화면 대신 로그인으로 보낸다", async () => {
+      jest.mocked(getInstallmentsAction).mockResolvedValue({
+        success: false,
+        error: { code: "A002", message: "세션이 만료되었습니다" },
+      });
+
+      const page = await TransactionsPage({ searchParams: Promise.resolve({ tab: "installments" }) });
+      const list = (page.props.installmentListContent as ReactElement<{ children: ReactElement<Record<string, unknown>> }>)
+        .props.children;
+      const Wrapper = list.type as (props: Record<string, unknown>) => Promise<unknown>;
+
+      await expect(Wrapper(list.props)).rejects.toThrow("redirect");
       expect(redirect).toHaveBeenCalledWith(expect.stringContaining("/auth/signin"));
     });
 

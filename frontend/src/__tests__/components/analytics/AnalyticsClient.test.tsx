@@ -1,6 +1,7 @@
 jest.mock("@/lib/client/navigation", () => ({
   useNavigationPending: jest.fn(),
 }));
+jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 jest.mock("@/actions/dashboard/get-dashboard-stats-action", () => ({ getDashboardStatsAction: jest.fn() }));
 jest.mock("@/actions/dashboard/get-monthly-daily-stats-action", () => ({ getMonthlyDailyStatsAction: jest.fn() }));
 jest.mock("@/actions/expense/get-expenses-action", () => ({ getExpensesAction: jest.fn() }));
@@ -11,10 +12,14 @@ jest.mock("@/app/(authenticated)/analytics/_components/CategoryDetailList", () =
 
 import { AnalyticsClient } from "@/app/(authenticated)/analytics/_components/AnalyticsClient";
 import { getDashboardStatsAction } from "@/actions/dashboard/get-dashboard-stats-action";
-import { getMonthlyDailyStatsAction } from "@/actions/dashboard/get-monthly-daily-stats-action";
+import {
+  getMonthlyDailyStatsAction,
+  type DailyTransactionSummary,
+} from "@/actions/dashboard/get-monthly-daily-stats-action";
 import { getExpensesAction } from "@/actions/expense/get-expenses-action";
 import { useNavigationPending } from "@/lib/client/navigation";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 
 const defaultProps = {
   initialYear: 2026,
@@ -102,4 +107,52 @@ describe("AnalyticsClient", () => {
       expect(screen.getByText("최근 1000건 안에서 골랐어요")).toBeInTheDocument();
     });
   });
+
+  it("월 이동 중 조회가 실패하면 0원으로 바꾸지 않고 보던 달을 유지한 채 알린다", async () => {
+    jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue({
+      success: false,
+      error: { code: "C003", message: "서버 오류" },
+    });
+    jest.mocked(getExpensesAction).mockResolvedValue({
+      success: true,
+      data: { items: [], totalElements: 0, totalPages: 0, currentPage: 0 },
+    });
+    render(<AnalyticsClient {...defaultProps} initialDailyStats={[dailyIncome(30000)]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "이전 달" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("데이터를 불러오는데 실패했습니다.");
+    });
+    expect(screen.getByText("2026년 9월")).toBeInTheDocument();
+    expect(screen.getByText("₩3만")).toBeInTheDocument();
+  });
+
+  it("분석 화면에서 거래를 추가하면 요약 금액이 새로 받은 값으로 바뀐다", () => {
+    const view = render(<AnalyticsClient {...defaultProps} initialDailyStats={[dailyIncome(30000)]} />);
+
+    view.rerender(<AnalyticsClient {...defaultProps} initialDailyStats={[dailyIncome(50000)]} />);
+
+    expect(screen.getByText("₩5만")).toBeInTheDocument();
+  });
+
+  it("지난달을 보는 동안 새 값을 받아도 보던 달을 유지한다", async () => {
+    jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue({ success: true, data: [dailyIncome(70000)] });
+    jest.mocked(getExpensesAction).mockResolvedValue({
+      success: true,
+      data: { items: [], totalElements: 0, totalPages: 0, currentPage: 0 },
+    });
+    const view = render(<AnalyticsClient {...defaultProps} initialDailyStats={[dailyIncome(30000)]} />);
+    fireEvent.click(screen.getByRole("button", { name: "이전 달" }));
+    expect(await screen.findByText("2026년 8월")).toBeInTheDocument();
+
+    view.rerender(<AnalyticsClient {...defaultProps} initialDailyStats={[dailyIncome(50000)]} />);
+
+    expect(screen.getByText("2026년 8월")).toBeInTheDocument();
+    expect(screen.getByText("₩7만")).toBeInTheDocument();
+  });
 });
+
+function dailyIncome(income: number): DailyTransactionSummary {
+  return { date: "2026-09-10", income, expense: 0 };
+}

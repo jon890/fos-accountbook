@@ -33,7 +33,8 @@ const mockRevalidatePath = revalidatePath as jest.MockedFunction<
   typeof revalidatePath
 >;
 
-const VALID_UUID = "550e8400-e29b-41d4-a716-446655440000";
+// 백엔드가 만드는 초대 토큰 형식(영문 대소문자와 숫자 32자)
+const VALID_TOKEN = "aB3dE5gH7jK9mN1pQ3sT5vW7xY9zA1cD";
 
 const mockSession: Session = {
   user: {
@@ -51,7 +52,7 @@ describe("acceptInvitationAction", () => {
   describe("잘못된 토큰 형식", () => {
     it.each([
       ["빈 문자열", ""],
-      ["UUID 아닌 문자열", "not-a-uuid"],
+      ["하이픈이 든 문자열", "not-a-token"],
       ["스크립트 주입 시도", "<script>alert(1)</script>"],
     ])("%s → 에러 반환, acceptInvitation 호출 없음", async (_, token) => {
       const result = await acceptInvitationAction(token);
@@ -61,13 +62,13 @@ describe("acceptInvitationAction", () => {
     });
   });
 
-  it("유효한 UUID → acceptInvitation 호출 + revalidatePath + successResult", async () => {
+  it("백엔드가 만든 토큰 → acceptInvitation 호출 + revalidatePath + successResult", async () => {
     mockAcceptInvitation.mockResolvedValue(undefined);
 
-    const result = await acceptInvitationAction(VALID_UUID);
+    const result = await acceptInvitationAction(VALID_TOKEN);
 
     expect(result.success).toBe(true);
-    expect(mockAcceptInvitation).toHaveBeenCalledWith(VALID_UUID);
+    expect(mockAcceptInvitation).toHaveBeenCalledWith(VALID_TOKEN);
     expect(mockAcceptInvitation).toHaveBeenCalledTimes(1);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/");
   });
@@ -75,7 +76,7 @@ describe("acceptInvitationAction", () => {
   it("service 에러 → 에러 ActionResult 반환", async () => {
     mockAcceptInvitation.mockRejectedValue(new Error("서비스 오류"));
 
-    const result = await acceptInvitationAction(VALID_UUID);
+    const result = await acceptInvitationAction(VALID_TOKEN);
 
     expect(result.success).toBe(false);
   });

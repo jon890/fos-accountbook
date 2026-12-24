@@ -21,8 +21,13 @@ export async function createFamily(
     schema: createFamilyResultSchema,
   });
 
-  // Set default family after creation
-  await serverApiPut<void>("/users/me/profile", { defaultFamilyUuid: result.uuid });
+  // 가족은 이미 만들어졌다. 기본 가족 지정이 실패했다고 생성 실패로 알리면 사용자가 다시 눌러 가족이 둘이 된다.
+  // 실패 로그는 API 클라이언트가 남기고, 기본 가족은 헤더나 설정에서 바꿀 수 있다.
+  try {
+    await setDefaultFamily(result.uuid);
+  } catch {
+    return result;
+  }
 
   return result;
 }

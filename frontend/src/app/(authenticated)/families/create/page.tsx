@@ -1,6 +1,7 @@
 "use client";
 
 import { createFamilyAction } from "@/actions/family/create-family-action";
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -49,9 +50,15 @@ export default function CreateFamilyPage() {
         });
 
         if (result.success) {
-          await refreshSession();
+          const isSelected = await refreshSession(result.data.uuid);
+          // 가족은 이미 만들어졌다. 화면을 새로 받지 못한 것을 생성 실패로 알리면 다시 눌러 가족이 둘이 된다
+          const isRefreshed = await refreshFamilyViewsAction().then(
+            (refreshed) => refreshed.success,
+            () => false
+          );
           toast.success("가족이 성공적으로 생성되었습니다!");
-          router.push("/calendar");
+          // 세션에 반영되지 않았거나 옛 화면이 남아 있으면 달력이 이 화면으로 되돌려 보낸다. 가족 선택 화면에서 다시 정한다
+          router.push(isSelected && isRefreshed ? "/calendar" : "/families/select");
           return;
         }
 

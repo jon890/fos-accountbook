@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { BACKEND_PORT, FAMILY_UUID, USER_UUID } from "./settings.ts";
+import { BACKEND_PORT, FAMILY_UUID, SECOND_FAMILY_UUID, USER_UUID } from "./settings.ts";
 
 const createdAt = "2026-01-01T00:00:00.000Z";
 const unhandledRequests = [];
@@ -14,6 +14,8 @@ let extraNotificationCount = 0;
 let notificationHold;
 let budgetIsConfigured = true;
 let recurringIncomeNotificationIsShown = false;
+let families = [];
+let defaultFamilyUuid = FAMILY_UUID;
 const responseDelays = new Map();
 
 const family = {
@@ -26,6 +28,9 @@ const family = {
   expenseCount: 12,
   categoryCount: 4,
 };
+
+const secondFamily = { ...family, uuid: SECOND_FAMILY_UUID, name: "두 번째 가족" };
+families = [family];
 
 const categories = [
   {
@@ -273,7 +278,8 @@ const installments = [
   },
 ];
 
-const invitationToken = "55555555-5555-4555-8555-555555555555";
+// 백엔드 InvitationService 가 만드는 토큰과 같은 형식(영문 대소문자와 숫자 32자)
+const invitationToken = "BrowserInviteToken0123456789abcd";
 
 const invitation = {
   uuid: "66666666-6666-4666-8666-666666666666",
@@ -301,7 +307,8 @@ function sendJson(response, status, body) {
 const server = createServer(async (request, response) => {
   const method = request.method ?? "GET";
   const requestUrl = new URL(request.url ?? "/", `http://${request.headers.host}`);
-  const pathname = requestUrl.pathname;
+  // 두 번째 가족의 자료는 첫 가족과 같다
+  const pathname = requestUrl.pathname.replace(SECOND_FAMILY_UUID, FAMILY_UUID);
 
   if (method === "POST" && pathname === "/__test/reset") {
     unhandledRequests.length = 0;
@@ -314,6 +321,8 @@ const server = createServer(async (request, response) => {
     budgetIsConfigured = true;
     recurringIncomes = [];
     recurringIncomeNotificationIsShown = false;
+    families = [family];
+    defaultFamilyUuid = FAMILY_UUID;
     responseDelays.clear();
     extraNotificationCount = 0;
     setNotificationsHeld(false);
@@ -330,6 +339,17 @@ const server = createServer(async (request, response) => {
   }
   if (method === "POST" && pathname === "/__test/recurring-income-notification") {
     recurringIncomeNotificationIsShown = true;
+    sendJson(response, 200, { success: true });
+    return;
+  }
+  if (method === "POST" && pathname === "/__test/second-family") {
+    families = [family, secondFamily];
+    sendJson(response, 200, { success: true });
+    return;
+  }
+  if (method === "POST" && pathname === "/__test/no-family") {
+    families = [];
+    defaultFamilyUuid = null;
     sendJson(response, 200, { success: true });
     return;
   }
@@ -445,7 +465,26 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (method === "GET" && pathname === "/api/v1/families") {
-    sendJson(response, 200, { success: true, data: [family] });
+    sendJson(response, 200, { success: true, data: families });
+    return;
+  }
+  if (method === "POST" && pathname === "/api/v1/families") {
+    // 백엔드처럼 첫 가족은 기본 가족으로 정한다
+    families = [...families, family];
+    defaultFamilyUuid ??= FAMILY_UUID;
+    sendJson(response, 200, { success: true, data: family });
+    return;
+  }
+  if (method === "POST" && pathname === "/api/v1/invitations/accept") {
+    // 백엔드처럼 구성원으로만 넣고 기본 가족은 바꾸지 않는다
+    families = [...families, family];
+    sendJson(response, 200, { success: true, data: null });
+    return;
+  }
+  if (method === "PUT" && pathname === "/api/v1/users/me/profile") {
+    const body = await readJson(request);
+    defaultFamilyUuid = body?.defaultFamilyUuid ?? defaultFamilyUuid;
+    sendJson(response, 200, { success: true, data: null });
     return;
   }
   if (method === "GET" && pathname === "/api/v1/users/me/profile") {
@@ -456,7 +495,7 @@ const server = createServer(async (request, response) => {
         timezone: "Asia/Seoul",
         language: "ko",
         currency: "KRW",
-        defaultFamilyUuid: FAMILY_UUID,
+        defaultFamilyUuid,
         createdAt,
         updatedAt: createdAt,
       },

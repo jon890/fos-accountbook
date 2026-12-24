@@ -7,7 +7,6 @@ import { ActionError } from "@/lib/errors";
 import { getCachedSession } from "@/lib/server/cache";
 import { getFamilies } from "@/services/family/family-service";
 import type { Session } from "next-auth";
-import { redirect } from "next/navigation";
 
 /**
  * 인증 확인 및 세션 반환
@@ -29,27 +28,6 @@ export async function requireAuth(): Promise<Session> {
 
   if (!session?.user?.userUuid) {
     throw ActionError.unauthorized();
-  }
-
-  return session;
-}
-
-/**
- * 인증 확인 및 세션 반환 (리다이렉트 버전)
- * 인증되지 않은 경우 로그인 페이지로 리다이렉트
- *
- * @param callbackUrl - 로그인 후 돌아올 URL (선택)
- */
-export async function requireAuthOrRedirect(
-  callbackUrl?: string
-): Promise<Session> {
-  const session = await getCachedSession();
-
-  if (!session?.user?.userUuid) {
-    const url = callbackUrl
-      ? `/api/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`
-      : "/api/auth/signin";
-    redirect(url);
   }
 
   return session;

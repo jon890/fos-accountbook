@@ -3,7 +3,7 @@ import { TransactionsTabs } from "@/app/(authenticated)/transactions/_components
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("tab=recurring&kind=income&startDate=2026-04-01"),
+  useSearchParams: () => new URLSearchParams("tab=recurring&kind=income&startDate=2026-04-01&categoryId=expense-category&q=점심"),
 }));
 jest.mock("@/lib/client/navigation", () => ({
   useAppRouter: () => ({ push: mockPush, replace: jest.fn() }),
@@ -29,11 +29,13 @@ describe("TransactionsTabs", () => {
     expect(screen.getByRole("tab", { name: "지출" })).toHaveAttribute("aria-selected", "false");
   });
 
-  it("다른 탭으로 옮기면 정기 등록 안의 종류를 지우고 기간은 유지한다", () => {
+  it("다른 탭으로 옮기면 정기 등록 안의 종류와 카테고리 필터를 지우고 기간과 검색어는 유지한다", () => {
     render(<TransactionsTabs activeTab="recurring" />);
 
     fireEvent.click(screen.getByRole("tab", { name: "수입" }));
 
-    expect(mockPush).toHaveBeenCalledWith("/transactions?tab=incomes&startDate=2026-04-01");
+    expect(mockPush).toHaveBeenCalledWith(
+      `/transactions?tab=incomes&startDate=2026-04-01&q=${encodeURIComponent("점심")}`,
+    );
   });
 });

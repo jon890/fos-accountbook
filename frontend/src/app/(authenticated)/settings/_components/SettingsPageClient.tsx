@@ -39,6 +39,14 @@ export function SettingsPageClient({
   const [currentDefaultFamily, setCurrentDefaultFamily] = useState<string>(
     defaultFamilyUuid || ""
   );
+  // 헤더에서 가족을 바꾸면 defaultFamilyUuid 만 바뀐다. 화면의 「현재 기본」과 선택도 새 값을 따른다
+  const [syncedDefaultFamilyUuid, setSyncedDefaultFamilyUuid] =
+    useState(defaultFamilyUuid);
+  if (defaultFamilyUuid !== syncedDefaultFamilyUuid) {
+    setSyncedDefaultFamilyUuid(defaultFamilyUuid);
+    setCurrentDefaultFamily(defaultFamilyUuid || "");
+    setSelectedFamily("");
+  }
   const [isSaving, setIsSaving] = useState(false);
   const [budgetDialogFamily, setBudgetDialogFamily] = useState<Family | null>(
     null
@@ -54,14 +62,18 @@ export function SettingsPageClient({
       setIsSaving(true);
       const result = await setDefaultFamilyAction(selectedFamily);
 
-      if (result.success) {
-        setCurrentDefaultFamily(selectedFamily);
-        await refreshSession();
-        toast.success("기본 가족이 설정되었습니다");
-        router.refresh();
-      } else {
+      if (!result.success) {
         toast.error(result.error.message);
+        return;
       }
+      if (!(await refreshSession(selectedFamily))) {
+        toast.error("기본 가족 설정에 실패했습니다");
+        return;
+      }
+
+      setCurrentDefaultFamily(selectedFamily);
+      toast.success("기본 가족이 설정되었습니다");
+      router.refresh();
     } catch (error) {
       console.error("Failed to set default family:", error);
       toast.error("기본 가족 설정에 실패했습니다");
