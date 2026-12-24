@@ -130,7 +130,7 @@ test("환급 스킬은 수입으로 등록하지 않고 원래 지출을 찾아 
   expect(section).toContain("이번에 받은 금액을 더한 합계");
   // 화면 가져오기는 일별 합계를 검증하려고 보험금 입금도 수입으로 등록한다.
   const registration = skill.split("### 등록\n")[1]!.split("\n## ")[0]!;
-  expect(registration).toMatch(/list_expenses[\s\S]*이미 환급액으로 적은 돈[\s\S]*지울지 묻는다/);
+  expect(registration).toMatch(/list_expenses[\s\S]*지난달들까지 넓혀 `refundedOn`[\s\S]*이미 환급액으로 적은 돈[\s\S]*지울지 묻는다/);
   expect(section).toMatch(/list_incomes[\s\S]*두 번 반영되므로 보여 주고 지울지 묻는다/);
   for (const field of ["refundAmount", "refundedOn"]) {
     expect(section).toContain(field);
