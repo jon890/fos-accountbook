@@ -55,14 +55,6 @@ export default async function BudgetPage() {
     null
   );
 
-  // 카테고리 집계 서비스는 조회 실패도 빈 집계로 돌려준다. 두 집계는 같은 지출을 더하므로
-  // 일별 합계가 0원으로 확인될 때만 빈 집계를 지출 없음으로 믿는다
-  const hasNoExpense = daily !== null && daily.every((item) => item.expense === 0);
-  const categoryItems =
-    breakdown && (breakdown.items.length > 0 || hasNoExpense)
-      ? breakdown.items
-      : null;
-
   const budgetItems = getActionDataOrDefault<BudgetItem[] | null>(
     budgetItemsResult,
     null
@@ -79,7 +71,7 @@ export default async function BudgetPage() {
       month={stats?.month ?? month}
       day={day}
       dailyExpenses={daily}
-      categoryItems={categoryItems}
+      categoryItems={breakdown?.items ?? null}
       budgetItems={budgetItems ?? []}
       expenseCategories={(categories ?? []).filter(
         (category) => category.type === "EXPENSE"

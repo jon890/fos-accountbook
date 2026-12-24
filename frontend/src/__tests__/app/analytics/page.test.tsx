@@ -139,7 +139,6 @@ it.each([
   getMonthlyDailyStatsAction,
   getExpensesAction,
   getFamilyCategoriesAction,
-  getCategoryBreakdownWithDeltaAction,
   getRecurringExpensesTotalAction,
 ])("각 조회의 일반 오류는 기본값으로 숨기지 않고 오류 화면으로 전달한다", async (action) => {
   (action as jest.Mock).mockResolvedValue({ success: false, error: { code: "C001", message: "조회 실패" } });

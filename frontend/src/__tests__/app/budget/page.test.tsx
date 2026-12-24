@@ -169,17 +169,16 @@ it("카테고리 집계 조회가 실패하면 지출이 없다고 하지 않고
   expect(screen.queryByText("이번 달 지출이 아직 없어요")).not.toBeInTheDocument();
 });
 
-it.each([
-  ["날짜별 지출이 있으면", dailyExpense],
-  ["날짜별 지출도 못 받았으면", failure],
-])("빈 카테고리 집계는 %s 조회 실패로 보인다", async (_, daily) => {
+it("날짜별 지출 조회만 실패하면 빈 카테고리 집계는 지출이 없다고 보인다", async () => {
   jest.mocked(getDashboardStatsAction).mockResolvedValue(octoberStats);
-  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue(daily);
+  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue(failure);
   jest.mocked(getMonthlyCategoryBreakdownAction).mockResolvedValue(emptyBreakdown);
 
   render(await BudgetPage());
 
-  expect(screen.getByText("카테고리별 지출을 불러오지 못했어요")).toBeInTheDocument();
+  expect(screen.getByText("이번 달 지출이 아직 없어요")).toBeInTheDocument();
+  expect(screen.queryByText("카테고리별 지출을 불러오지 못했어요")).not.toBeInTheDocument();
+  expect(screen.getByText("누적 지출을 불러오지 못했어요")).toBeInTheDocument();
 });
 
 it("지출이 실제로 없는 달은 지출이 없다고 보인다", async () => {

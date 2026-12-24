@@ -27,11 +27,7 @@ const MONTH_LABEL = [
   "7월", "8월", "9월", "10월", "11월", "12월",
 ];
 
-function DeltaBadge({ delta }: { delta: number | null }) {
-  if (delta === null) {
-    return <span className="text-[11px] text-fg-subtle">—</span>;
-  }
-
+function DeltaBadge({ delta }: { delta: number }) {
   let color = "text-fg-muted";
   let arrow = "·";
   if (delta > 0) {
@@ -72,7 +68,7 @@ export function AnalyticsCategoryDonut({
               <span className="num text-[22px] md:text-xl font-bold text-fg leading-tight">
                 {formatCurrency(totalExpense)}
               </span>
-              <DeltaBadge delta={totalDelta} />
+              {totalDelta !== null && <DeltaBadge delta={totalDelta} />}
             </div>
           </div>
 
