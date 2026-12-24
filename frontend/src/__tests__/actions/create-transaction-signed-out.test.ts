@@ -39,14 +39,14 @@ describe("로그인이 풀린 상태의 거래 등록", () => {
   it("지출 등록은 내부 오류 문구 대신 로그인이 필요하다고 알린다", async () => {
     const result = await createExpenseAction(initialState, transactionForm());
 
-    expect(result).toEqual({ success: false, message: "로그인이 필요합니다" });
+    expect(result).toEqual({ success: false, message: "로그인이 필요합니다", errorCode: "A001" });
     expect(createExpense).not.toHaveBeenCalled();
   });
 
   it("수입 등록은 내부 오류 문구 대신 로그인이 필요하다고 알린다", async () => {
     const result = await createIncomeAction(initialState, transactionForm());
 
-    expect(result).toEqual({ success: false, message: "로그인이 필요합니다" });
+    expect(result).toEqual({ success: false, message: "로그인이 필요합니다", errorCode: "A001" });
     expect(createIncome).not.toHaveBeenCalled();
   });
 });

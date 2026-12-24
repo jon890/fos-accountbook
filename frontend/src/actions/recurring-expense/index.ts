@@ -10,6 +10,7 @@ import {
   requireAuth,
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import {
   createRecurringExpense,
   updateRecurringExpense,
@@ -28,15 +29,13 @@ import {
 } from "@/lib/schemas/recurring-expense";
 
 export async function createRecurringExpenseAction(
-  data: unknown
+  data: unknown,
+  screenFamilyUuid: string
 ): Promise<ActionResult<RecurringExpense>> {
   try {
     await requireAuth();
 
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     const parsed = createRecurringExpenseSchema.safeParse(data);
     if (!parsed.success) {
@@ -60,15 +59,13 @@ export async function createRecurringExpenseAction(
 
 export async function updateRecurringExpenseAction(
   uuid: string,
-  data: unknown
+  data: unknown,
+  screenFamilyUuid: string
 ): Promise<ActionResult<RecurringExpense>> {
   try {
     await requireAuth();
 
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     if (!uuid) {
       throw ActionError.invalidInput("uuid", uuid, "필수 값입니다");

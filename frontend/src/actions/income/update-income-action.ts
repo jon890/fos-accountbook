@@ -1,9 +1,8 @@
 "use server";
 
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { toFormFailure, type WithErrorCode } from "@/actions/_form-state";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { updateIncome } from "@/services/income/income-service";
 import type { UpdateIncomeFormState } from "@/types/income";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
@@ -20,9 +19,9 @@ const updateIncomeSchema = z.object({
 });
 
 export async function updateIncomeAction(
-  prevState: UpdateIncomeFormState,
+  prevState: WithErrorCode<UpdateIncomeFormState>,
   formData: FormData
-): Promise<UpdateIncomeFormState> {
+): Promise<WithErrorCode<UpdateIncomeFormState>> {
   try {
     await requireAuth();
 
@@ -44,16 +43,10 @@ export async function updateIncomeAction(
       };
     }
 
-    const { incomeUuid, familyUuid, amount, description, categoryId, date } =
+    const { incomeUuid, familyUuid: screenFamilyUuid, amount, description, categoryId, date } =
       validatedFields.data;
 
-    const sessionFamilyUuid = await getSelectedFamilyUuid();
-    if (!sessionFamilyUuid) {
-      return { success: false, message: "가족 정보를 찾을 수 없습니다.", errors: {} };
-    }
-    if (familyUuid !== sessionFamilyUuid) {
-      return { success: false, message: "권한이 없습니다.", errors: {} };
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     if (!categoryId && !amount && description === undefined && !date) {
       return { success: false, message: "수정할 내용이 없습니다", errors: {} };
@@ -70,10 +63,9 @@ export async function updateIncomeAction(
 
     return { success: true, message: "수입이 수정되었습니다" };
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "수입 수정에 실패했습니다. 다시 시도해주세요.";
-    return { success: false, message, errors: {} };
+    return {
+      ...toFormFailure(error, "수입 수정에 실패했습니다. 다시 시도해주세요."),
+      errors: {},
+    };
   }
 }

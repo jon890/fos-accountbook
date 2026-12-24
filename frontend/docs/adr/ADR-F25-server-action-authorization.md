@@ -2,6 +2,7 @@
 
 - **결정**: 가족 식별자를 다루는 모든 Server Action 은 아래 3 패턴 중 하나로 권한 검증을 명시한다.
   - **A. Single-family** (현재 선택 가족만 다룸): `getSelectedFamilyUuid()` + 입력 `familyUuid` 가 있으면 session 과 비교. expense/income/category 의 update/delete + create.
+    등록과 수정은 화면이 보던 가족을 받아 `requireScreenFamily()` 로 비교한다([ADR-F44](ADR-F44-screen-family-check.md)).
   - **B. Multi-family** (settings 처럼 본인 속한 여러 가족 다룸): `assertFamilyAccess(familyUuid)` helper. `family/update`.
   - **C. Entity ownership** (entity UUID 로부터 family 유추): entity 의 familyUuid 가 본인 소속인지 확인. `invitation/delete`.
 - **맥락**: PR #271 (plan021) 리뷰에서 `updateFamilyAction` 이 `requireAuth()` 만 수행 → 클라이언트가 본인이 속하지 않은 다른 가족 UUID 주입 시 권한 상승 가능 지적. 감사 결과 `category/create` 의 `familyUuid || getSelectedFamilyUuid()` fallback, `invitation/delete` 의 entity 권한 검증 부재도 발견. CLAUDE.md "금지사항" 의 `formData.get('familyUuid')` 금지 규칙이 모호하게 적용됨.

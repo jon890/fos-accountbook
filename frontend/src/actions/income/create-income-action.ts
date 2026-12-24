@@ -4,11 +4,9 @@
 
 "use server";
 
-import { ActionError } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { toFormFailure, type WithErrorCode } from "@/actions/_form-state";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { createIncome } from "@/services/income/income-service";
 import type { CreateIncomeFormState } from "@/types/income";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
@@ -22,16 +20,15 @@ const createIncomeSchema = z.object({
 });
 
 export async function createIncomeAction(
-  prevState: CreateIncomeFormState,
+  prevState: WithErrorCode<CreateIncomeFormState>,
   formData: FormData
-): Promise<CreateIncomeFormState> {
+): Promise<WithErrorCode<CreateIncomeFormState>> {
   try {
     await requireAuth();
 
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(
+      formData.get("familyUuid")?.toString() ?? ""
+    );
 
     const rawData = {
       amount: Number(formData.get("amount")),
@@ -55,10 +52,6 @@ export async function createIncomeAction(
 
     return { message: "수입이 성공적으로 추가되었습니다.", success: true };
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "수입 추가에 실패했습니다. 다시 시도해주세요.";
-    return { message, success: false };
+    return toFormFailure(error, "수입 추가에 실패했습니다. 다시 시도해주세요.");
   }
 }

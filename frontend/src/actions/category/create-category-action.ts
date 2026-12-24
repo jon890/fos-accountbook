@@ -10,17 +10,15 @@ import {
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { createCategorySchema } from "@/lib/schemas/category";
 import { createCategory } from "@/services/category/category-service";
 import type { CategoryResponse, CreateCategoryInput } from "@/types/category";
 import { revalidatePath } from "next/cache";
 
 export async function createCategoryAction(
-  familyUuid: string | null,
+  screenFamilyUuid: string,
   data: CreateCategoryInput
 ): Promise<ActionResult<CategoryResponse>> {
   try {
@@ -51,21 +49,9 @@ export async function createCategoryAction(
     }
     const validData = validationResult.data;
 
-    // ADR-F25 패턴 A: Single-family — 입력 familyUuid 가 세션과 불일치 시 거부
-    const sessionFamilyUuid = await getSelectedFamilyUuid();
-    if (!sessionFamilyUuid) {
-      throw ActionError.familyNotSelected();
-    }
-    if (familyUuid && familyUuid !== sessionFamilyUuid) {
-      throw ActionError.invalidInput(
-        "familyUuid",
-        familyUuid,
-        "권한이 없습니다"
-      );
-    }
-    const selectedFamilyUuid = sessionFamilyUuid;
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
-    const category = await createCategory(selectedFamilyUuid, validData);
+    const category = await createCategory(familyUuid, validData);
 
     revalidatePath("/");
     revalidatePath("/categories");

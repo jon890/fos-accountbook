@@ -6,10 +6,8 @@ import {
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import {
   createRecurringIncome,
   endRecurringIncome,
@@ -28,14 +26,10 @@ import {
 } from "@/lib/schemas/recurring-income";
 import { z } from "zod";
 
-// 가족은 세션의 선택 가족만 쓴다 (ADR-F25)
-async function requireFamilyUuid(): Promise<string> {
+// 가족은 세션의 선택 가족만 쓴다 (ADR-F25). 화면의 가족을 받으면 같은지 대조한다
+async function requireFamilyUuid(screenFamilyUuid?: string): Promise<string> {
   await requireAuth();
-  const familyUuid = await getSelectedFamilyUuid();
-  if (!familyUuid) {
-    throw ActionError.familyNotSelected();
-  }
-  return familyUuid;
+  return requireScreenFamily(screenFamilyUuid);
 }
 
 function invalid(field: string, value: unknown, error: z.ZodError) {
@@ -69,10 +63,11 @@ export async function getRecurringIncomesAction(
 }
 
 export async function createRecurringIncomeAction(
-  data: unknown
+  data: unknown,
+  screenFamilyUuid: string
 ): Promise<ActionResult<RecurringIncome>> {
   try {
-    const familyUuid = await requireFamilyUuid();
+    const familyUuid = await requireFamilyUuid(screenFamilyUuid);
     const parsed = recurringIncomeSchema.safeParse(data);
     if (!parsed.success) return invalid("recurringIncome", data, parsed.error);
 
@@ -86,10 +81,11 @@ export async function createRecurringIncomeAction(
 
 export async function updateRecurringIncomeAction(
   uuid: string,
-  data: unknown
+  data: unknown,
+  screenFamilyUuid?: string
 ): Promise<ActionResult<RecurringIncome>> {
   try {
-    const familyUuid = await requireFamilyUuid();
+    const familyUuid = await requireFamilyUuid(screenFamilyUuid);
     const parsedUuid = recurringIncomeUuidSchema.safeParse(uuid);
     if (!parsedUuid.success) return invalid("uuid", uuid, parsedUuid.error);
     const parsed = updateRecurringIncomeSchema.safeParse(data);

@@ -74,7 +74,7 @@ describe("createCategoryAction", () => {
   it("가족을 선택하지 않으면 F002를 반환하고 서비스를 호출하지 않는다", async () => {
     jest.mocked(getSelectedFamilyUuid).mockResolvedValue(null);
 
-    const result = await createCategoryAction(null, {
+    const result = await createCategoryAction("family-1", {
       type: "EXPENSE",
       name: "식비",
     });

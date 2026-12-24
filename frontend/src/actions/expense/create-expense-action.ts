@@ -4,11 +4,9 @@
 
 "use server";
 
-import { ActionError } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { toFormFailure, type WithErrorCode } from "@/actions/_form-state";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { createExpense } from "@/services/expense/expense-service";
 import type { CreateExpenseFormState } from "@/types/expense";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
@@ -24,16 +22,15 @@ const createExpenseSchema = z.object({
 });
 
 export async function createExpenseAction(
-  prevState: CreateExpenseFormState,
+  prevState: WithErrorCode<CreateExpenseFormState>,
   formData: FormData
-): Promise<CreateExpenseFormState> {
+): Promise<WithErrorCode<CreateExpenseFormState>> {
   try {
     await requireAuth();
 
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(
+      formData.get("familyUuid")?.toString() ?? ""
+    );
 
     const rawData = {
       amount: Number(formData.get("amount")),
@@ -74,10 +71,6 @@ export async function createExpenseAction(
       success: true,
     };
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "지출 추가에 실패했습니다. 다시 시도해주세요.";
-    return { message, success: false };
+    return toFormFailure(error, "지출 추가에 실패했습니다. 다시 시도해주세요.");
   }
 }

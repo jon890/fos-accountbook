@@ -55,6 +55,7 @@ describe("createExpenseAction", () => {
     mockServerApiClient.mockResolvedValue({ data: { uuid: "expense-1" } });
 
     const formData = new FormData();
+    formData.append("familyUuid", "family-1");
     formData.append("amount", "10000");
     formData.append("categoryId", "category-1");
     formData.append("date", "2025-01-15");
@@ -76,6 +77,7 @@ describe("createExpenseAction", () => {
   it.each([true, false])("excludeFromBudget=%s를 서비스 요청에 전달한다", async (excludeFromBudget) => {
     mockGetSelectedFamilyUuid.mockResolvedValue("family-1");
     const formData = new FormData();
+    formData.append("familyUuid", "family-1");
     formData.append("amount", "10000");
     formData.append("categoryId", "category-1");
     formData.append("excludeFromBudget", String(excludeFromBudget));
@@ -91,6 +93,7 @@ describe("createExpenseAction", () => {
   it("excludeFromBudget가 없으면 서비스 요청 객체에 넣지 않는다", async () => {
     mockGetSelectedFamilyUuid.mockResolvedValue("family-1");
     const formData = new FormData();
+    formData.append("familyUuid", "family-1");
     formData.append("amount", "10000");
     formData.append("categoryId", "category-1");
 

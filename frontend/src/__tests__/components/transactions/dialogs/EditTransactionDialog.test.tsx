@@ -399,6 +399,42 @@ describe("EditTransactionDialog", () => {
     expect(mockDeleteRecurring).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ["expense", mockExpense, mockUpdateExpense, "지출 수정"],
+    ["income", mockIncome, mockUpdateIncome, "수입 수정"],
+  ] as const)("%s 수정은 거래의 가족을 보내고, 가족이 달라 거절되면 알리고 창을 닫는다", async (type, transaction, updateAction, label) => {
+    const user = userEvent.setup();
+    updateAction.mockResolvedValueOnce({ success: false, message: "가족이 바뀌었습니다", errorCode: "F003" });
+    // 창을 연 채 화면이 다른 가족으로 바뀐 경우
+    render(
+      <EditTransactionDialog open onOpenChange={onOpenChange} type={type} transaction={transaction} familyUuid="family-2" />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: label }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(updateAction.mock.calls[0][1].get("familyUuid")).toBe("family-1");
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("가족이 바뀌었습니다");
+  });
+
+  it("고정지출 수정은 거래의 가족을 보내고, 가족이 달라 거절되면 알리고 창을 닫는다", async () => {
+    const user = userEvent.setup();
+    const transaction = { ...mockRecurring, categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" };
+    mockUpdateRecurring.mockResolvedValueOnce(
+      new ActionError("F003", "가족이 바뀌었습니다").toFailureResult(),
+    );
+    render(
+      <EditTransactionDialog open onOpenChange={onOpenChange} type="recurring" transaction={transaction} />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "고정지출 수정" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mockUpdateRecurring).toHaveBeenCalledWith("recurring-1", expect.anything(), "family-1");
+    expect(toast.error).toHaveBeenCalledWith("가족이 바뀌었습니다");
+  });
+
   describe("type 잠금 — 비활성 토글 disabled", () => {
     it("type=expense 일 때 수입·고정지출 토글이 disabled 된다", async () => {
       render(
@@ -557,50 +593,6 @@ describe("EditTransactionDialog", () => {
   });
 
   describe("update action 참조", () => {
-    it("expense 수정 시 updateExpenseAction 이 useActionState 에 등록된다", async () => {
-      const { useActionState } = jest.requireMock("react");
-
-      render(
-        <EditTransactionDialog
-          open={true}
-          onOpenChange={onOpenChange}
-          type="expense"
-          transaction={mockExpense}
-          familyUuid="family-1"
-        />,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: /지출 수정/ })).toBeInTheDocument();
-      });
-
-      const calls = useActionState.mock.calls;
-      const actions = calls.map((c: [unknown]) => c[0]);
-      expect(actions).toContain(mockUpdateExpense);
-    });
-
-    it("income 수정 시 updateIncomeAction 이 useActionState 에 등록된다", async () => {
-      const { useActionState } = jest.requireMock("react");
-
-      render(
-        <EditTransactionDialog
-          open={true}
-          onOpenChange={onOpenChange}
-          type="income"
-          transaction={mockIncome}
-          familyUuid="family-1"
-        />,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: /수입 수정/ })).toBeInTheDocument();
-      });
-
-      const calls = useActionState.mock.calls;
-      const actions = calls.map((c: [unknown]) => c[0]);
-      expect(actions).toContain(mockUpdateIncome);
-    });
-
     it("recurring 수정 시 updateRecurringExpenseAction 이 wrapper 통해 사용된다", async () => {
       render(
         <EditTransactionDialog
