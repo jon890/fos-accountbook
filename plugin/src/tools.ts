@@ -167,6 +167,11 @@ const budgetSummarySchema = z.object({
     z.object({ budgetItemUuid: uuid, name: z.string(), limit: budgetAmount, spent: budgetAmount }),
   ),
 });
+// 한도 0 은 「정하지 않음」 이라 남은 돈이 없다(null). 소수 금액의 부동소수점 오차는 둘째 자리에서 없앤다.
+const withRemaining = <T extends z.infer<typeof budgetLineSchema>>(line: T) => ({
+  ...line,
+  remaining: line.limit === 0 ? null : Math.round((line.limit - line.spent) * 100) / 100,
+});
 const budgetItemsSchema = z.array(z.object({ uuid, categoryUuids: z.array(uuid) }));
 
 const recurringAmount = z
@@ -525,7 +530,7 @@ export class AccountbookTools {
     );
   }
 
-  // 서버가 계산한 값을 그대로 넘긴다. 한도를 넘었는지는 호출하는 스킬이 판정한다.
+  // 서버가 계산한 값을 그대로 넘기고 남은 돈만 더한다. 한도를 넘었는지는 호출하는 스킬이 판정한다.
   private async budgetSummary(root: string, month: string) {
     const params = new URLSearchParams({
       year: month.slice(0, 4),
@@ -545,7 +550,7 @@ export class AccountbookTools {
       const members = categoryUuids.get(item.budgetItemUuid);
       // 두 요청 사이에 예산 항목이 바뀌면 카테고리를 짝지을 수 없다.
       if (!members) throw new AccountbookError("ACCOUNTBOOK_INVALID_RESPONSE");
-      return {
+      return withRemaining({
         uuid: item.budgetItemUuid,
         name: item.name,
         limit: item.limit,
@@ -554,12 +559,12 @@ export class AccountbookTools {
           uuid: categoryUuid,
           name: names.get(categoryUuid) ?? null,
         })),
-      };
+      });
     });
     return {
       month,
-      total: summary.total,
-      living: summary.living,
+      total: withRemaining(summary.total),
+      living: withRemaining(summary.living),
       allocationExceeded: summary.allocationExceeded,
       items,
     };
