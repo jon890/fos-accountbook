@@ -8,6 +8,7 @@ import { useAppRouter, useNavigationPending } from "@/lib/client/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
+  readFilterDraft,
   resolveQuickRange,
   validateDateRange,
   type QuickRange,
@@ -45,14 +46,20 @@ export function FilterChips({
   const searchParams = useSearchParams();
   const { timezone } = useTimeZone();
 
-  const [activeRange, setActiveRange] = useState<QuickRange>("thisMonth");
+  // 기간 이름과 날짜는 주소에서 구한다. 뒤로 가기나 다른 화면의 링크로 들어와도 실제 조회 기간과 맞는다
+  const current = readFilterDraft(searchParams, timezone, {
+    startDate: defaultStartDate,
+    endDate: defaultEndDate,
+  });
+  const activeRange = current.range;
   const [showDatePanel, setShowDatePanel] = useState(false);
-  const [customStart, setCustomStart] = useState(
-    searchParams.get("startDate") || defaultStartDate || ""
-  );
-  const [customEnd, setCustomEnd] = useState(
-    searchParams.get("endDate") || defaultEndDate || ""
-  );
+  // 적용하기 전까지 고친 값만 담는다 (ADR-F17)
+  const [customDraft, setCustomDraft] = useState<{
+    startDate?: string;
+    endDate?: string;
+  }>({});
+  const customStart = customDraft.startDate ?? current.startDate;
+  const customEnd = customDraft.endDate ?? current.endDate;
 
   const selectedCategory = searchParams.get("categoryId") || "all";
   const hasActiveCategory = selectedCategory !== "all";
@@ -75,14 +82,9 @@ export function FilterChips({
     router.push(`/transactions?${params.toString()}`);
   };
 
-  const applyQuickRange = (range: QuickRange) => {
-    setActiveRange(range);
+  const applyQuickRange = (range: Exclude<QuickRange, "custom">) => {
     setShowDatePanel(false);
-
-    if (range === "custom") {
-      return;
-    }
-
+    setCustomDraft({});
     const { startDate, endDate } = resolveQuickRange(range, timezone);
     navigate({ startDate, endDate });
   };
@@ -93,8 +95,8 @@ export function FilterChips({
       toast.error(dateError);
       return;
     }
-    setActiveRange("custom");
     setShowDatePanel(false);
+    setCustomDraft({});
     navigate({ startDate: customStart, endDate: customEnd });
   };
 
@@ -216,7 +218,10 @@ export function FilterChips({
             type="date"
             disabled={isNavigationPending}
             value={customStart}
-            onChange={(e) => setCustomStart(e.target.value)}
+            onChange={(e) => {
+              const { value } = e.target;
+              setCustomDraft((draft) => ({ ...draft, startDate: value }));
+            }}
             aria-label="시작일"
             className="h-8 text-xs flex-1 min-w-0"
           />
@@ -225,7 +230,10 @@ export function FilterChips({
             type="date"
             disabled={isNavigationPending}
             value={customEnd}
-            onChange={(e) => setCustomEnd(e.target.value)}
+            onChange={(e) => {
+              const { value } = e.target;
+              setCustomDraft((draft) => ({ ...draft, endDate: value }));
+            }}
             aria-label="종료일"
             className="h-8 text-xs flex-1 min-w-0"
           />

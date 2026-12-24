@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppRouter } from "@/lib/client/navigation";
 import { Search, X } from "lucide-react";
@@ -13,11 +13,23 @@ export function SearchBar() {
   const [value, setValue] = useState(searchParams.get("q") ?? "");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 디바운스를 기다리는 동안 탭이나 필터가 바뀔 수 있어 주소를 바꾸는 시점의 값을 읽는다
+  const latestSearchParams = useRef(searchParams);
+  useEffect(() => {
+    latestSearchParams.current = searchParams;
+  }, [searchParams]);
+  // 화면을 떠난 뒤 타이머가 돌면 내역 화면으로 다시 끌려온다
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
   // 검색 칸은 전환 대기 중에도 입력을 받는다. 막으면 디바운스 뒤 포커스가 빠지고
   // 이어서 친 글자가 버려진다. 대기 표시는 결과 영역의 aria-busy 와 흐림이 맡는다 (ADR-F39).
   const pushQ = useCallback(
     (q: string) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(latestSearchParams.current.toString());
       if (q) {
         params.set("q", q);
       } else {
@@ -26,7 +38,7 @@ export function SearchBar() {
       params.delete("limit");
       router.replace(`/transactions?${params.toString()}`);
     },
-    [router, searchParams]
+    [router]
   );
 
   const handleChange = (newValue: string) => {

@@ -37,6 +37,8 @@ export function TransactionsTabs({ activeTab, onChange }: TransactionsTabsProps)
     params.delete("limit");
     // 정기 등록 안의 종류는 그 탭에서만 쓴다
     params.delete("kind");
+    // 지출과 수입은 카테고리가 따로 있다. 남겨 두면 다른 탭의 목록이 비어 보인다
+    params.delete("categoryId");
     router.push(`/transactions?${params.toString()}`);
   };
 
