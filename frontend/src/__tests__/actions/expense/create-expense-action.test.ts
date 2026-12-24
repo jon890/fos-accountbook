@@ -26,6 +26,7 @@ import {
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
 import { revalidatePath } from "next/cache";
+import { ServerApiError } from "@/lib/server/api/types";
 import { createExpense } from "@/services/expense/expense-service";
 
 const mockRequireAuth = requireAuth as jest.MockedFunction<
@@ -118,5 +119,48 @@ describe("createExpenseAction", () => {
     expect(mockCreateExpense.mock.calls[1][1]).toEqual(
       expect.objectContaining({ amount: 69200, refundAmount: 49200, refundedOn: "2026-12-05" }),
     );
+  });
+
+  describe("결제수단", () => {
+    const cardUuid = "99999999-9999-4999-8999-000000000001";
+    const initialState = { success: false, message: "", errors: {} };
+
+    function expenseForm(paymentMethodUuid?: string) {
+      const formData = new FormData();
+      formData.append("familyUuid", "family-1");
+      formData.append("amount", "5000");
+      formData.append("categoryId", "category-1");
+      if (paymentMethodUuid !== undefined) formData.append("paymentMethodUuid", paymentMethodUuid);
+      return formData;
+    }
+
+    beforeEach(() => mockGetSelectedFamilyUuid.mockResolvedValue("family-1"));
+
+    it("고른 결제수단을 전달하고, 고르지 않으면 넣지 않고 저장한다", async () => {
+      await createExpenseAction(initialState, expenseForm(cardUuid));
+      expect((await createExpenseAction(initialState, expenseForm())).success).toBe(true);
+
+      expect(mockCreateExpense.mock.calls[0][1]).toHaveProperty("paymentMethodUuid", cardUuid);
+      expect(mockCreateExpense.mock.calls[1][1]).not.toHaveProperty("paymentMethodUuid");
+    });
+
+    it("UUID 형식이 아닌 결제수단은 저장하지 않고 그 칸의 오류를 돌려준다", async () => {
+      const result = await createExpenseAction(initialState, expenseForm("card"));
+
+      expect(result.errors?.paymentMethodUuid).toHaveLength(1);
+      expect(mockCreateExpense).not.toHaveBeenCalled();
+    });
+
+    it("창을 연 사이 고른 결제수단이 삭제됐으면 다시 고르라고 알린다", async () => {
+      mockCreateExpense.mockRejectedValueOnce(
+        new ServerApiError("결제수단을 찾을 수 없습니다", 404, { code: "PM001", message: "결제수단을 찾을 수 없습니다" }),
+      );
+
+      const result = await createExpenseAction(initialState, expenseForm(cardUuid));
+
+      expect(result.success).toBe(false);
+      expect(result.message).toBe("고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요");
+      expect(result.errors?.paymentMethodUuid).toHaveLength(1);
+    });
   });
 });

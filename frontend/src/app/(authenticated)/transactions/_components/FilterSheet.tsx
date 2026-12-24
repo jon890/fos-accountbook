@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import {
   ALL_CATEGORIES,
+  ALL_PAYMENT_METHODS,
   buildFilterUrl,
   countActiveFilters,
   readFilterDraft,
@@ -28,10 +29,13 @@ import { useAppRouter, useNavigationPending } from "@/lib/client/navigation";
 import { useTimeZone } from "@/lib/client/timezone-context";
 import { cn } from "@/lib/client/utils";
 import type { CategoryResponse } from "@/types/category";
+import type { PaymentMethod } from "@/types/payment-method";
 
 interface FilterSheetProps {
   categories: CategoryResponse[];
   categoryType: CategoryResponse["type"];
+  /** 지출 탭에서만 넘긴다. 없으면 결제수단을 고르는 칸을 보이지 않는다 */
+  paymentMethods?: PaymentMethod[];
   defaultStartDate?: string;
   defaultEndDate?: string;
 }
@@ -51,6 +55,7 @@ const optionActive = "border-brand-300 bg-brand-50 text-brand-700";
 export function FilterSheet({
   categories,
   categoryType,
+  paymentMethods,
   defaultStartDate,
   defaultEndDate,
 }: FilterSheetProps) {
@@ -140,7 +145,9 @@ export function FilterSheet({
           <SheetHeader>
             <SheetTitle>필터</SheetTitle>
             <SheetDescription className="sr-only">
-              기간, 카테고리, 금액 범위를 고르고 적용합니다.
+              {paymentMethods
+                ? "기간, 카테고리, 결제수단, 금액 범위를 고르고 적용합니다."
+                : "기간, 카테고리, 금액 범위를 고르고 적용합니다."}
             </SheetDescription>
           </SheetHeader>
 
@@ -216,6 +223,40 @@ export function FilterSheet({
                 ))}
               </div>
             </section>
+
+            {paymentMethods && (
+              <section className="space-y-2" aria-label="결제수단">
+                <p className="text-sm font-semibold text-fg">결제수단</p>
+                <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+                  <button
+                    type="button"
+                    aria-pressed={draft.paymentMethodId === ALL_PAYMENT_METHODS}
+                    onClick={() => updateDraft({ ...draft, paymentMethodId: ALL_PAYMENT_METHODS })}
+                    className={cn(
+                      optionBase,
+                      draft.paymentMethodId === ALL_PAYMENT_METHODS ? optionActive : optionDefault
+                    )}
+                  >
+                    전체 결제수단
+                  </button>
+                  {paymentMethods.map((paymentMethod) => (
+                    <button
+                      key={paymentMethod.uuid}
+                      type="button"
+                      aria-pressed={draft.paymentMethodId === paymentMethod.uuid}
+                      onClick={() => updateDraft({ ...draft, paymentMethodId: paymentMethod.uuid })}
+                      className={cn(
+                        optionBase,
+                        "max-w-full truncate",
+                        draft.paymentMethodId === paymentMethod.uuid ? optionActive : optionDefault
+                      )}
+                    >
+                      {paymentMethod.name}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="space-y-2" aria-label="금액 범위">
               <p className="text-sm font-semibold text-fg">금액 범위</p>

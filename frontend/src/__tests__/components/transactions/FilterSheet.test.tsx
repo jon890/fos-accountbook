@@ -156,4 +156,29 @@ describe("FilterSheet", () => {
     await user.click(screen.getByRole("button", { name: "필터" }));
     expect(screen.getByRole("spinbutton", { name: "최솟값 금액" })).toHaveValue(null);
   });
+
+  describe("결제수단", () => {
+    const paymentMethods = [
+      { uuid: "p-card", name: "생활비 카드" },
+      { uuid: "p-cash", name: "현금" },
+    ];
+
+    it("고르고 적용하면 주소에 결제수단을 담는다", async () => {
+      const user = userEvent.setup();
+      render(<FilterSheet categories={categories} categoryType="EXPENSE" paymentMethods={paymentMethods} />);
+      await user.click(screen.getByRole("button", { name: "필터" }));
+      expect(screen.getByRole("button", { name: "전체 결제수단" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(screen.getByRole("button", { name: "생활비 카드" }));
+      await user.click(screen.getByRole("button", { name: "적용" }));
+
+      const params = new URL(mockReplace.mock.calls[0][0], "http://x").searchParams;
+      expect(params.get("paymentMethodId")).toBe("p-card");
+    });
+
+    it("지출 탭이 아니어서 목록이 오지 않으면 결제수단 칸을 보이지 않는다", async () => {
+      renderSheet("INCOME");
+      await userEvent.setup().click(screen.getByRole("button", { name: "필터" }));
+      expect(screen.queryByRole("button", { name: "전체 결제수단" })).toBeNull();
+    });
+  });
 });

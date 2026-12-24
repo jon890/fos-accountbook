@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AmountInput } from "@/components/expenses/forms/AmountInput";
 import { CategoryGrid } from "@/components/expenses/forms/CategoryGrid";
+import { PaymentMethodFormFields } from "@/components/transactions/forms/PaymentMethodFormFields";
 import { RefundFormFields } from "@/components/transactions/forms/RefundFormFields";
 import { toLocalDateInput } from "@/lib/utils/format";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +13,7 @@ import type { CategoryResponse } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
 import type { FocusEvent } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import type { PaymentMethodField } from "@/hooks/usePaymentMethodField";
 import type { RefundFields } from "@/hooks/useRefundFields";
 
 interface TransactionFormFieldsProps {
@@ -33,6 +35,7 @@ interface TransactionFormFieldsProps {
   submitDate?: boolean;
   // expense 만
   refund?: RefundFields;
+  paymentMethod?: PaymentMethodField;
   // recurring 만
   name?: string;
   onNameChange?: (s: string) => void;
@@ -62,6 +65,7 @@ export function TransactionFormFields({
   onDateChange,
   submitDate = true,
   refund,
+  paymentMethod,
   name,
   onNameChange,
   dayOfMonth,
@@ -293,6 +297,10 @@ export function TransactionFormFields({
           </div>
           {errors?.date && <p className="text-sm text-expense">{errors.date[0]}</p>}
         </div>
+      )}
+
+      {isExpense && paymentMethod && (
+        <PaymentMethodFormFields paymentMethod={paymentMethod} errors={errors} />
       )}
 
       {/* 메모 — recurring 에서는 숨김 (createRecurringExpenseSchema 에 description 없음) */}

@@ -10,7 +10,13 @@ import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { createExpense } from "@/services/expense/expense-service";
 import type { CreateExpenseFormState } from "@/types/expense";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
-import { pickRefundFields, readRefundFields, refundFieldsSchema } from "./_schemas";
+import {
+  paymentMethodUuidSchema,
+  pickRefundFields,
+  readRefundFields,
+  refundFieldsSchema,
+  toRemovedPaymentMethodState,
+} from "./_schemas";
 import { z } from "zod";
 
 // 지출 생성 스키마
@@ -21,6 +27,7 @@ const createExpenseSchema = z.object({
   date: z.string().optional(),
   excludeFromBudget: z.boolean().optional(),
   ...refundFieldsSchema,
+  paymentMethodUuid: paymentMethodUuidSchema,
 });
 
 export async function createExpenseAction(
@@ -44,6 +51,7 @@ export async function createExpenseAction(
           ? formData.get("excludeFromBudget") === "true"
           : undefined,
       ...readRefundFields(formData),
+      paymentMethodUuid: formData.get("paymentMethodUuid")?.toString(),
     };
 
     const validatedFields = createExpenseSchema.safeParse(rawData);
@@ -64,6 +72,9 @@ export async function createExpenseAction(
         ? {}
         : { excludeFromBudget: validatedFields.data.excludeFromBudget }),
       ...pickRefundFields(validatedFields.data),
+      ...(validatedFields.data.paymentMethodUuid === undefined
+        ? {}
+        : { paymentMethodUuid: validatedFields.data.paymentMethodUuid }),
     };
 
     await createExpense(familyUuid, expenseData);
@@ -75,6 +86,9 @@ export async function createExpenseAction(
       success: true,
     };
   } catch (error) {
-    return toFormFailure(error, "지출 추가에 실패했습니다. 다시 시도해주세요.");
+    return (
+      toRemovedPaymentMethodState(error) ??
+      toFormFailure(error, "지출 추가에 실패했습니다. 다시 시도해주세요.")
+    );
   }
 }

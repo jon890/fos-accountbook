@@ -113,4 +113,28 @@ describe("expense-service", () => {
 
     expect(mockServerApiPut).toHaveBeenCalledWith("/families/family-1/expenses/expense-1", { refundAmount: 0 });
   });
+
+  it("결제수단은 고른 것과 비우기만 보내고, 바꾸지 않으면 보내지 않는다", async () => {
+    await createExpense("family-1", { amount: 1000, categoryId: "category-1", paymentMethodUuid: "card" });
+    await createExpense("family-1", { amount: 1000, categoryId: "category-1" });
+    expect(mockServerApiPost.mock.calls[0][1]).toHaveProperty("paymentMethodUuid", "card");
+    expect(mockServerApiPost.mock.calls[1][1]).not.toHaveProperty("paymentMethodUuid");
+
+    await updateExpense("family-1", "expense-1", { paymentMethodUuid: "card" });
+    await updateExpense("family-1", "expense-1", { clearPaymentMethod: true });
+    await updateExpense("family-1", "expense-1", { description: "병원" });
+    expect(mockServerApiPut.mock.calls.map(([, body]) => body)).toEqual([
+      { paymentMethodUuid: "card" },
+      { clearPaymentMethod: true },
+      { description: "병원" },
+    ]);
+  });
+
+  it("결제수단으로 거르면 목록 조회에 paymentMethodId 를 붙인다", async () => {
+    await getExpenses("family-1", { paymentMethodId: "card" });
+    expect(mockServerApiGet).toHaveBeenCalledWith(
+      "/families/family-1/expenses?page=0&size=25&paymentMethodId=card",
+      expect.anything(),
+    );
+  });
 });

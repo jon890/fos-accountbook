@@ -29,6 +29,7 @@ import {
 } from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
@@ -241,6 +242,11 @@ function AddTransactionDialogBody({
     closeOnFamilyMismatch(createExpenseAction, closeDialog),
     initialExpenseState,
   );
+  const paymentMethod = usePaymentMethodField({
+    familyUuid,
+    rejection: expenseState.errors?.paymentMethodUuid,
+    onFamilyMismatch: closeDialog,
+  });
   const [incomeState, incomeFormAction, isIncomePending] = useActionState(
     closeOnFamilyMismatch(createIncomeAction, closeDialog),
     initialIncomeState,
@@ -326,6 +332,7 @@ function AddTransactionDialogBody({
 
   function handleTypeChange(type: TransactionType) {
     setActiveTypeDraft(type);
+    paymentMethod.reset();
     resetRecurringFields();
   }
 
@@ -364,6 +371,7 @@ function AddTransactionDialogBody({
     lastDay,
     refundAmount: refund.refundAmount,
     refundedOn: refund.refundedOn,
+    newPaymentMethodName: paymentMethod.newName,
   });
 
   return (
@@ -464,6 +472,7 @@ function AddTransactionDialogBody({
             date={date}
             onDateChange={setDate}
             refund={refund}
+            paymentMethod={paymentMethod}
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}

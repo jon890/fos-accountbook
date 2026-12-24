@@ -2,6 +2,7 @@ import TransactionsPage from "@/app/(authenticated)/transactions/page";
 import { getSelectedFamilyAction } from "@/actions/family/get-selected-family-action";
 import { getFamilyMembersAction } from "@/actions/family/get-family-members-action";
 import { getFamilyCategoriesAction } from "@/actions/category/get-categories-action";
+import { getPaymentMethodsAction } from "@/actions/payment-method/get-payment-methods-action";
 import { getExpensesAction } from "@/actions/expense/get-expenses-action";
 import { getUserProfileAction } from "@/actions/user/get-user-profile-action";
 import { getCachedSession } from "@/lib/server/cache";
@@ -22,6 +23,9 @@ jest.mock("@/actions/family/get-family-members-action", () => ({
 }));
 jest.mock("@/actions/category/get-categories-action", () => ({
   getFamilyCategoriesAction: jest.fn(),
+}));
+jest.mock("@/actions/payment-method/get-payment-methods-action", () => ({
+  getPaymentMethodsAction: jest.fn(),
 }));
 jest.mock("@/actions/expense/get-expenses-action", () => ({
   getExpensesAction: jest.fn(),
@@ -74,6 +78,8 @@ const mockGetMembers = jest.mocked(getFamilyMembersAction);
 const mockGetCategories = jest.mocked(getFamilyCategoriesAction);
 const mockGetMonthRange = jest.mocked(getMonthRange);
 
+const paymentMethod = { uuid: "99999999-9999-4999-8999-000000000001", name: "생활비 카드" };
+
 describe("내역 페이지", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -95,6 +101,7 @@ describe("내역 페이지", () => {
       data: [{ userUuid: "user-1", name: "민지", email: null, image: null, role: "OWNER", joinedAt: "2026-01-01" }],
     });
     mockGetCategories.mockResolvedValue({ success: true, data: [] });
+    jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [paymentMethod] });
     mockGetMonthRange.mockReturnValue({
       startDate: "2026-09-01",
       endDate: "2026-09-30",
@@ -295,6 +302,52 @@ describe("내역 페이지", () => {
       data: [],
     });
     await pagePromise;
+  });
+
+  describe("결제수단 필터", () => {
+    async function expenseSlot(searchParams: Record<string, string>) {
+      const page = await TransactionsPage({ searchParams: Promise.resolve(searchParams) });
+      const [summary, list] = page.props.expenseListContent.props.children;
+      return { summary, list: list.props.children };
+    }
+
+    it("결제수단으로 거르는 동안 목록에 조건을 넘기고 카테고리별 요약을 숨긴다", async () => {
+      const { summary, list } = await expenseSlot({ paymentMethodId: paymentMethod.uuid });
+
+      expect(summary).toBe(false);
+      expect(list.props.paymentMethodId).toBe(paymentMethod.uuid);
+    });
+
+    it("결제수단으로 거르지 않으면 카테고리별 요약을 보인다", async () => {
+      const { summary, list } = await expenseSlot({ categoryId: "c1" });
+
+      expect(summary).toBeTruthy();
+      expect(list.props.paymentMethodId).toBeUndefined();
+    });
+
+    it("지출 탭에만 결제수단 목록을 넘기고 다른 탭에서는 조회하지 않는다", async () => {
+      const expenses = await TransactionsPage({ searchParams: Promise.resolve({}) });
+      expect(expenses.props.paymentMethods).toEqual([paymentMethod]);
+
+      jest.mocked(getPaymentMethodsAction).mockClear();
+      const incomes = await TransactionsPage({ searchParams: Promise.resolve({ tab: "incomes" }) });
+      expect(incomes.props.paymentMethods).toBeUndefined();
+      expect(getPaymentMethodsAction).not.toHaveBeenCalled();
+    });
+
+    it("결제수단을 불러오지 못해도 내역을 보인다", async () => {
+      const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({
+        success: false,
+        error: { code: "C003", message: "조회 실패" },
+      });
+
+      const page = await TransactionsPage({ searchParams: Promise.resolve({}) });
+
+      expect(page.props.paymentMethods).toEqual([]);
+      expect(page.props.expenseListContent).not.toBeNull();
+      errorSpy.mockRestore();
+    });
   });
 
   describe("정기 등록 탭", () => {

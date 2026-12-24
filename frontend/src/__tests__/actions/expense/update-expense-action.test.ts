@@ -326,4 +326,43 @@ describe("updateExpenseAction", () => {
       errors: {},
     });
   });
+
+  const cardUuid = "99999999-9999-4999-8999-000000000001";
+
+  it.each([
+    ["다른 결제수단", { paymentMethodUuid: cardUuid }, { paymentMethodUuid: cardUuid }],
+    ["비우기", { clearPaymentMethod: "true" }, { clearPaymentMethod: true }],
+  ])("결제수단만 바꿔도(%s) 수정으로 보고 그 값만 전달한다", async (_, fields, expected) => {
+    const result = await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", ...fields }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockUpdateExpense).toHaveBeenCalledWith("family-uuid", "test-uuid", expected);
+  });
+
+  it("메모만 고치면 결제수단을 서비스 요청 객체에 넣지 않는다", async () => {
+    await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", description: "병원" }),
+    );
+
+    expect(mockUpdateExpense.mock.calls[0][2]).not.toHaveProperty("paymentMethodUuid");
+    expect(mockUpdateExpense.mock.calls[0][2]).not.toHaveProperty("clearPaymentMethod");
+  });
+
+  it("창을 연 사이 새로 고른 결제수단이 삭제됐으면 다시 고르라고 알린다", async () => {
+    mockUpdateExpense.mockRejectedValueOnce(
+      new ServerApiError("결제수단을 찾을 수 없습니다", 404, { code: "PM001", message: "결제수단을 찾을 수 없습니다" }),
+    );
+
+    const result = await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", paymentMethodUuid: cardUuid }),
+    );
+
+    expect(result.message).toBe("고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요");
+    expect(result.errors?.paymentMethodUuid).toHaveLength(1);
+  });
 });

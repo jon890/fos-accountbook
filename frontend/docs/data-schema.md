@@ -23,6 +23,7 @@
 | 가족과 구성원 | [가족 타입](../src/types/family.ts), [가족 응답 스키마](../src/lib/schemas/responses/family.ts) |
 | 초대 | [초대 타입](../src/types/invitation.ts), [초대 응답 스키마](../src/lib/schemas/responses/invitation.ts) |
 | 카테고리 | [카테고리 타입](../src/types/category.ts), [입력 스키마](../src/lib/schemas/category.ts), [응답 스키마](../src/lib/schemas/responses/category.ts) |
+| 결제수단 | [결제수단 타입](../src/types/payment-method.ts), [입력 스키마](../src/lib/schemas/payment-method.ts), [응답 스키마](../src/lib/schemas/responses/payment-method.ts) |
 | 지출과 수입 | [지출 타입](../src/types/expense.ts), [수입 타입](../src/types/income.ts), [거래 응답 스키마](../src/lib/schemas/responses/transaction.ts) |
 | 달력 홈의 한 달 | [달력 타입](../src/types/calendar.ts), [달력 응답 스키마](../src/lib/schemas/responses/calendar.ts) |
 | 월 통계, 카테고리 분포, 월별 추이 | [통계 타입](../src/types/dashboard.ts), [분석 타입](../src/types/analytics.ts), [통계 응답 스키마](../src/lib/schemas/responses/dashboard.ts) |

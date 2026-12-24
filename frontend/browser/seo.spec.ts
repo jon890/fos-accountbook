@@ -8,6 +8,7 @@ const privatePaths = [
   "/analytics",
   "/budget",
   "/categories",
+  "/payment-methods",
   "/notifications",
   "/settings",
   "/menu",

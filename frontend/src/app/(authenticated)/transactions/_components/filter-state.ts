@@ -12,6 +12,7 @@ export interface FilterDraft {
   startDate: string;
   endDate: string;
   categoryId: string;
+  paymentMethodId: string;
   amountMin: string;
   amountMax: string;
 }
@@ -19,6 +20,7 @@ export interface FilterDraft {
 type ParamReader = { get(name: string): string | null };
 
 export const ALL_CATEGORIES = "all";
+export const ALL_PAYMENT_METHODS = "all";
 
 export function resolveQuickRange(
   range: Exclude<QuickRange, "custom">,
@@ -73,6 +75,7 @@ export function readFilterDraft(
     startDate,
     endDate,
     categoryId: params.get("categoryId") || ALL_CATEGORIES,
+    paymentMethodId: params.get("paymentMethodId") || ALL_PAYMENT_METHODS,
     amountMin: params.get("amountMin") ?? "",
     amountMax: params.get("amountMax") ?? "",
   };
@@ -84,16 +87,18 @@ export function resetFilterDraft(timezone: string): FilterDraft {
     range: "thisMonth",
     ...month,
     categoryId: ALL_CATEGORIES,
+    paymentMethodId: ALL_PAYMENT_METHODS,
     amountMin: "",
     amountMax: "",
   };
 }
 
-/** 기본값과 다른 항목 수: 기간이 이번 달이 아님, 카테고리 있음, 금액 있음. */
+/** 기본값과 다른 항목 수: 기간이 이번 달이 아님, 카테고리 있음, 결제수단 있음, 금액 있음. */
 export function countActiveFilters(draft: FilterDraft): number {
   let count = 0;
   if (draft.range !== "thisMonth") count += 1;
   if (draft.categoryId !== ALL_CATEGORIES) count += 1;
+  if (draft.paymentMethodId !== ALL_PAYMENT_METHODS) count += 1;
   // 목록이 실제로 적용하는 값만 센다. 주소에 amountMin=abc 같은 값이 있으면 목록은 무시한다.
   if (parseAmountFilter(draft.amountMin) !== undefined || parseAmountFilter(draft.amountMax) !== undefined) count += 1;
   return count;
@@ -115,6 +120,12 @@ export function buildFilterUrl(currentQuery: string, draft: FilterDraft): string
     params.delete("categoryId");
   } else {
     params.set("categoryId", draft.categoryId);
+  }
+
+  if (draft.paymentMethodId === ALL_PAYMENT_METHODS) {
+    params.delete("paymentMethodId");
+  } else {
+    params.set("paymentMethodId", draft.paymentMethodId);
   }
 
   setAmount(params, "amountMin", draft.amountMin);

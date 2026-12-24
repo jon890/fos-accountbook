@@ -223,6 +223,35 @@ test("화면이 이전 가족일 때 카테고리 수정은 어느 가족에도 
   expect(await getWrites(request)).toEqual([]);
 });
 
+test("화면이 이전 가족일 때 거래 창의 결제수단 추가는 어느 가족에도 저장하지 않고 알린다", async ({ page, context, request }) => {
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: "거래 추가" }).click();
+  await page.getByRole("combobox", { name: "결제수단(선택)" }).click();
+  await page.getByRole("option", { name: "새 결제수단" }).click();
+  await page.getByLabel("새 결제수단 이름").fill("생활비 카드");
+
+  await switchInOtherTab(context);
+  await page.getByRole("button", { name: "결제수단 추가" }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /두 번째 가족 점심/ })).toBeVisible();
+  expect(await getWrites(request)).toEqual([]);
+});
+
+test("화면이 이전 가족일 때 결제수단 화면의 추가는 어느 가족에도 저장하지 않고 알린다", async ({ page, context, request }) => {
+  await page.goto("/payment-methods");
+  await page.getByRole("button", { name: "결제수단 추가" }).click();
+  await page.getByRole("textbox", { name: "이름" }).fill("생활비 카드");
+
+  await switchInOtherTab(context);
+  await page.getByRole("button", { name: "저장" }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await getWrites(request)).toEqual([]);
+});
+
 test("화면이 이전 가족일 때 초대 링크는 만들지 않고 알리며, 다시 열면 지금 가족의 링크를 만든다", async ({ page, context, request }) => {
   await page.goto("/menu");
   await page.getByRole("button", { name: "구성원 초대" }).click();
