@@ -1,6 +1,7 @@
 "use client";
 
 import { createFamilyAction } from "@/actions/family/create-family-action";
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -49,9 +50,11 @@ export default function CreateFamilyPage() {
         });
 
         if (result.success) {
-          await refreshSession();
+          const isSelected = await refreshSession(result.data.uuid);
+          await refreshFamilyViewsAction();
           toast.success("가족이 성공적으로 생성되었습니다!");
-          router.push("/calendar");
+          // 가족은 만들어졌지만 세션에 반영되지 않았으면 달력이 이 화면으로 되돌려 보낸다. 가족 선택 화면에서 다시 고르게 한다
+          router.push(isSelected ? "/calendar" : "/families/select");
           return;
         }
 

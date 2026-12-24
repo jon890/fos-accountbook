@@ -62,14 +62,18 @@ export function SettingsPageClient({
       setIsSaving(true);
       const result = await setDefaultFamilyAction(selectedFamily);
 
-      if (result.success) {
-        setCurrentDefaultFamily(selectedFamily);
-        await refreshSession();
-        toast.success("기본 가족이 설정되었습니다");
-        router.refresh();
-      } else {
+      if (!result.success) {
         toast.error(result.error.message);
+        return;
       }
+      if (!(await refreshSession(selectedFamily))) {
+        toast.error("기본 가족 설정에 실패했습니다");
+        return;
+      }
+
+      setCurrentDefaultFamily(selectedFamily);
+      toast.success("기본 가족이 설정되었습니다");
+      router.refresh();
     } catch (error) {
       console.error("Failed to set default family:", error);
       toast.error("기본 가족 설정에 실패했습니다");

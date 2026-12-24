@@ -26,10 +26,9 @@ jest.mock("@/actions/family/update-family-action", () => ({
   updateFamilyAction: jest.fn(),
 }));
 // useSessionRefresh 훅 모킹
+const mockRefreshSession = jest.fn();
 jest.mock("@/lib/client/use-session-refresh", () => ({
-  useSessionRefresh: () => ({
-    refreshSession: jest.fn().mockResolvedValue(undefined),
-  }),
+  useSessionRefresh: () => ({ refreshSession: mockRefreshSession }),
 }));
 // useMediaQuery 훅 모킹 (BudgetEditDialog 에서 사용, window.matchMedia 없는 jsdom 환경)
 jest.mock("@/hooks/useMediaQuery", () => ({
@@ -55,6 +54,7 @@ import { setDefaultFamilyAction } from "@/actions/user/set-default-family-action
 import type { Family } from "@/types/family";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 const mockSetDefaultFamilyAction =
   setDefaultFamilyAction as jest.MockedFunction<typeof setDefaultFamilyAction>;
@@ -101,6 +101,7 @@ describe("SettingsPageClient", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRefreshSession.mockResolvedValue(true);
   });
 
   describe("기본 가족 선택", () => {
@@ -210,6 +211,24 @@ describe("SettingsPageClient", () => {
       await waitFor(() => {
         expect(mockSetDefaultFamilyAction).toHaveBeenCalledWith("family-2");
       });
+    });
+
+    it("세션에 반영되지 않으면 성공으로 알리지 않고 '현재 기본' 배지를 옮기지 않는다", async () => {
+      const user = userEvent.setup();
+      mockSetDefaultFamilyAction.mockResolvedValueOnce({ success: true, data: undefined });
+      mockRefreshSession.mockResolvedValue(false);
+      render(
+        <SettingsPageClient families={mockFamilies} defaultFamilyUuid="family-1" userName={null} userEmail={null} apiTokens={[]} />
+      );
+
+      await user.click(screen.getByRole("radio", { name: /이씨네 가족/i }));
+      await user.click(screen.getByRole("button", { name: /기본 가족으로 설정/i }));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("기본 가족 설정에 실패했습니다");
+      });
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(screen.getByText("현재 기본").parentElement).toHaveTextContent("김씨네 가족");
     });
 
     it("같은 가족을 선택하면 저장 버튼이 비활성화된다", () => {

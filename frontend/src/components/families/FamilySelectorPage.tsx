@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
 import { setDefaultFamilyAction } from "@/actions/user/set-default-family-action";
 import { useSessionRefresh } from "@/lib/client/use-session-refresh";
 import type { Family } from "@/types/family";
@@ -23,12 +24,12 @@ export function FamilySelectorPage() {
       try {
         const result = await setDefaultFamilyAction(family.uuid);
 
-        if (!result.success) {
+        if (!result.success || !(await refreshSession(family.uuid))) {
           toast.error("가족 선택에 실패했습니다.");
           return;
         }
 
-        await refreshSession();
+        await refreshFamilyViewsAction();
         router.push("/calendar");
       } catch {
         toast.error("가족 선택에 실패했습니다.");

@@ -59,8 +59,8 @@ export function FamilySelectorDropdown({
 
           // 쿠키에도 저장 (특히 가족이 1개일 때 중요)
           const result = await selectFamilyAction(firstFamilyUuid);
-          if (result.success) {
-            await refreshSession();
+          if (!result.success || !(await refreshSession(firstFamilyUuid))) {
+            setSelectedFamily("");
           }
         }
       })
@@ -89,14 +89,13 @@ export function FamilySelectorDropdown({
       try {
         // Server Action을 통해 쿠키에 저장
         const result = await selectFamilyAction(familyUuid);
-        if (!result.success) {
+        // 세션이 이전 가족이면 거래가 이전 가족에 저장된다. 바뀐 것을 확인한 뒤에만 성공으로 본다
+        if (!result.success || !(await refreshSession(familyUuid))) {
           setSelectedFamily(previousFamilyUuid);
           toast.error("가족 전환에 실패했습니다.");
           return;
         }
 
-        // 세션 갱신 (프로필의 defaultFamilyUuid가 변경됨)
-        await refreshSession();
         // 페이지 새로고침하여 선택된 가족의 데이터 표시
         startSelectTransition(() => {
           refreshAfterFamilySwitch(router);

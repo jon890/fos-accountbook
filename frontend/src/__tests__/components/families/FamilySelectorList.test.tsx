@@ -2,7 +2,7 @@ jest.mock("@/actions/family/select-family-action", () => ({
   selectFamilyAction: jest.fn(),
 }));
 
-const mockRefreshSession = jest.fn().mockResolvedValue(undefined);
+const mockRefreshSession = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/client/use-session-refresh", () => ({
   useSessionRefresh: () => ({ refreshSession: mockRefreshSession }),
 }));
@@ -32,7 +32,7 @@ describe("FamilySelectorList", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     window.history.replaceState(null, "", "/");
-    mockRefreshSession.mockResolvedValue(undefined);
+    mockRefreshSession.mockResolvedValue(true);
   });
 
   it("가족 전환 action부터 refresh 완료까지 선택 버튼을 비활성화하고 진행 표시를 유지한다", async () => {
@@ -149,6 +149,23 @@ describe("FamilySelectorList", () => {
       expect(router.replace).toHaveBeenCalledWith("/transactions");
     });
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("가족은 바꿨지만 세션에 반영되지 않으면 전환 실패를 알리고 시트를 닫지 않는다", async () => {
+    const router = createRouter();
+    const onSelected = jest.fn();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(selectFamilyAction).mockResolvedValue({ success: true, data: undefined });
+    mockRefreshSession.mockResolvedValue(false);
+
+    render(<FamilySelectorList families={[family]} selectedFamilyUuid="" onSelected={onSelected} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "우리 가족" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
+    });
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(onSelected).not.toHaveBeenCalled();
   });
 });
 

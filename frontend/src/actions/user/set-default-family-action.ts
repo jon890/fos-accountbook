@@ -22,7 +22,7 @@ import { setDefaultFamily } from "@/services/user/user-service";
  * const handleSetDefaultFamily = async (familyUuid: string) => {
  *   const result = await setDefaultFamilyAction(familyUuid);
  *   if (result.success) {
- *     await refreshSession(); // 세션 갱신
+ *     await refreshSession(familyUuid); // 세션 갱신
  *   }
  * };
  * ```

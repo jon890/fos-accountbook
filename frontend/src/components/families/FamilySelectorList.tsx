@@ -33,12 +33,12 @@ export function FamilySelectorList({
     startSelectTransition(async () => {
       try {
         const result = await selectFamilyAction(familyUuid);
-        if (!result.success) {
+        // 세션이 이전 가족이면 거래가 이전 가족에 저장된다. 바뀐 것을 확인한 뒤에만 성공으로 본다
+        if (!result.success || !(await refreshSession(familyUuid))) {
           toast.error("가족 전환에 실패했습니다.");
           return;
         }
 
-        await refreshSession();
         startSelectTransition(() => {
           refreshAfterFamilySwitch(router);
           onSelected?.(familyUuid);

@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { expect, test as base, type BrowserContext } from "@playwright/test";
 import { encode } from "next-auth/jwt";
 import {
   AUTH_SECRET,
@@ -26,14 +26,8 @@ export const test = base.extend<{ fakeBackend: void }>({
     { auto: true },
   ],
   page: async ({ page, context }, grantPage) => {
+    await signIn(context, FAMILY_UUID);
     await context.addCookies([
-      {
-        name: sessionCookieName,
-        value: await createSessionToken(),
-        url: WEB_BASE_URL,
-        httpOnly: true,
-        sameSite: "Lax",
-      },
       {
         name: "backend_access_token",
         value: "browser-test-backend-access-token",
@@ -49,7 +43,20 @@ export const test = base.extend<{ fakeBackend: void }>({
 
 export { expect };
 
-async function createSessionToken(): Promise<string> {
+/** 로그인한 세션을 만든다. 가족이 없는 신규 사용자는 defaultFamilyUuid 가 null 이다. */
+export async function signIn(context: BrowserContext, defaultFamilyUuid: string | null) {
+  await context.addCookies([
+    {
+      name: sessionCookieName,
+      value: await createSessionToken(defaultFamilyUuid),
+      url: WEB_BASE_URL,
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+}
+
+async function createSessionToken(defaultFamilyUuid: string | null): Promise<string> {
   return encode({
     salt: sessionCookieName,
     secret: AUTH_SECRET,
@@ -57,7 +64,7 @@ async function createSessionToken(): Promise<string> {
       sub: USER_UUID,
       userUuid: USER_UUID,
       profile: {
-        defaultFamilyUuid: FAMILY_UUID,
+        defaultFamilyUuid,
         timezone: "Asia/Seoul",
         language: "ko",
         currency: "KRW",
