@@ -3,6 +3,7 @@ package com.bifos.accountbook.recurring.application.service;
 import com.bifos.accountbook.recurring.application.event.RecurringExpenseCreatedEvent;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository.ActiveKey;
+import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -86,7 +88,7 @@ public class RecurringExpenseScheduler {
         log.warn(
             "Failed to record recurring expense: recurringUuid={}, error={}",
             key.uuid().getValue(),
-            error.getClass().getName());
+            describe(error));
       }
     }
 
@@ -95,6 +97,13 @@ public class RecurringExpenseScheduler {
         "Recurring expense run completed: candidates={}, recorded={}",
         candidates.size(),
         recordedByFamily.values().stream().mapToInt(Integer::intValue).sum());
+  }
+
+  /** 메시지에는 설정 이름 같은 값이 섞일 수 있어 오류 코드나 원인의 종류만 남긴다. */
+  private static String describe(RuntimeException error) {
+    return error instanceof BusinessException business
+        ? business.getErrorCode().getCode()
+        : NestedExceptionUtils.getMostSpecificCause(error).getClass().getName();
   }
 
   private void publishCreated(CustomUuid familyUuid, int count) {

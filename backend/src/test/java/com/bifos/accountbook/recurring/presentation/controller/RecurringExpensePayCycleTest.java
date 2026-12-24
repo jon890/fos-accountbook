@@ -413,6 +413,22 @@ class RecurringExpensePayCycleTest extends AbstractControllerTest {
   }
 
   @Test
+  @DisplayName("월별 유일 키가 아닌 제약을 어겨 저장하지 못하면 이미 기록한 달이라고 답하지 않는다")
+  void doesNotReportOtherConstraintAsRecorded() throws Exception {
+    String uuid = createdUuid(Map.of("dayOfMonth", 15, "recordMode", "CONFIRM"));
+    at(LocalDate.of(2026, 5, 20));
+    jdbcTemplate.execute(
+        "ALTER TABLE expenses ADD CONSTRAINT chk_test_confirm CHECK (amount <> 155610)");
+    try {
+      confirm(uuid, "2026-05", "155610", null).andExpect(status().is5xxServerError());
+    } finally {
+      jdbcTemplate.execute("ALTER TABLE expenses DROP CONSTRAINT chk_test_confirm");
+    }
+
+    list(null).andExpect(jsonPath("$.data.items[0].monthStatus").value("PENDING"));
+  }
+
+  @Test
   @DisplayName("1월 3일 건은 12월 27일부터 확인할 수 있고 12월 날짜로 기록해도 1월 납부로 남는다")
   void confirmsNextYearInDecember() throws Exception {
     String uuid =

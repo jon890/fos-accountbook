@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RecurringExpenseRecorder {
 
+  private static final String MONTHLY_UNIQUE_KEY = "uq_recurring_month";
+
   private final ExpenseRepository expenseRepository;
   private final ExpenseHistoryClock expenseHistoryClock;
 
@@ -56,7 +58,11 @@ public class RecurringExpenseRecorder {
               .yearMonth(month.toString())
               .build());
     } catch (DataIntegrityViolationException e) {
-      // 가족 잠금을 거치지 않은 쓰기가 같은 달을 먼저 넣은 경우 (uq_recurring_month)
+      // 가족 잠금을 거치지 않은 쓰기가 같은 달을 먼저 넣은 경우만 바꾼다. 다른 제약 위반은 그대로 알린다
+      String cause = e.getMostSpecificCause().getMessage();
+      if (cause == null || !cause.contains(MONTHLY_UNIQUE_KEY)) {
+        throw e;
+      }
       throw new BusinessException(ErrorCode.RECURRING_EXPENSE_ALREADY_RECORDED);
     }
   }
