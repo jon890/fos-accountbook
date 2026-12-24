@@ -16,12 +16,15 @@ export async function createIncome(
     date?: string;
   }
 ): Promise<void> {
-  const requestBody: CreateIncomeRequest = {
+  // 날짜가 없으면 보내지 않는다. 백엔드가 한국 시간의 지금으로 채운다.
+  // UTC 시각을 보내면 백엔드가 시간대를 버려 한국 시간 0시부터 9시까지 전날로 저장된다
+  const requestBody: Omit<CreateIncomeRequest, "date"> &
+    Partial<Pick<CreateIncomeRequest, "date">> = {
     categoryUuid: data.categoryId,
     amount: data.amount,
     description: data.description,
-    date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
   };
+  if (data.date) requestBody.date = new Date(data.date).toISOString();
   await serverApiPost<void>(`/families/${familyUuid}/incomes`, requestBody);
 }
 

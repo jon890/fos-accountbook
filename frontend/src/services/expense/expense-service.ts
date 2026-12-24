@@ -17,12 +17,15 @@ export async function createExpense(
     excludeFromBudget?: boolean;
   }
 ): Promise<void> {
-  const requestBody: CreateExpenseRequest = {
+  // 날짜가 없으면 보내지 않는다. 백엔드가 한국 시간의 지금으로 채운다.
+  // UTC 시각을 보내면 백엔드가 시간대를 버려 한국 시간 0시부터 9시까지 전날로 저장된다
+  const requestBody: Omit<CreateExpenseRequest, "date"> &
+    Partial<Pick<CreateExpenseRequest, "date">> = {
     categoryUuid: data.categoryId,
     amount: data.amount,
     description: data.description,
-    date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
   };
+  if (data.date) requestBody.date = new Date(data.date).toISOString();
   if (data.excludeFromBudget !== undefined) {
     requestBody.excludeFromBudget = data.excludeFromBudget;
   }
