@@ -25,6 +25,7 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -218,6 +219,26 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
     perform("2026-11", "2026-11-10T11:00:00+09:00").andExpect(status().isBadRequest());
     perform("2026-13", null).andExpect(status().isBadRequest());
     perform("202611", null).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("month 나 at 이 DB 날짜 범위를 벗어나면 400 과 이유를 돌려주고 경계 안이면 200 이다")
+  void rejectsOutOfRangeMonthAndAt() throws Exception {
+    perform("0001-01", null).andExpect(status().isOk());
+    perform("9999-11", null).andExpect(status().isOk());
+    perform(null, "0001-01-01T00:00:00Z").andExpect(status().isOk());
+
+    for (String month : List.of("0000-12", "9999-12", "+999999999-12")) {
+      perform(month, null)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.message").value("조회 월은 0001-01부터 9999-11까지여야 합니다"));
+    }
+    for (String at :
+        List.of("-999999999-01-01T00:00:00+18:00", "+999999999-12-31T23:59:59-18:00")) {
+      perform(null, at)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.message").value("at 의 연도는 1~9999 사이여야 합니다"));
+    }
   }
 
   @Test
