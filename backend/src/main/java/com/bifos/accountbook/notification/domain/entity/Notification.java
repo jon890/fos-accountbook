@@ -43,7 +43,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@DynamicUpdate // 읽음 처리와 반복 수입 건수 갱신이 서로의 칸을 덮지 않게 바뀐 칸만 UPDATE 한다
+@DynamicUpdate // 읽음 처리와 일별 알림의 메시지 갱신이 서로의 칸을 덮지 않게 바뀐 칸만 UPDATE 한다
 public class Notification {
 
   @Id
@@ -79,7 +79,7 @@ public class Notification {
   @Column(name = "alert_month", nullable = false, length = 7)
   private String yearMonth;
 
-  /** 반복 지출·수입 알림의 실제 처리일(한국 업무 날짜). 예산 알림은 NULL 이다. */
+  /** 반복 지출·수입 알림의 실제 처리일, 납부 예정 알림을 보낸 날(한국 업무 날짜). 예산 알림은 NULL 이다. */
   @Column(name = "processed_date")
   private LocalDate processedDate;
 
