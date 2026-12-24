@@ -9,7 +9,7 @@
 - Redis 운영 비용 없음
 
 **적용 대상**: CategoryService (`familyUuid → List<Category>`)
-**캐시 무효화**: 카테고리 생성·수정·삭제 시 evict
+**캐시 무효화**: 카테고리 생성·수정·삭제를 커밋한 뒤 evict. 커밋 전에 비우면 그 사이 다른 요청이 옛 목록을 다시 캐시에 넣는다
 
 ---
 

@@ -45,7 +45,7 @@ public class NotificationService {
     return NotificationListResponse.of(responses, unreadCount);
   }
 
-  /** 알림 상세 조회 */
+  /** 알림 상세 조회. 현재 사용자의 알림만 조회합니다. */
   public NotificationResponse getNotification(CustomUuid userUuid, String notificationUuid) {
     CustomUuid notificationCustomUuid = CustomUuid.from(notificationUuid);
 
@@ -59,6 +59,7 @@ public class NotificationService {
 
     // 권한 확인
     familyValidationService.validateFamilyAccess(userUuid, notification.getFamilyUuid());
+    validateRecipient(userUuid, notification);
 
     return NotificationResponse.from(notification);
   }
@@ -85,14 +86,19 @@ public class NotificationService {
     }
 
     // 현재 사용자의 알림인지 확인
-    if (notification.getUserUuid() == null || !notification.getUserUuid().equals(userUuid)) {
-      throw new BusinessException(ErrorCode.ACCESS_DENIED)
-          .addParameter("notificationUuid", notificationUuid);
-    }
+    validateRecipient(userUuid, notification);
 
     notification.markAsRead();
 
     return NotificationResponse.from(notification);
+  }
+
+  /** 현재 사용자에게 온 알림인지 확인. 받는 사람이 없는 레거시 알림도 거부합니다. */
+  private static void validateRecipient(CustomUuid userUuid, Notification notification) {
+    if (!userUuid.equals(notification.getUserUuid())) {
+      throw new BusinessException(ErrorCode.ACCESS_DENIED)
+          .addParameter("notificationUuid", notification.getNotificationUuid().getValue());
+    }
   }
 
   /** 알림이 속한 familyUuid 조회 (레거시 엔드포인트 하위호환용) */

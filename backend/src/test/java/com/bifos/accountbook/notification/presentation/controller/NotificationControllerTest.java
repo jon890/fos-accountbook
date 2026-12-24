@@ -389,4 +389,31 @@ class NotificationControllerTest extends AbstractControllerTest {
     Long otherUserUnreadCount = otherUserNotifications.stream().filter(n -> !n.getIsRead()).count();
     assertThat(otherUserUnreadCount).isGreaterThan(0);
   }
+
+  @Test
+  @DisplayName("같은 가족이어도 다른 구성원의 알림 상세는 조회할 수 없다")
+  void getNotification_Fails_WhenNotificationBelongsToOtherUser() throws Exception {
+    // Given: 두 구성원에게 각각 알림이 생긴다
+    User otherUser = createOtherUserAndAddToFamily(testFamily);
+    expenseService.createExpense(
+        testUser.getUuid(),
+        testFamily.getUuid(),
+        new CreateExpenseRequest(
+            testCategory.getUuid().getValue(),
+            new BigDecimal("850000.00"),
+            "80% 초과 지출",
+            LocalDateTime.now(),
+            null));
+    String otherNotificationUuid =
+        notificationRepository
+            .findByFamilyAndUser(testFamily.getUuid(), otherUser.getUuid())
+            .getFirst()
+            .getNotificationUuid()
+            .getValue();
+
+    // When & Then
+    mockMvc
+        .perform(get("/api/v1/notifications/{notificationUuid}", otherNotificationUuid))
+        .andExpect(status().isForbidden());
+  }
 }

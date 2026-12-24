@@ -44,6 +44,11 @@ public class InvitationRepositoryImpl implements InvitationRepository {
   }
 
   @Override
+  public Optional<Invitation> lockValidByToken(String token, LocalDateTime now) {
+    return jpaRepository.lockValidByToken(token, InvitationStatus.PENDING, now);
+  }
+
+  @Override
   public void delete(Invitation invitation) {
     jpaRepository.delete(invitation);
   }

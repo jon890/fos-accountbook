@@ -51,11 +51,10 @@ public class CategoryService {
   /**
    * 카테고리 생성
    *
-   * <p>카테고리 생성 후 해당 가족의 캐시를 무효화하여 다음 조회 시 최신 데이터를 반환합니다.
+   * <p>커밋 뒤 해당 가족의 캐시를 무효화하여 다음 조회 시 최신 데이터를 반환합니다.
    */
   @ValidateFamilyAccess
   @Transactional
-  @CacheEvict(value = CacheConfig.CATEGORIES_CACHE, key = "#familyUuid.value")
   public CategoryResponse createCategory(
       @UserUuid CustomUuid userUuid,
       @FamilyUuid CustomUuid familyUuid,
@@ -84,6 +83,7 @@ public class CategoryService {
             .build();
 
     category = categoryRepository.save(category);
+    evictFamilyCacheAfterCommit(familyUuid);
 
     return CategoryResponse.from(category);
   }
@@ -208,7 +208,7 @@ public class CategoryService {
   /**
    * 카테고리 수정
    *
-   * <p>카테고리 수정 후 해당 가족의 캐시를 무효화합니다.
+   * <p>커밋 뒤 해당 가족의 캐시를 무효화합니다.
    */
   @ValidateFamilyAccess
   @Transactional
@@ -233,9 +233,6 @@ public class CategoryService {
           .addParameter("categoryUuid", categoryUuid);
     }
 
-    // 캐시 무효화를 위해 familyUuid 저장
-    final String familyUuidStr = familyUuid.getValue();
-
     // 이름 변경 시 중복 확인
     if (request.getName() != null && !request.getName().equals(category.getName())) {
       categoryRepository
@@ -244,7 +241,7 @@ public class CategoryService {
           .ifPresent(
               c -> {
                 throw new BusinessException(ErrorCode.CATEGORY_ALREADY_EXISTS)
-                    .addParameter("familyUuid", familyUuidStr)
+                    .addParameter("familyUuid", familyUuid.getValue())
                     .addParameter("categoryName", request.getName());
               });
       category.updateName(request.getName());
@@ -263,8 +260,7 @@ public class CategoryService {
       category.setExcludeFromBudget(request.getExcludeFromBudget());
     }
 
-    // 캐시 무효화 (CacheManager를 직접 사용)
-    evictFamilyCache(familyUuidStr);
+    evictFamilyCacheAfterCommit(familyUuid);
 
     return CategoryResponse.from(category);
   }
@@ -311,13 +307,7 @@ public class CategoryService {
     }
 
     category.delete();
-    TransactionSynchronizationManager.registerSynchronization(
-        new TransactionSynchronization() {
-          @Override
-          public void afterCommit() {
-            evictFamilyCache(familyUuid.getValue());
-          }
-        });
+    evictFamilyCacheAfterCommit(familyUuid);
 
     log.info("Deleted category: {} by user: {}", categoryUuid, userUuid);
   }
@@ -390,19 +380,22 @@ public class CategoryService {
   }
 
   /**
-   * 가족의 카테고리 캐시를 무효화하는 헬퍼 메서드
+   * 커밋한 뒤 가족의 카테고리 캐시를 비운다. 커밋 전에 비우면 그 사이 다른 요청이 고치기 전 목록을 다시 캐시에 넣어 TTL 동안 옛 값이 나온다.
    *
-   * <p>updateCategory와 deleteCategory에서 사용
-   *
-   * <p>CacheManager를 직접 사용하여 캐시를 무효화합니다. 같은 클래스 내에서 @CacheEvict 메서드를 호출하면 프록시를 거치지 않아 캐시 무효화가 동작하지
-   * 않기 때문에 CacheManager를 직접 사용합니다.
+   * <p>같은 클래스의 @CacheEvict 메서드는 프록시를 거치지 않아 CacheManager 를 직접 쓴다.
    */
-  private void evictFamilyCache(String familyUuid) {
-    var cache = cacheManager.getCache(CacheConfig.CATEGORIES_CACHE);
-    if (cache != null) {
-      cache.evict(familyUuid);
-      log.debug("Evicted category cache for family: {}", familyUuid);
-    }
+  private void evictFamilyCacheAfterCommit(CustomUuid familyUuid) {
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            var cache = cacheManager.getCache(CacheConfig.CATEGORIES_CACHE);
+            if (cache != null) {
+              cache.evict(familyUuid.getValue());
+              log.debug("Evicted category cache for family: {}", familyUuid.getValue());
+            }
+          }
+        });
   }
 
   /** 기본 카테고리 정보를 담는 내부 클래스 */

@@ -12,11 +12,13 @@ import com.bifos.accountbook.shared.TestFixturesSupport;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * CategoryService 캐시 동작 검증 테스트
@@ -30,6 +32,8 @@ class CategoryServiceCacheTest extends TestFixturesSupport {
   @Autowired private CategoryService categoryService;
 
   @Autowired private CacheManager cacheManager;
+
+  @Autowired private TransactionTemplate transactionTemplate;
 
   @BeforeEach
   void clearCacheBeforeTest() {
@@ -258,5 +262,58 @@ class CategoryServiceCacheTest extends TestFixturesSupport {
     // Then: 동일한 캐시를 사용하여 결과 반환
     assertThat(categories).hasSize(1);
     assertThat(categories.getFirst().getUuid()).isEqualTo(categoryUuid.getValue());
+  }
+
+  @Test
+  @DisplayName("카테고리 수정이 커밋되기 전에 다른 요청이 목록을 읽어도 커밋 뒤에는 고친 값이 나온다")
+  void updateCategoryDoesNotLeaveStaleCache() {
+    User testUser = fixtures.getDefaultUser();
+    Family testFamily = fixtures.getDefaultFamily();
+    Category category = fixtures.categories.category(testFamily).name("고치기 전").build();
+
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          categoryService.updateCategory(
+              testUser.getUuid(),
+              testFamily.getUuid(),
+              category.getUuid().getValue(),
+              new UpdateCategoryRequest("고친 뒤", null, null, true));
+          readFromOtherRequest(testUser, testFamily);
+        });
+
+    assertThat(categoryService.getFamilyCategories(testUser.getUuid(), testFamily.getUuid()))
+        .singleElement()
+        .satisfies(
+            found -> {
+              assertThat(found.getName()).isEqualTo("고친 뒤");
+              assertThat(found.isExcludeFromBudget()).isTrue();
+            });
+  }
+
+  @Test
+  @DisplayName("카테고리 생성이 커밋되기 전에 다른 요청이 목록을 읽어도 커밋 뒤에는 새 카테고리가 나온다")
+  void createCategoryDoesNotLeaveStaleCache() {
+    User testUser = fixtures.getDefaultUser();
+    Family testFamily = fixtures.getDefaultFamily();
+
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          categoryService.createCategory(
+              testUser.getUuid(),
+              testFamily.getUuid(),
+              new CreateCategoryRequest("새 카테고리", null, null, null, null));
+          readFromOtherRequest(testUser, testFamily);
+        });
+
+    assertThat(categoryService.getFamilyCategories(testUser.getUuid(), testFamily.getUuid()))
+        .extracting(CategoryResponse::getName)
+        .containsExactly("새 카테고리");
+  }
+
+  /** 다른 스레드에서 읽어, 아직 커밋되지 않은 변경을 보지 못한 목록이 캐시에 들어가게 한다. */
+  private void readFromOtherRequest(User user, Family family) {
+    CompletableFuture.runAsync(
+            () -> categoryService.getFamilyCategories(user.getUuid(), family.getUuid()))
+        .join();
   }
 }
