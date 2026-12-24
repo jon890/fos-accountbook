@@ -8,6 +8,7 @@ const disallowedPaths = [
   "/analytics",
   "/budget",
   "/categories",
+  "/payment-methods",
   "/notifications",
   "/settings",
   "/menu",
