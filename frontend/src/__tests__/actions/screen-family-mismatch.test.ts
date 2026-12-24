@@ -36,6 +36,7 @@ import { updateInstallmentAction } from "@/actions/installment/update-installmen
 import { createPaymentMethodAction } from "@/actions/payment-method/create-payment-method-action";
 import { updatePaymentMethodAction } from "@/actions/payment-method/update-payment-method-action";
 import {
+  confirmRecurringExpenseAction,
   createRecurringExpenseAction,
   updateRecurringExpenseAction,
 } from "@/actions/recurring-expense";
@@ -72,7 +73,8 @@ function form(uuidField?: string) {
 const category = { type: "EXPENSE" as const, name: "간식" };
 const budgetItem = { name: "용돈", monthlyLimit: 10000, categoryUuids: [UUID] };
 const installment = { name: "냉장고", totalAmount: 1200000, installmentMonths: 12, startMonth: "2026-10" };
-const recurringExpense = { name: "구독료", categoryUuid: UUID, amount: 10000, dayOfMonth: 25 };
+const recurringExpense = { name: "구독료", categoryUuid: UUID, amount: 10000, dayOfMonth: 25, payMonths: [6], recordMode: "AUTO" };
+const confirmation = { yearMonth: "2026-10", amount: 10000, date: "2026-10-10" };
 const recurringIncome = {
   name: "월급",
   categoryUuid: UUID,
@@ -98,6 +100,7 @@ const dataActions = [
   ["결제수단 이름 변경", () => updatePaymentMethodAction(UUID, "생활비 카드", SCREEN_FAMILY), paymentMethodService.updatePaymentMethod],
   ["고정 지출 등록", () => createRecurringExpenseAction(recurringExpense, SCREEN_FAMILY), recurringExpenseService.createRecurringExpense],
   ["고정 지출 수정", () => updateRecurringExpenseAction(UUID, recurringExpense, SCREEN_FAMILY), recurringExpenseService.updateRecurringExpense],
+  ["고정 지출 확인", () => confirmRecurringExpenseAction(UUID, confirmation, SCREEN_FAMILY), recurringExpenseService.confirmRecurringExpense],
   ["고정 수입 등록", () => createRecurringIncomeAction(recurringIncome, SCREEN_FAMILY), recurringIncomeService.createRecurringIncome],
   ["고정 수입 수정", () => updateRecurringIncomeAction(UUID, recurringIncome, SCREEN_FAMILY), recurringIncomeService.updateRecurringIncome],
 ] as const;

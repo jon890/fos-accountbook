@@ -170,19 +170,21 @@ describe("알림 응답 스키마", () => {
     expect(failedPaths(result)).toEqual([]);
   });
 
-  it("반복 수입 자동 기록 알림을 목록에서 버리지 않는다", () => {
+  it("반복 수입 기록과 고정비 납부 예정 알림을 목록에서 버리지 않는다", () => {
     const result = notificationListSchema.safeParse({
       notifications: [
         notification,
         { ...notification, type: "RECURRING_INCOME_CREATED", message: "오늘 반복 수입 2건이 자동으로 기록되었습니다." },
+        { ...notification, type: "RECURRING_EXPENSE_DUE", message: "7일 안에 낼 고정비가 있어요: 자동차세(1월 3일)" },
       ],
-      unreadCount: 2,
-      totalCount: 2,
+      unreadCount: 3,
+      totalCount: 3,
     });
 
     expect(result.success && result.data.notifications.map((n) => n.type)).toEqual([
       "BUDGET_80_EXCEEDED",
       "RECURRING_INCOME_CREATED",
+      "RECURRING_EXPENSE_DUE",
     ]);
   });
 
