@@ -7,8 +7,10 @@ import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.repository.CategoryRepository;
 import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.family.application.access.FamilyUuid;
+import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.recurring.application.dto.RecurringExpenseDto;
 import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
@@ -38,20 +40,21 @@ public class RecurringExpenseService {
   private final RecurringExpenseRepository recurringExpenseRepository;
   private final CategoryRepository categoryRepository;
   private final CategoryService categoryService;
+  private final FamilyRepository familyRepository;
+  private final FamilyValidationService familyValidationService;
   private final Clock clock;
 
-  @ValidateFamilyAccess
   @Transactional
   public RecurringExpenseDto.Response create(
-      @UserUuid CustomUuid userUuid,
-      @FamilyUuid CustomUuid familyUuid,
-      RecurringExpenseDto.Create dto) {
+      CustomUuid userUuid, CustomUuid familyUuid, RecurringExpenseDto.Create dto) {
 
+    lockFamilyForMember(userUuid, familyUuid);
     validateDayOfMonth(dto.getDayOfMonth());
 
     CustomUuid categoryCustomUuid = CustomUuid.from(dto.getCategoryUuid());
     CategoryResponse categoryResponse =
-        categoryService.validateAndFindCached(familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
+        categoryService.validateAndFindAfterFamilyLock(
+            familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
 
     RecurringExpense entity =
         RecurringExpense.builder()
@@ -110,14 +113,11 @@ public class RecurringExpenseService {
     return recurringExpenseRepository.sumActiveAmountByFamilyUuid(familyUuid.getValue());
   }
 
-  @ValidateFamilyAccess
   @Transactional
   public RecurringExpenseDto.Response update(
-      @UserUuid CustomUuid userUuid,
-      @FamilyUuid CustomUuid familyUuid,
-      CustomUuid uuid,
-      RecurringExpenseDto.Update dto) {
+      CustomUuid userUuid, CustomUuid familyUuid, CustomUuid uuid, RecurringExpenseDto.Update dto) {
 
+    lockFamilyForMember(userUuid, familyUuid);
     RecurringExpense entity =
         recurringExpenseRepository
             .findActiveByUuid(uuid)
@@ -136,7 +136,8 @@ public class RecurringExpenseService {
 
     if (dto.getCategoryUuid() != null) {
       CustomUuid categoryCustomUuid = CustomUuid.from(dto.getCategoryUuid());
-      categoryService.validateAndFindCached(familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
+      categoryService.validateAndFindAfterFamilyLock(
+          familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
     }
 
     entity.update(dto.getCategoryUuid(), dto.getName(), dto.getAmount(), dto.getDayOfMonth());
@@ -187,6 +188,16 @@ public class RecurringExpenseService {
             .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND));
 
     recurringExpenseRepository.moveRecurringExpenses(oldCategoryUuid, defaultCategory.getUuid());
+  }
+
+  /**
+   * 카테고리 삭제와 줄을 서도록 가족을 잠그고 권한을 확인한다. 잠금이 트랜잭션의 첫 조회여야 해서 권한을 먼저 조회하는 {@link ValidateFamilyAccess}
+   * 를 쓰지 않는다.
+   */
+  private void lockFamilyForMember(CustomUuid userUuid, CustomUuid familyUuid) {
+    var family = familyRepository.lockActiveByUuid(familyUuid);
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    family.orElseThrow(() -> new BusinessException(ErrorCode.FAMILY_NOT_FOUND));
   }
 
   private void validateDayOfMonth(int dayOfMonth) {

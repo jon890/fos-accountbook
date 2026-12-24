@@ -156,13 +156,7 @@ public class CategoryService {
   public CategoryResponse validateAndFindCached(
       CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
     CategoryResponse category = validateAndFindCached(familyUuid, categoryUuid);
-
-    if (category.getType() != expectedType) {
-      throw new BusinessException(ErrorCode.CATEGORY_TYPE_MISMATCH)
-          .addParameter("categoryType", category.getType().name())
-          .addParameter("expectedCategoryType", expectedType.name());
-    }
-
+    validateType(category.getType(), expectedType);
     return category;
   }
 
@@ -315,10 +309,34 @@ public class CategoryService {
   /** 저장 트랜잭션에서 가족의 활성 카테고리와 거래 종류를 DB에서 확인한다. */
   public void validateActiveCategory(
       CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
-    Category category = findActiveCategory(familyUuid, categoryUuid);
-    if (category.getType() != expectedType) {
+    validateType(findActiveCategory(familyUuid, categoryUuid).getType(), expectedType);
+  }
+
+  /**
+   * 거래를 저장하는 트랜잭션에서 카테고리가 살아 있는지 캐시가 아닌 DB 에서 확인한다. 거절 오류는 {@link #validateAndFindCached} 와 같다.
+   *
+   * <p>호출하는 쪽은 트랜잭션의 첫 조회로 가족 행을 잠가야 한다. 잠그기 전에 다른 조회를 하면 MySQL 의 REPEATABLE READ 스냅샷이 그때로 고정되어,
+   * 잠금을 기다리는 동안 커밋된 카테고리 삭제를 보지 못한다.
+   */
+  public CategoryResponse validateAndFindAfterFamilyLock(
+      CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
+    Category category =
+        categoryRepository
+            .findActiveByUuid(categoryUuid)
+            .filter(found -> found.getFamilyUuid().equals(familyUuid))
+            .orElseThrow(
+                () ->
+                    new BusinessException(ErrorCode.CATEGORY_NOT_FOUND)
+                        .addParameter("familyUuid", familyUuid.getValue())
+                        .addParameter("categoryUuid", categoryUuid.getValue()));
+    validateType(category.getType(), expectedType);
+    return CategoryResponse.from(category);
+  }
+
+  private static void validateType(CategoryType actualType, CategoryType expectedType) {
+    if (actualType != expectedType) {
       throw new BusinessException(ErrorCode.CATEGORY_TYPE_MISMATCH)
-          .addParameter("categoryType", category.getType().name())
+          .addParameter("categoryType", actualType.name())
           .addParameter("expectedCategoryType", expectedType.name());
     }
   }
