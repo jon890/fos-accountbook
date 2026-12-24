@@ -121,6 +121,20 @@ test("삭제 스킬은 재조회·확인 뒤 한 건씩·반복지출 경고를 
   expect(skill).not.toContain("삭제는 지원하지 않는다");
 });
 
+test("환급 스킬은 수입으로 등록하지 않고 원래 지출을 찾아 합계로 고치게 안내한다", () => {
+  const skill = readFileSync(join(import.meta.dir, "../skills/accountbook-api/SKILL.md"), "utf8");
+  expect(skill.split("\n---\n")[0]).toContain("실비 보험금 받았어");
+  const section = skill.split("## 환급")[1]!.split("\n## ")[0]!;
+  expect(section).toContain("수입으로 등록하지 않고 원래 지출에 적는다");
+  expect(section).toMatch(/list_expenses[\s\S]*get_expense[\s\S]*확인받는다[\s\S]*update_expense/);
+  expect(section).toContain("이번에 받은 금액을 더한 합계");
+  for (const field of ["refundAmount", "refundedOn"]) {
+    expect(section).toContain(field);
+    for (const name of ["create_expense", "update_expense", "get_expense", "list_expenses"])
+      expect(connector.tools[name].description).toContain(field);
+  }
+});
+
 test("바로 실행되는 쓰기 앞에 중복 조회와 대화 확인을 두고 승인 카드를 말하지 않는다", () => {
   const dir = join(import.meta.dir, "../skills/accountbook-api");
   const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
