@@ -26,8 +26,10 @@ describe("requireScreenFamily", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
-  it("화면이 가족을 보내지 않는 호출은 대조하지 않는다", async () => {
-    await expect(requireScreenFamily(undefined)).resolves.toBe("family-1");
+  it("가족을 받지 못한 호출도 거절한다", async () => {
+    // 액션의 인자는 브라우저가 보낸 값이라 타입과 다를 수 있다
+    const missing = undefined as unknown as string;
+    await expect(requireScreenFamily(missing)).rejects.toMatchObject({ code: "F003" });
   });
 
   it("고른 가족이 없으면 F002 로 거절한다", async () => {

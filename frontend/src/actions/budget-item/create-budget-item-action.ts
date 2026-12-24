@@ -18,7 +18,7 @@ import { parseBudgetItemInput, rethrowBudgetItemConflict } from "./_helpers";
 
 export async function createBudgetItemAction(
   data: BudgetItemInput,
-  screenFamilyUuid?: string,
+  screenFamilyUuid: string,
 ): Promise<ActionResult<BudgetItem>> {
   try {
     await requireAuth();
