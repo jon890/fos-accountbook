@@ -165,6 +165,7 @@ test("지출 파일은 행마다 카테고리 예산 제외와 예산 대상 여
       "refundAmount",
       "refundedOn",
       "netAmount",
+      "paymentMethodName",
     ]);
     const rows = readFileSync(expense.data.file, "utf8")
       .trim()
@@ -289,6 +290,44 @@ test("지출 파일은 환급액과 실부담액을 싣고 환급 필드가 없�
       ["full", 100, 100, "2026-10-05", 0],
       ["none", 100, 0, null, 100],
       ["old-server", 100, 0, null, 100],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("지출 파일은 결제수단 이름을 싣고 이름을 주면 모든 페이지를 그 결제수단으로 거른다", async () => {
+  const CARD = "66666666-6666-4666-8666-666666666661";
+  const root = directory();
+  try {
+    const filters: Array<string | null> = [];
+    const records = [
+      { ...item("card"), paymentMethodUuid: CARD, paymentMethodName: "생활비 카드" },
+      item("old-server"),
+    ];
+    const result = await call(
+      async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/categories")) return json([]);
+        if (url.pathname.endsWith("/payment-methods"))
+          return json([{ uuid: CARD, name: "생활비 카드" }]);
+        filters.push(url.searchParams.get("paymentMethodId"));
+        const page = Number(url.searchParams.get("page"));
+        return json(pageData([records[page]], 2, 2, page));
+      },
+      root,
+      "list_expenses",
+      { ...dates, paymentMethodName: "생활비 카드" } as typeof dates,
+    );
+    expect(result.isError).not.toBe(true);
+    expect(filters).toEqual([CARD, CARD]);
+    const rows = readFileSync(result.data.file, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(rows.map((row) => [row.uuid, row.paymentMethodName])).toEqual([
+      ["card", "생활비 카드"],
+      ["old-server", null],
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -30,6 +30,7 @@ test("조회와 미리보기는 READ, 등록과 수정은 required 로 선언한
   const readTools = [
     "list_families",
     "list_categories",
+    "list_payment_methods",
     "list_expenses",
     "list_incomes",
     "get_expense",
@@ -139,6 +140,21 @@ test("환급 스킬은 수입으로 등록하지 않고 원래 지출을 찾아 
   }
 });
 
+test("결제수단은 메모가 아니라 따로 적고, 비슷한 이름을 먼저 쓰고, 새로 만들면 알리게 안내한다", () => {
+  const skill = readFileSync(join(import.meta.dir, "../skills/accountbook-api/SKILL.md"), "utf8");
+  const section = skill.split("## 결제수단")[1]!.split("\n## ")[0]!;
+  expect(section).toContain("메모에 적지 않고 `paymentMethodName`으로 보낸다");
+  expect(section).toMatch(/list_payment_methods`에 비슷한 이름이 있으면 그 이름을 쓴다/);
+  expect(section).toMatch(/paymentMethodCreated`가 있으면 만들었다고 알린다/);
+  expect(section).toContain("clearPaymentMethod: true");
+  expect(skill.split("### 미리보기")[1]!.split("### 등록")[0]!).toContain("newPaymentMethods");
+  for (const name of ["create_expense", "update_expense", "get_expense", "list_expenses"])
+    expect(connector.tools[name].description).toContain("paymentMethodName");
+  for (const name of ["create_expense", "update_expense"])
+    expect(connector.tools[name].description).toContain("비슷한 이름이 list_payment_methods에 있으면 그 이름을 쓴다");
+  expect(connector.tools.preview_screenshot_import.description).toContain("newPaymentMethods");
+});
+
 test("바로 실행되는 쓰기 앞에 중복 조회와 대화 확인을 두고 승인 카드를 말하지 않는다", () => {
   const dir = join(import.meta.dir, "../skills/accountbook-api");
   const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
@@ -204,6 +220,7 @@ test("도구 실행의 입력 오류는 unavailable 로 묻히지 않는다", ()
     "ACCOUNTBOOK_INVALID_INPUT",
     "ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH",
     "ACCOUNTBOOK_CATEGORY_SELECTION",
+    "ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND",
     "ACCOUNTBOOK_FAMILY_SELECTION",
     "ACCOUNTBOOK_NOT_FOUND",
     "ACCOUNTBOOK_IMPORT_CONFIRMATION_MISMATCH",
