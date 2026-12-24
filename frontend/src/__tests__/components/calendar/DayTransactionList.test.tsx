@@ -97,4 +97,15 @@ describe("선택 날짜 거래 목록", () => {
     render(<TransactionRow tx={{ ...calendarExpense(), createdBy: { name: "아내" } }} variant="compact" />);
     expect(screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "기타 · 아내 · 12:00")).toBeInTheDocument();
   });
+
+  it("환급이 있는 지출은 달력 목록에서도 실부담액과 환급 내용을 보인다", () => {
+    render(<DayTransactionList {...props}
+      expenses={[calendarExpense({ amount: 69200, refundAmount: 49200, refundedOn: "2026-12-05" })]}
+      incomes={[]}
+    />);
+
+    const row = within(screen.getByRole("listitem"));
+    expect(row.getByText("₩20,000")).toBeInTheDocument();
+    expect(row.getByText("69,200원 중 49,200원 환급")).toBeInTheDocument();
+  });
 });
