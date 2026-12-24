@@ -27,6 +27,7 @@ public class ApiTokenAccessPolicy {
           rule("/api/v1/families/{familyUuid}/monthly-goals/{month}/progress", "GET"),
           rule("/api/v1/families/{familyUuid}/expenses", "GET", "POST"),
           rule("/api/v1/families/{familyUuid}/expenses/{expenseUuid}", "GET", "PUT", "DELETE"),
+          rule("/api/v1/families/{familyUuid}/payment-methods", "GET", "POST"),
           rule("/api/v1/families/{familyUuid}/incomes", "GET", "POST"),
           rule("/api/v1/families/{familyUuid}/incomes/{incomeUuid}", "GET", "PUT", "DELETE"),
           rule("/api/v1/families/{familyUuid}/recurring-expenses", "GET"),

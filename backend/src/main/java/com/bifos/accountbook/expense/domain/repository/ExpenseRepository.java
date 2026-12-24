@@ -38,6 +38,7 @@ public interface ExpenseRepository {
   Page<Expense> findByFamilyUuidWithFilters(
       CustomUuid familyUuid,
       CustomUuid categoryUuid,
+      CustomUuid paymentMethodUuid,
       LocalDateTime startDate,
       LocalDateTime endDateExclusive,
       Pageable pageable);

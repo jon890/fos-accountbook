@@ -38,6 +38,12 @@ public class ExpenseResponse {
   private LocalDateTime date;
   private boolean excludeFromBudget;
 
+  /** 결제수단. 고르지 않았으면 null 이다 */
+  private String paymentMethodUuid;
+
+  /** 결제수단의 지금 이름. 삭제한 결제수단의 이름도 준다. 고르지 않았으면 null 이다 */
+  private String paymentMethodName;
+
   /** 이 지출을 만든 반복 지출 템플릿. 직접 등록한 지출이면 null 이다 */
   private String recurringExpenseUuid;
 
@@ -49,9 +55,11 @@ public class ExpenseResponse {
    *
    * @param expense 지출 엔티티
    * @param category 카테고리 정보 (CategoryService의 캐시에서 조회)
+   * @param paymentMethodName 결제수단 이름. 없으면 null
    * @return ExpenseResponse
    */
-  public static ExpenseResponse from(Expense expense, CategoryInfo category) {
+  public static ExpenseResponse from(
+      Expense expense, CategoryInfo category, String paymentMethodName) {
     return ExpenseResponse.builder()
         .uuid(expense.getUuid().getValue())
         .familyUuid(expense.getFamilyUuid().getValue())
@@ -65,6 +73,11 @@ public class ExpenseResponse {
         .description(expense.getDescription())
         .date(expense.getDate())
         .excludeFromBudget(expense.isExcludeFromBudget())
+        .paymentMethodUuid(
+            expense.getPaymentMethodUuid() != null
+                ? expense.getPaymentMethodUuid().getValue()
+                : null)
+        .paymentMethodName(paymentMethodName)
         .recurringExpenseUuid(expense.getRecurringExpenseUuid())
         .createdAt(expense.getCreatedAt())
         .updatedAt(expense.getUpdatedAt())
@@ -75,9 +88,10 @@ public class ExpenseResponse {
    * Expense 엔티티로부터 응답 생성 (카테고리 정보 제외)
    *
    * @param expense 지출 엔티티
+   * @param paymentMethodName 결제수단 이름. 없으면 null
    * @return ExpenseResponse
    */
-  public static ExpenseResponse fromWithoutCategory(Expense expense) {
+  public static ExpenseResponse fromWithoutCategory(Expense expense, String paymentMethodName) {
     return ExpenseResponse.builder()
         .uuid(expense.getUuid().getValue())
         .familyUuid(expense.getFamilyUuid().getValue())
@@ -90,6 +104,11 @@ public class ExpenseResponse {
         .description(expense.getDescription())
         .date(expense.getDate())
         .excludeFromBudget(expense.isExcludeFromBudget())
+        .paymentMethodUuid(
+            expense.getPaymentMethodUuid() != null
+                ? expense.getPaymentMethodUuid().getValue()
+                : null)
+        .paymentMethodName(paymentMethodName)
         .recurringExpenseUuid(expense.getRecurringExpenseUuid())
         .createdAt(expense.getCreatedAt())
         .updatedAt(expense.getUpdatedAt())

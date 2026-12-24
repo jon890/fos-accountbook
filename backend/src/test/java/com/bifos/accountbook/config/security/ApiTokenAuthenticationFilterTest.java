@@ -113,7 +113,14 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
   private String createExpenseBody(Category category, String amount) throws Exception {
     return objectMapper.writeValueAsString(
         new CreateExpenseRequest(
-            category.getUuid().getValue(), new BigDecimal(amount), "점심", null, false, null, null));
+            category.getUuid().getValue(),
+            new BigDecimal(amount),
+            "점심",
+            null,
+            false,
+            null,
+            null,
+            null));
   }
 
   private ApiToken storedToken() {
@@ -121,6 +128,36 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
         .filter(token -> token.getUuid().getValue().equals(tokenA.getUuid()))
         .findFirst()
         .orElseThrow(() -> new AssertionError("저장된 토큰이 없다: " + tokenA.getUuid()));
+  }
+
+  @Test
+  @DisplayName("연동 토큰으로 결제수단을 추가하고 조회하지만 이름 변경과 삭제는 403 A005 다")
+  void ownerCanOnlyReadAndAddPaymentMethods() throws Exception {
+    String url = "/api/v1/families/" + familyA.getUuid().getValue() + "/payment-methods";
+    String body = "{\"name\":\"생활비 카드\"}";
+    String created =
+        perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body), tokenA.getToken())
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String uuid = objectMapper.readTree(created).at("/data/uuid").asText();
+
+    perform(
+            put(url + "/" + uuid)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"다른 이름\"}"),
+            tokenA.getToken())
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("A005"));
+    perform(delete(url + "/" + uuid), tokenA.getToken())
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("A005"));
+
+    perform(get(url), tokenA.getToken())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[0].uuid").value(uuid))
+        .andExpect(jsonPath("$.data[0].name").value("생활비 카드"));
   }
 
   @Test
@@ -150,7 +187,15 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         new UpdateExpenseRequest(
-                            null, new BigDecimal("15000"), null, null, null, null, null))),
+                            null,
+                            new BigDecimal("15000"),
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null))),
             tokenA.getToken())
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.amount").value(15000));

@@ -121,7 +121,7 @@ class ExpenseServiceIntegrationTest extends TestFixturesSupport {
   void expenseResponseWithoutCategory_ContainsUserUuid() {
     var expense = fixtures.expenses.expense(testFamily, foodCategory).build();
 
-    assertThat(ExpenseResponse.fromWithoutCategory(expense).getUserUuid())
+    assertThat(ExpenseResponse.fromWithoutCategory(expense, null).getUserUuid())
         .isEqualTo(testUser.getUuid().getValue());
   }
 
@@ -420,7 +420,7 @@ class ExpenseServiceIntegrationTest extends TestFixturesSupport {
         .date(LocalDateTime.of(2025, 4, 1, 0, 0))
         .build();
     ExpenseSearchRequest searchRequest =
-        ExpenseSearchRequest.withDefaults(0, 10, null, "2025-03-01", "2025-03-31");
+        ExpenseSearchRequest.withDefaults(0, 10, null, null, "2025-03-01", "2025-03-31");
 
     // When
     Page<ExpenseResponse> expenses =

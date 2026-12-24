@@ -111,6 +111,12 @@ public enum ErrorCode {
   // ============================================
   INSTALLMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "IS001", "할부를 찾을 수 없습니다"),
 
+  // ============================================
+  // Payment Method Errors
+  // ============================================
+  PAYMENT_METHOD_NOT_FOUND(HttpStatus.NOT_FOUND, "PM001", "결제수단을 찾을 수 없습니다"),
+  PAYMENT_METHOD_NAME_DUPLICATED(HttpStatus.CONFLICT, "PM002", "같은 이름의 결제수단이 있습니다"),
+
   // ========================================
   // Monthly Goal Errors (ADR-B30)
   // ========================================

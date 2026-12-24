@@ -41,4 +41,7 @@ public class CreateExpenseRequest {
 
   /** 환급받은 날짜. 한국 시간 오늘까지 적는다. 환급액만 보내면 오늘이 된다 */
   private LocalDate refundedOn;
+
+  /** 결제수단 UUID. 가족의 활성 결제수단만 받는다. 보내지 않으면 없음이다 */
+  private String paymentMethodUuid;
 }

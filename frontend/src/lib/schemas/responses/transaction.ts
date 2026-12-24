@@ -44,6 +44,9 @@ export const expenseSchema = z
     refundAmount: z.number().default(0),
     refundedOn: isoDateString.nullable().default(null),
     netAmount: z.number().optional(),
+    // 이전 백엔드는 두 칸을 보내지 않는다.
+    paymentMethodUuid: uuidString.nullable().optional(),
+    paymentMethodName: z.string().nullable().optional(),
   })
   .transform((expense) => ({
     ...expense,
