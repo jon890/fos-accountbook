@@ -57,6 +57,18 @@ function setup(
 }
 
 describe("삭제 전 확인 대상 대조", () => {
+  test("환급이 있는 지출은 실부담액이 아니라 결제 금액으로 확인한다", async () => {
+    const refunded = { ...current, refundAmount: 40, refundedOn: "2026-10-05", netAmount: 60 };
+    const args = { ...preview, recurringExpenseUuid: null };
+    const matched = setup(refunded);
+    expect(result(await matched.tools.call("delete_expense", args)).deleted).toBe(true);
+    const mismatched = setup(refunded);
+    expect(
+      result(await mismatched.tools.call("delete_expense", { ...args, amount: 60 })).error.code,
+    ).toBe("ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH");
+    expect(mismatched.requests.every(({ method }) => method === "GET")).toBe(true);
+  });
+
   for (const type of ["expense", "income"]) {
     const args = { ...preview, ...(type === "expense" ? { recurringExpenseUuid: null } : {}) };
 

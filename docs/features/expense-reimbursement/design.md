@@ -109,9 +109,9 @@ ALTER TABLE expense_revisions
 ### MCP
 
 - `create_expense`, `update_expense` 에 선택 입력 `refundAmount`(0 이상 정수), `refundedOn` 을 더한다. `update_expense` 는 둘 중 하나만 보내도 바꿀 값이 있는 것으로 본다.
-- 목록 파일의 지출 행에 `refundAmount`, `refundedOn`, `netAmount` 를 더한다. 서버 응답에 새 필드가 없으면 0, `null`, `amount` 로 채워 되돌린 백엔드와도 동작하게 한다.
+- 목록 파일의 지출 행에 `refundAmount`, `refundedOn`, `netAmount` 를 더한다. 목록과 단건 조회, 등록과 수정의 응답도 같은 필드를 준다. 서버 응답에 새 필드가 없으면 어디서나 0, `null`, `amount` 로 채워 되돌린 백엔드와도 동작하게 한다.
 - 지금 클라이언트는 400 의 이유를 버리고 같은 안내만 낸다. 오류 응답의 `code` 가 `E005` 면 "환급액은 결제 금액보다 클 수 없습니다" 로 안내한다. 도구의 오류 코드는 `ACCOUNTBOOK_BAD_REQUEST` 그대로다.
-- `SKILL.md` 에 환급은 수입으로 등록하지 않고 원래 지출을 찾아 `update_expense` 로 적으며, 더 받았으면 합계로 고친다는 안내를 쓴다.
+- `SKILL.md` 에 환급은 수입으로 등록하지 않고 원래 지출을 찾아 `update_expense` 로 적으며, 더 받았으면 합계로 고친다는 안내를 쓴다. 화면 가져오기는 일별 합계를 검증하려고 보험금 입금도 수입으로 등록하므로, 환급을 적은 뒤와 화면을 등록한 뒤에 같은 돈이 수입과 환급에 함께 있는지 보고, 있으면 그 수입을 지울지 묻는다.
 
 ## 실패와 일관성
 
@@ -168,5 +168,5 @@ ALTER TABLE expense_revisions
 ### PR 마다 고칠 파일
 
 - PR 1: 새 마이그레이션, `Expense`, `ExpenseRevision`, `CreateExpenseRequest`, `UpdateExpenseRequest`, `ExpenseResponse`(만드는 메서드 둘 다), `ExpenseService`, `ExpenseJpaRepository`, `DashboardRepositoryImpl`, `ErrorCode` 와 테스트. 문서는 [백엔드 스키마](../../../backend/docs/data-schema.md), [ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md), [ADR-B31](../../../backend/docs/adr/ADR-B31-expense-revisions.md), [월말 리뷰 설계](../spending-review/design.md)의 합계와 이력 설명을 고친다.
-- PR 2: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, 스킬의 `SKILL.md`, `category-totals.md`, `monthly-report.md`, `month-end-review.md`, [도구 계약](../../../plugin/docs/contracts/mcp-tools.md), [플러그인 스키마](../../../plugin/docs/data-schema.md), 버전과 `CHANGELOG.md`, `dist` 와 테스트.
+- PR 2: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, 스킬의 `SKILL.md`(본문 상한 8,000자 안에서 겹치는 문장을 줄인다), `category-totals.md`, `monthly-report.md`, `month-end-review.md`, [도구 계약](../../../plugin/docs/contracts/mcp-tools.md), [용어집](../../../plugin/docs/glossary.md), [제품 요구사항](../../../plugin/docs/prd.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md), [흐름](../../../plugin/docs/flow.md)의 링크, `README.md`, 버전과 `CHANGELOG.md`, `dist` 와 테스트. 목록 파일의 칸은 도구 계약이 가지므로 [플러그인 스키마](../../../plugin/docs/data-schema.md)는 바뀌지 않는다.
 - PR 3: `types/expense.ts`, `types/transaction.ts`, `lib/schemas/responses/transaction.ts`, 지출 등록과 수정 액션, `expense-service.ts`, `TransactionFormFields.tsx`, `AddTransactionDialog.tsx`, `EditTransactionDialog.tsx`, `transaction-form-readiness.ts`, 금액 표의 웹 파일과 테스트. 문서는 웹 기능 문서의 [거래 입력](../../../frontend/docs/features/transaction-entry/design.md), [거래 목록](../../../frontend/docs/features/transaction-list/design.md), [분석](../../../frontend/docs/features/analytics/design.md)과 [용어집](../../../frontend/docs/glossary.md)을 고친다.

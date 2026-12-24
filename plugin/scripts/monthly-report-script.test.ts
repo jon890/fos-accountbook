@@ -2,6 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { AccountbookClient } from "../src/client.ts";
+import { AccountbookTools } from "../src/tools.ts";
 
 // 월 리포트 참조 문서의 계산 스크립트를 그대로 꺼내 입력 줄만 fixture 로 바꿔 실행한다.
 // 금액과 이름은 모두 예시 값이다. 기대값은 스펙의 산식으로 계산해 적었다.
@@ -31,11 +33,17 @@ type Row = Record<string, unknown>;
 function expense(
   amount: number,
   category: Category,
-  options: { id?: string; transactionExcluded?: boolean; recurring?: boolean } = {},
+  options: {
+    id?: string;
+    transactionExcluded?: boolean;
+    recurring?: boolean;
+    refund?: number;
+  } = {},
 ): Row {
   const id = options.id ?? uuid(++rowSeq);
   const excludeFromBudget = options.transactionExcluded ?? false;
   const recurringExpenseUuid = options.recurring ? uuid(900) : null;
+  const refundAmount = options.refund ?? 0;
   return {
     uuid: id,
     date: "2026-09-15T12:00:00",
@@ -48,6 +56,9 @@ function expense(
     excludeFromBudget,
     categoryExcludeFromBudget: category.excluded,
     countsTowardBudget: !excludeFromBudget && !category.excluded && recurringExpenseUuid === null,
+    refundAmount,
+    refundedOn: refundAmount > 0 ? "2026-10-05" : null,
+    netAmount: amount - refundAmount,
   };
 }
 const income = (amount: number): Row => ({
@@ -858,4 +869,206 @@ test("리뷰 달과 기준 시각이 다른 데이터를 거절한다", () => {
     .toContain("실행 시각의 리뷰할 달이 month 와 다릅니다");
   expect(run({ ...base, review: { runAt: RUN_AT, asOf: asOf("2026-09-16T00:01:00+09:00", "0") } }).stderr)
     .toContain("합계의 달 또는 시각이 요청과 다릅니다");
+});
+
+test("환급이 있는 달은 총지출, 카테고리, 대조, 예산 제외, 배분, 전월 대비를 모두 실부담액으로 낸다", () => {
+  const oneOff = uuid(810);
+  const input = {
+    expenses: [
+      expense(69_200, FOOD, { refund: 49_200 }),
+      expense(100_000, CAFE, { id: oneOff, refund: 40_000 }),
+      expense(300_000, HOUSE, { recurring: true, refund: 100_000 }),
+      expense(50_000, GIFT, { refund: 20_000 }),
+      expense(30_000, FOOD, { transactionExcluded: true, refund: 10_000 }),
+    ],
+    incomes: [income(1_000_000)],
+    budget: budget({ spent: 80_000, limit: 1_000_000 }, { spent: 80_000, limit: 40_000 }, [
+      fixedItem(150_000, 200_000),
+    ]),
+    previous: { expenses: [expense(50_000, FOOD, { refund: 50_000 })] },
+  };
+  const output = report(input);
+  // 20000 + 60000 + 200000 + 30000 + 20000
+  expect(output.totalExpense).toBe(330_000);
+  expect(output.balance).toBe(670_000);
+  expect(output.categories.map((entry: any) => [entry.categoryName, entry.amount])).toEqual([
+    ["주거", 200_000],
+    ["카페", 60_000],
+    ["식비", 40_000],
+    ["경조사", 30_000],
+  ]);
+  expect(output.checks.map((check: any) => [check.name, check.file, check.match])).toEqual([
+    ["예산", 80_000, true],
+    ["생활비", 80_000, true],
+    ["고정비", 200_000, true],
+  ]);
+  expect(output.budgetExcluded).toEqual({ transaction: 20_000, category: 30_000, recurring: 200_000 });
+  // 40000 × 60000 ÷ 80000 = 30000, 40000 × 20000 ÷ 80000 = 10000
+  expect(shares(reduction(output, "생활비"))).toEqual([
+    ["카페", 60_000, 30_000, 30_000],
+    ["식비", 20_000, 10_000, 10_000],
+  ]);
+  expect(shares(reduction(output, "고정비"))).toEqual([["주거", 200_000, 50_000, 150_000]]);
+  expect(output.comparison.totalExpense).toEqual({ current: 330_000, previous: 0, diff: 330_000 });
+
+  const removed = report({ ...input, oneOffUuids: [oneOff] });
+  expect(removed.oneOffRemoved).toEqual([
+    { uuid: oneOff, amount: 60_000, categoryName: "카페", lines: ["예산", "생활비"] },
+  ]);
+  expect(line(removed, "생활비")).toMatchObject({ spent: 20_000, over: 0, remaining: 20_000 });
+});
+
+test("전액 환급받은 지출만 있으면 0원으로 세고, 초과한 줄도 나누지 않고 사유를 남긴다", () => {
+  const output = report({
+    expenses: [expense(50_000, FOOD, { refund: 50_000 })],
+    // 서버와 파일이 어긋나 초과했지만 나눌 실부담액이 없는 상태다.
+    budget: budget({ spent: 10_000, limit: 5_000 }, { spent: 10_000, limit: 5_000 }, []),
+  });
+  expect(output.totalExpense).toBe(0);
+  expect(output.categories).toEqual([
+    { categoryUuid: FOOD.uuid, categoryName: "식비", amount: 0 },
+  ]);
+  expect(output.reductions).toEqual([
+    {
+      line: "living", uuid: null, name: "생활비", over: 5_000, base: 0, categories: [],
+      reason: "나눌 카테고리 금액이 없습니다",
+    },
+  ]);
+});
+
+test("월말 리뷰는 초과한 줄의 예산 대상 실부담액이 0원이면 그 줄로 목표를 제안하지 않는다", () => {
+  const output = report({
+    expenses: [
+      expense(150_000, HOUSE, { recurring: true }),
+      expense(30_000, PHONE, { refund: 30_000 }),
+    ],
+    previous: { expenses: [expense(20_000, PHONE, { refund: 5_000 })] },
+    budget: budget({ spent: 0, limit: 500_000 }, { spent: 0, limit: 400_000 }, [
+      fixedItem(100_000, 150_000),
+    ]),
+    review: { runAt: RUN_AT, asOf: asOf(RUN_AT, "0.00") },
+  });
+  expect(shares(reduction(output, "고정비"))).toEqual([
+    ["주거", 150_000, 50_000, 100_000],
+    ["통신", 0, 0, 0],
+  ]);
+  expect(output.review.proposals).toEqual([]);
+  expect(output.review.usual).toEqual([
+    expect.objectContaining({ categoryUuid: PHONE.uuid, current: 0, previous: 15_000, aboveUsual: false }),
+  ]);
+  expect(output.review.asOf).toEqual({ current: "0.00", previous: 0, diff: "0.00" });
+});
+
+test("월말 리뷰의 평소 금액과 목표 제안은 실부담액으로 비교한다", () => {
+  const input = (refund: number) => ({
+    expenses: [expense(60_000, FOOD, { refund })],
+    previous: { expenses: [expense(50_000, FOOD, { refund: 30_000 })] },
+    review: { runAt: RUN_AT },
+  });
+  // 평소 20000 의 1.5배는 30000 이다.
+  expect(report(input(30_000)).review.proposals).toEqual([]);
+  expect(report(input(20_000)).review.proposals).toEqual([
+    expect.objectContaining({ current: 40_000, previous: 20_000, ratio: "2.0", target: 20_000 }),
+  ]);
+});
+
+test.each<[string, unknown]>([
+  ["없음", undefined],
+  ["음수", -1],
+  ["결제 금액 초과", 1_001],
+  ["소수", 0.5],
+])("지출 행의 실부담액이 올바르지 않으면 실패한다: %s", (_, netAmount) => {
+  const result = run({ expenses: [{ ...expense(1_000, FOOD), netAmount }], budget: null });
+  expect(result.exitCode).not.toBe(0);
+  expect(result.stderr).toContain("netAmount");
+  expect(result.stdout).toBe("");
+});
+
+async function exported(records: Row[]) {
+  const directory = mkdtempSync(join(tmpdir(), "accountbook-refund-export-"));
+  directories.push(directory);
+  const json = (data: unknown) => new Response(JSON.stringify({ data }));
+  const tools = new AccountbookTools(
+    new AccountbookClient(
+      { apiBaseUrl: "https://accountbook.example.com/api/v1", apiToken: `fab_${"x".repeat(43)}` },
+      async (input) =>
+        String(input).endsWith("/categories")
+          ? json([FOOD, CAFE].map(({ excluded, ...category }) => ({
+              ...category, type: "EXPENSE", excludeFromBudget: excluded,
+            })))
+          : json({ items: records, totalPages: 1, totalElements: records.length, currentPage: 0 }),
+    ),
+    uuid(300),
+    undefined,
+    directory,
+  );
+  const response = await tools.call("list_expenses", {
+    output: "file", startDate: SEPTEMBER.from, endDate: SEPTEMBER.to,
+  });
+  return JSON.parse(response.content[0].text) as { file: string; count: number };
+}
+const served = (id: number, category: Category, amounts: Row): Row => ({
+  uuid: uuid(id), date: "2026-09-15T12:00:00", categoryUuid: category.uuid, userUuid: uuid(500),
+  description: "예시 지출", excludeFromBudget: false, recurringExpenseUuid: null, ...amounts,
+});
+const servedWithRefund = [
+  served(1, FOOD, { amount: 69_200, refundAmount: 49_200, refundedOn: "2026-10-05", netAmount: 20_000 }),
+  served(2, FOOD, { amount: 8_000, refundAmount: 8_000, refundedOn: "2026-10-05", netAmount: 0 }),
+  served(3, CAFE, { amount: 5_000, refundAmount: 0, refundedOn: null, netAmount: 5_000 }),
+];
+
+test("환급이 있는 달의 목록 파일로 낸 월 리포트 합계가 서버의 예산 합계와 같다", async () => {
+  const { file, count } = await exported(servedWithRefund);
+  const output = report({
+    expenses: readFileSync(file, "utf8").trim().split("\n").map((row) => JSON.parse(row)),
+    count,
+    budget: budget({ spent: 25_000, limit: 100_000 }, { spent: 25_000, limit: 100_000 }, []),
+  });
+  expect(output.totalExpense).toBe(25_000);
+  expect(output.checks.map((check: any) => [check.file, check.server, check.match])).toEqual([
+    [25_000, 25_000, true],
+    [25_000, 25_000, true],
+  ]);
+});
+
+test("카테고리 합계 예시는 지출이면 실부담액을, 수입이면 금액을 더한다", async () => {
+  const text = readFileSync(
+    join(import.meta.dir, "../skills/accountbook-api/references/category-totals.md"),
+    "utf8",
+  );
+  const [full, budgetBody] = [...text.matchAll(/```python\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
+  const originalBody = /        record = json\.loads\(line\)\n[\s\S]*?        count \+= 1\n/;
+  expect(full).toMatch(originalBody);
+  const totals = (script: string, file: string, count: number) => {
+    const directory = mkdtempSync(join(tmpdir(), "accountbook-category-totals-"));
+    directories.push(directory);
+    const path = join(directory, "totals.py");
+    writeFileSync(
+      path,
+      script
+        .replace(/^result_file = .*$/m, `result_file = ${JSON.stringify(file)}`)
+        .replace(/^expected_count = .*$/m, `expected_count = ${count}`),
+    );
+    const result = Bun.spawnSync(["python3", "-I", path], { cwd: directory });
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+    const output = JSON.parse(result.stdout.toString());
+    return [
+      output.count,
+      output.totalAmount,
+      output.categories.map((entry: any) => [entry.categoryName, entry.totalAmount]),
+    ];
+  };
+  const { file, count } = await exported([
+    ...servedWithRefund,
+    { ...served(4, CAFE, { amount: 7_000, refundAmount: 1_000, refundedOn: "2026-10-05", netAmount: 6_000 }), excludeFromBudget: true },
+  ]);
+  expect(totals(full!, file, count)).toEqual([4, 31_000, [["식비", 20_000], ["카페", 11_000]]]);
+  expect(totals(full!.replace(originalBody, () => `${budgetBody}\n`), file, count))
+    .toEqual([4, 25_000, [["식비", 20_000], ["카페", 5_000]]]);
+
+  const directory = mkdtempSync(join(tmpdir(), "accountbook-category-totals-"));
+  directories.push(directory);
+  const incomes = join(directory, "incomes.jsonl");
+  writeFileSync(incomes, JSON.stringify(income(3_000)) + "\n");
+  expect(totals(full!, incomes, 1)).toEqual([1, 3_000, [["급여", 3_000]]]);
 });

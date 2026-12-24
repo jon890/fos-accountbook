@@ -31,7 +31,7 @@
 - 예산 항목, 월 예산, 반복지출 설정을 대화로 바꾸는 일. 이번 기능은 예산을 읽기만 한다.
 - 할부. 할부는 지출을 만들지 않아 예산과 집계에 들어가지 않는다(fos-accountbook [ADR-B27](../../../../backend/docs/adr/ADR-B27-installments-outside-budget.md)).
 - 예산 구성의 이력. 지난달도 지금의 월 예산과 항목 구성으로 계산한다(fos-accountbook [ADR-B25](../../../../backend/docs/adr/ADR-B25-budget-items.md)). 이력 저장은 하지 않는다.
-- `list_expenses` inline 응답과 `get_expense` 응답의 모양(D10).
+- `list_expenses` inline 응답과 `get_expense` 응답의 모양(D10). 환급 필드는 [지출 환급액](../../../../docs/features/expense-reimbursement/design.md#mcp)에서 나중에 더했다.
 - 같은 23:59:59 경계를 쓰는 다른 곳: 카테고리별 지출 요약(`ExpenseSummarySearchRequest`)과 예산 알림(`BudgetAlertService`). 월 리포트가 쓰지 않는 경로다.
 
 ## 요구사항과 인수 조건
@@ -99,8 +99,9 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
 
 **`list_expenses` 파일 출력** (R2): `columns` 를 아래 순서로 한다. 앞의 아홉 칸은 지금과 같다(D12).
 
-`uuid`, `date`, `amount`, `categoryName`, `categoryUuid`, `userUuid`, `description`, `recurringExpenseUuid`, `excludeFromBudget`, `categoryExcludeFromBudget`, `countsTowardBudget`
+`uuid`, `date`, `amount`, `categoryName`, `categoryUuid`, `userUuid`, `description`, `recurringExpenseUuid`, `excludeFromBudget`, `categoryExcludeFromBudget`, `countsTowardBudget`, `refundAmount`, `refundedOn`, `netAmount`
 
+이 문서의 지출 금액은 모두 환급액을 뺀 실부담액(`netAmount`)이다. 근거는 [지출 환급액 설계](../../../../docs/features/expense-reimbursement/design.md#금액을-읽는-곳)다.
 `excludeFromBudget` 은 지금처럼 거래 자체의 값이다. `categoryExcludeFromBudget` 은 목록에 없는 카테고리면 `false` 다.
 `list_incomes` 파일은 바꾸지 않는다. 수입은 예산 판정 대상이 아니다.
 
