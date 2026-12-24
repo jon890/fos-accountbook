@@ -50,7 +50,8 @@ export interface UpdateFamilyRequest {
 }
 
 /**
- * 가족 구성원 (클라이언트 사이드)
+ * 가족 구성원 (클라이언트 사이드). 백엔드는 지금 가족에 있는 구성원만 가입한 순서로 준다.
+ * 거래의 userUuid 를 이 목록에서 찾지 못하면 가족을 떠난 사람이다.
  */
 export interface FamilyMemberSummary {
   userUuid: string;

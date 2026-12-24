@@ -23,7 +23,7 @@ export interface IncomeResponse {
  * 수입 엔티티 (클라이언트 사이드용)
  */
 export interface Income {
-  userUuid: string;
+  userUuid: string; // 등록한 사람
   uuid: string;
   familyUuid: string;
   categoryUuid: string;
