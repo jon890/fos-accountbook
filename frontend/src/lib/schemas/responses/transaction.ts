@@ -38,6 +38,9 @@ const transactionFields = {
 export const expenseSchema = z.object({
   ...transactionFields,
   excludeFromBudget: z.boolean(),
+  // 이전 백엔드는 두 칸을 보내지 않는다.
+  paymentMethodUuid: uuidString.nullable().optional(),
+  paymentMethodName: z.string().nullable().optional(),
 }) satisfies z.ZodType<Expense>;
 
 export const incomeSchema = z.object(transactionFields) satisfies z.ZodType<Income>;

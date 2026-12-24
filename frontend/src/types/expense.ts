@@ -23,6 +23,9 @@ export interface Expense {
   description: string | null;
   date: string;
   excludeFromBudget: boolean; // 이 지출만 예산에서 뺀다. 카테고리가 제외면 이 값과 관계없이 빠진다
+  // 이전 백엔드는 두 칸을 보내지 않는다. 삭제한 결제수단이어도 이름이 온다
+  paymentMethodUuid?: string | null;
+  paymentMethodName?: string | null;
   createdAt: string;
   updatedAt: string;
 }
