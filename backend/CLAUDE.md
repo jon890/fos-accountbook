@@ -30,7 +30,7 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | Family/FamilyMember 권한 검사 | [ADR-B09](docs/adr/ADR-B09-family-member-roles.md) — 역할 기반 권한 (`@ValidateFamilyAccess` AOP) |
 | QueryDSL 동적 쿼리 추가 | [ADR-B10](docs/adr/ADR-B10-querydsl-dynamic-queries.md) — 동적 쿼리 패턴 |
 | 새 엔드포인트 경로 설계 | [ADR-B11](docs/adr/ADR-B11-api-versioning-strategy.md) — API 버전 관리 전략 |
-| 반복 지출 스케줄/수정 | [ADR-B12](docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](docs/adr/ADR-B13-recurring-expense-update.md) — `@Scheduled`, 즉시 전체 반영 정책 |
+| 반복 지출 스케줄/수정 | [ADR-B12](docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](docs/adr/ADR-B13-recurring-expense-update.md) — `@Scheduled`, 놓친 날 보충, 수정의 적용 시점 |
 | Flyway 마이그레이션 작성 | [ADR-B15](docs/adr/ADR-B15-flyway-backtick-convention.md) — SQL 백틱 컨벤션 (예약어 이스케이프) |
 | 패키지/도메인 구조 변경 | [ADR-B16](docs/adr/ADR-B16-domain-package-structure.md) — 도메인 기반 패키지 리팩토링 |
 | 소셜 로그인 서명 검증 | [ADR-B17](docs/adr/ADR-B17-social-login-signature.md) — 프론트엔드 서버 서명 필수 |

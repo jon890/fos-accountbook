@@ -86,7 +86,7 @@ monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 | IncomeService           | CategoryService, UserService, FamilyValidationService                     |                                      |
 | CategoryService         | ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
 | FamilyService           | UserService, CategoryService, UserProfileService, FamilyValidationService | 가족 생성 시 카테고리/프로필         |
-| RecurringExpenseService | CategoryService                                                           |                                      |
+| RecurringExpenseService | CategoryService, FamilyValidationService, RecurringExpenseRecorder         | 가족 행 잠금 뒤 설정 변경과 확인     |
 | RecurringIncomeService  | CategoryService, FamilyValidationService                                  | 가족 행 잠금 뒤 설정 변경            |
 | RecurringIncomeGenerator | CategoryService, IncomeService, RecurringIncomeNotificationService       | 설정 하나를 수입·이력·알림과 한 트랜잭션에 기록 |
 | InvitationService       | UserService                                                               | FamilyRepository 직접 참조           |
@@ -94,7 +94,8 @@ monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 | BudgetAlertService      | —                                                                         | Repository 직접 참조 (이벤트 구독자) |
 | DashboardService        | ExpenseHistoryClock                                                       | Repository 직접 참조 (read model). 시각 당시 합계는 가족 잠금 뒤 계산 |
 | MonthlyGoalService      | CategoryService                                                           | FamilyRepository, UserRepository, DashboardRepository 직접 참조. 가족 행 잠금 뒤 버전 비교 |
-| RecurringExpenseGenerator | ExpenseHistoryClock                                                     | 지출을 만들기 전에 가족을 잠그고 만든 시각을 정한다 (ADR-B31) |
+| RecurringExpenseGenerator | RecurringExpenseRecorder                                                | 가족 행 잠금 뒤 오늘 기록할 설정인지 판단 |
+| RecurringExpenseRecorder | ExpenseHistoryClock                                                      | 자동 기록과 확인이 함께 쓴다. 지출을 만들기 전에 만든 시각을 정한다 (ADR-B31) |
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
 | AuthService             | UserService                                                               |                                      |
@@ -182,12 +183,15 @@ public void handle(ExpenseCreatedEvent event) { ... }
 public class RecurringExpenseScheduler {
 
   @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Seoul")  // 매일 KST 새벽 1시
-  public void generateRecurringExpenses() {
-    // 1. 오늘 day_of_month인 ACTIVE 템플릿 조회
-    // 2. 별도 RecurringExpenseGenerator 빈에서 템플릿마다 트랜잭션으로 Expense 생성
-    //    - 중복 또는 예외는 log.warn 후 해당 템플릿만 skip, 다음 템플릿 계속
-    // 3. 모든 템플릿 처리 뒤 가족별 성공 수 집계 → 트랜잭션 밖에서 이벤트 발행
+  public void runDaily() {
+    // 1. ACTIVE 설정의 가족 UUID 와 설정 UUID 만 조회
+    // 2. 별도 RecurringExpenseGenerator 빈에서 설정마다 트랜잭션으로 가족을 잠그고 다시 읽어 Expense 생성
+    //    - 예외는 log.warn 후 해당 설정만 skip, 다음 설정 계속
+    // 3. 모든 설정 처리 뒤 가족별 성공 수 집계 → 트랜잭션 밖에서 이벤트 발행
   }
+
+  @EventListener(ApplicationReadyEvent.class)  // 적용 시작일이 있는 설정만 놓친 날을 보충
+  public void runAfterStartup() { ... }
 }
 ```
 
@@ -206,12 +210,12 @@ public Clock clock() {
     return Clock.systemDefaultZone();
 }
 
-// Scheduler: 업무 날짜에만 Asia/Seoul 적용
+// Generator: 업무 날짜에만 Asia/Seoul 적용
 @RequiredArgsConstructor
-public class RecurringExpenseScheduler {
+public class RecurringExpenseGenerator {
     private final Clock clock;
 
-    public void generateRecurringExpenses() {
+    public boolean generate(CustomUuid familyUuid, CustomUuid uuid) {
         LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
         // ...
     }
@@ -245,7 +249,7 @@ static class TestClockConfig {
 | [ADR-B08](adr/ADR-B08-event-budget-notifications.md) | 이벤트 기반 예산 알림                  |
 | [ADR-B10](adr/ADR-B10-querydsl-dynamic-queries.md) | QueryDSL 동적 쿼리                     |
 | [ADR-B12](adr/ADR-B12-recurring-expense-scheduler.md) | Spring @Scheduled 스케줄러             |
-| [ADR-B13](adr/ADR-B13-recurring-expense-update.md) | 반복 지출 수정 즉시 전체 반영          |
+| [ADR-B13](adr/ADR-B13-recurring-expense-update.md) | 반복 지출 수정의 적용 시점             |
 | [ADR-B16](adr/ADR-B16-domain-package-structure.md) | 도메인 기반 패키지 리팩토링            |
 
 전체 결정 이력: `docs/adr/INDEX.md`

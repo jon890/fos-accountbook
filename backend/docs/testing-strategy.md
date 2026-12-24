@@ -52,7 +52,7 @@
 
 - **`Clock` 주입 패턴** 사용: `LocalDate.now()` 직접 호출 금지, `Clock` Bean을 통해 날짜 제어
 - 필수 시나리오:
-  - dayOfMonth 일치 시 정상 생성
+  - 예정일에 정상 생성, 적용 시작일이 있는 설정은 같은 달 안에서 보충
   - **멱등성**: 같은 yearMonth에 2회 실행 → 1건만 생성
   - ENDED 상태 반복 지출 → 스케줄러에서 제외
   - 가족이 삭제된 경우 → skip (에러 아닌 경고 로그)
@@ -124,7 +124,7 @@ class OpenApiSnapshotTest {
 |--------|------|------|
 | CRUD 5개 엔드포인트 | ✅ | `RecurringExpenseControllerTest` |
 | 타 가족 접근 차단 | ✅ | `RecurringExpenseControllerTest` |
-| dayOfMonth 29 검증 | ✅ | `RecurringExpenseControllerTest` |
+| dayOfMonth 32 이상 검증 | ✅ | `RecurringExpenseControllerTest` |
 | dayOfMonth 0 이하 검증 | ✅ | `RecurringExpenseControllerTest` |
 | 존재하지 않는 리소스 수정/삭제 | ✅ | `RecurringExpenseControllerTest` |
 | monthlyTotal 엔드포인트 | ✅ | `RecurringExpenseControllerTest` |
@@ -133,6 +133,10 @@ class OpenApiSnapshotTest {
 | ENDED 상태 스케줄러 제외 | ✅ | `RecurringExpenseSchedulerTest` |
 | 삭제된 가족 skip | ✅ | `RecurringExpenseSchedulerTest` |
 | 이벤트 발행 검증 | ✅ | `RecurringExpenseSchedulerTest` |
+| 예정일 계산과 저장 규칙 | ✅ | `RecurringExpenseScheduleTest`, `RecurringExpenseTest` |
+| 납부 주기에 따른 자동 기록과 보충 | ✅ | `RecurringExpenseGenerationIntegrationTest` |
+| 목록의 달별 상태, 합계, 확인 API | ✅ | `RecurringExpensePayCycleTest` |
+| 확인, 자동 기록, 설정 변경의 경합 | ✅ | `RecurringExpenseRaceTest`, `RecurringExpenseRaceMysqlTest` |
 | OpenAPI 스냅샷 추출 | ✅ | `OpenApiSnapshotTest` |
 
 ---
