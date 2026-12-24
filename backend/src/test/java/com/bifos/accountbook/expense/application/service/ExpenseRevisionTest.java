@@ -92,15 +92,17 @@ class ExpenseRevisionTest extends TestFixturesSupport {
     CustomUuid uuid = CustomUuid.from(created.getUuid());
 
     clock.advance(Duration.ofMinutes(1));
-    update(uuid, new UpdateExpenseRequest(null, new BigDecimal("2000"), null, null, null));
+    update(
+        uuid, new UpdateExpenseRequest(null, new BigDecimal("2000"), null, null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
-    update(uuid, new UpdateExpenseRequest(null, null, "설명만", null, null));
+    update(uuid, new UpdateExpenseRequest(null, null, "설명만", null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
     update(
         uuid,
-        new UpdateExpenseRequest(null, null, null, LocalDateTime.of(2026, 10, 31, 12, 0), null));
+        new UpdateExpenseRequest(
+            null, null, null, LocalDateTime.of(2026, 10, 31, 12, 0), null, null, null));
     clock.advance(Duration.ofMinutes(1));
-    update(uuid, new UpdateExpenseRequest(null, null, null, null, true));
+    update(uuid, new UpdateExpenseRequest(null, null, null, null, true, null, null));
     clock.advance(Duration.ofMinutes(1));
     expenseService.deleteExpense(user.getUuid(), family.getUuid(), uuid);
 
@@ -130,10 +132,15 @@ class ExpenseRevisionTest extends TestFixturesSupport {
   }
 
   @Test
-  @DisplayName("카테고리를 지우면 옮긴 지출마다 한 줄이 남고 수정 시각이 바꾼 시각이다")
+  @DisplayName("카테고리를 지우면 옮긴 지출마다 환급액이 담긴 한 줄이 남고 수정 시각이 바꾼 시각이다")
   void categoryDeleteLeavesRevisionPerMovedExpense() {
     ExpenseResponse first = create(cafe, "3000");
     ExpenseResponse second = create(cafe, "4000");
+    for (ExpenseResponse response : List.of(first, second)) {
+      update(
+          CustomUuid.from(response.getUuid()),
+          UpdateExpenseRequest.builder().refundAmount(new BigDecimal("1000")).build());
+    }
     final ExpenseResponse other = create(food, "5000");
 
     clock.advance(Duration.ofHours(1));
@@ -143,9 +150,11 @@ class ExpenseRevisionTest extends TestFixturesSupport {
     for (ExpenseResponse response : List.of(first, second)) {
       List<ExpenseRevision> revisions =
           revisionRepository.findAllByExpenseUuid(CustomUuid.from(response.getUuid()));
-      assertThat(revisions).hasSize(1);
-      assertThat(revisions.get(0).getCategoryUuid()).isEqualTo(cafe.getUuid());
-      assertThat(revisions.get(0).getChangedAt()).isEqualTo(moved);
+      assertThat(revisions).hasSize(2);
+      ExpenseRevision beforeMove = revisions.getLast();
+      assertThat(beforeMove.getCategoryUuid()).isEqualTo(cafe.getUuid());
+      assertThat(beforeMove.getChangedAt()).isEqualTo(moved);
+      assertThat(beforeMove.getRefundAmount()).isEqualByComparingTo("1000");
       Expense expense = load(response);
       assertThat(expense.getCategoryUuid()).isNotEqualTo(cafe.getUuid());
       assertThat(expense.getUpdatedAt()).isEqualTo(moved);
@@ -160,7 +169,7 @@ class ExpenseRevisionTest extends TestFixturesSupport {
     ExpenseResponse second = create(food, "2000");
     update(
         CustomUuid.from(first.getUuid()),
-        new UpdateExpenseRequest(null, new BigDecimal("1500"), null, null, null));
+        new UpdateExpenseRequest(null, new BigDecimal("1500"), null, null, null, null, null));
 
     assertThat(load(first).getCreatedAt()).isEqualTo(T0_MILLIS);
     assertThat(load(second).getCreatedAt()).isEqualTo(T0_MILLIS.plusNanos(1_000_000));
@@ -209,7 +218,7 @@ class ExpenseRevisionTest extends TestFixturesSupport {
         user.getUuid(),
         family.getUuid(),
         new CreateExpenseRequest(
-            category.getUuid().getValue(), new BigDecimal(amount), "지출", null, null));
+            category.getUuid().getValue(), new BigDecimal(amount), "지출", null, null, null, null));
   }
 
   private void update(CustomUuid uuid, UpdateExpenseRequest request) {

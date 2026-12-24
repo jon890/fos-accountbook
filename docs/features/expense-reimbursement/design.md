@@ -30,12 +30,15 @@
 
 ### 마이그레이션
 
-새 Flyway 파일 하나로 아래 칸을 더한다. 결제수단([이슈 #560](https://github.com/jon890/fos-accountbook/issues/560))도 `expenses` 에 칸을 더하므로 파일의 버전은 구현할 때 `main` 의 최신 번호 뒤로 정한다.
+Flyway 파일 하나(`V20261225_1200`)로 아래 칸을 더한다. 테스트의 H2 와 운영의 MySQL 이 모두 읽도록 `ADD COLUMN` 하나에 괄호로 묶는다.
 
 ```sql
 ALTER TABLE expenses
-  ADD COLUMN refund_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
-  ADD COLUMN refunded_on   DATE           NULL;
+  ADD COLUMN (
+    refund_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    refunded_on   DATE           NULL
+  );
+
 ALTER TABLE expense_revisions
   ADD COLUMN refund_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
 ```
@@ -68,7 +71,7 @@ ALTER TABLE expense_revisions
 
 ### 금액을 읽는 곳
 
-아래 표의 코드 밖에서 지출의 `amount` 를 더하거나 비교하는 새 코드가 있는지 구현을 시작할 때 다시 검색한다.
+아래 표의 코드 밖에서 지출의 `amount` 를 더하거나 비교하는 새 코드가 있는지 구현을 시작할 때 다시 검색한다. 백엔드는 PR 1 에서 다시 검색했고 더할 자리가 없었다.
 
 | 자리 | 지금 읽는 값 | 바꿀 내용 |
 | --- | --- | --- |

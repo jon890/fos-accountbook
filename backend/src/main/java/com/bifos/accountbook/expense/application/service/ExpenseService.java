@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -123,6 +124,8 @@ public class ExpenseService {
     if (request.getExcludeFromBudget() != null) {
       expense.setExcludeFromBudget(request.getExcludeFromBudget());
     }
+
+    expense.updateRefund(request.getRefundAmount(), request.getRefundedOn(), businessToday());
 
     expense = expenseRepository.save(expense);
 
@@ -241,23 +244,20 @@ public class ExpenseService {
 
     // 예산 합계가 바뀌는 수정인지 판단하려고 바꾸기 전 값을 둔다
     BigDecimal oldAmount = expense.getAmount();
+    BigDecimal oldRefundAmount = expense.getRefundAmount();
     LocalDateTime oldDate = expense.getDate();
     CustomUuid oldCategoryUuid = expense.getCategoryUuid();
     boolean oldExcludeFromBudget = expense.isExcludeFromBudget();
 
-    // 지출 정보 업데이트
-    expense.update(
-        categoryCustomUuid, request.getAmount(), request.getDescription(), request.getDate());
+    applyChanges(expense, categoryCustomUuid, request);
 
-    // 예산 제외 플래그 업데이트
-    if (request.getExcludeFromBudget() != null) {
-      expense.setExcludeFromBudget(request.getExcludeFromBudget());
-    }
-
-    // 이벤트 발행 - 금액, 날짜, 카테고리, 예산 제외가 바뀌면 그 달 예산 합계가 달라지므로 예산 알림 체크를 트리거
+    // 이벤트 발행 - 금액, 거래 연월, 카테고리, 예산 제외가 바뀌거나 환급액이 줄면 예산 알림 체크를 트리거.
+    // 환급액이 늘면 합계가 줄어든다. 이때 검사하면 이미 지나온 낮은 단계의 초과 알림이 새로 생기므로 검사하지 않는다.
+    // 같은 달 안에서 날짜나 시각만 바뀐 것도 월 합계가 그대로라 검사하지 않는다
     boolean budgetAffected =
         oldAmount.compareTo(expense.getAmount()) != 0
-            || !oldDate.equals(expense.getDate())
+            || expense.getRefundAmount().compareTo(oldRefundAmount) < 0
+            || !YearMonth.from(oldDate).equals(YearMonth.from(expense.getDate()))
             || !oldCategoryUuid.equals(expense.getCategoryUuid())
             || oldExcludeFromBudget != expense.isExcludeFromBudget();
     if (budgetAffected) {
@@ -272,6 +272,16 @@ public class ExpenseService {
     }
 
     return ExpenseResponse.fromWithoutCategory(expense);
+  }
+
+  /** 요청의 값을 모두 적용한다. 환급액은 바뀐 결제 금액으로 상한을 검사하고, 어긋나면 먼저 남긴 이력까지 함께 되돌린다. */
+  private void applyChanges(
+      Expense expense, CustomUuid categoryUuid, UpdateExpenseRequest request) {
+    expense.update(categoryUuid, request.getAmount(), request.getDescription(), request.getDate());
+    expense.updateRefund(request.getRefundAmount(), request.getRefundedOn(), businessToday());
+    if (request.getExcludeFromBudget() != null) {
+      expense.setExcludeFromBudget(request.getExcludeFromBudget());
+    }
   }
 
   /** 지출 삭제 (Soft Delete) */
@@ -310,6 +320,11 @@ public class ExpenseService {
       throw new BusinessException(ErrorCode.ACCESS_DENIED);
     }
     return expense;
+  }
+
+  /** 한국 시간 오늘 (ADR-B21). */
+  private LocalDate businessToday() {
+    return LocalDate.now(clock.withZone(BusinessTime.ZONE));
   }
 
   /** 지금 트랜잭션이 정한 지출 시각으로 바꾸기 직전 값을 한 줄 남긴다. */

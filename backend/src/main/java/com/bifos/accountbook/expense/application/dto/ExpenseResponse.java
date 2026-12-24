@@ -3,6 +3,7 @@ package com.bifos.accountbook.expense.application.dto;
 import com.bifos.accountbook.category.application.dto.CategoryInfo;
 import com.bifos.accountbook.expense.domain.entity.Expense;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,7 +21,19 @@ public class ExpenseResponse {
   private String userUuid;
   private String categoryUuid;
   private CategoryInfo category;
+
+  /** 결제 금액 */
   private BigDecimal amount;
+
+  /** 돌려받은 금액의 합계. 환급이 없으면 0 이다 */
+  private BigDecimal refundAmount;
+
+  /** 마지막으로 환급받은 날짜. 환급이 없으면 null 이다 */
+  private LocalDate refundedOn;
+
+  /** 실부담액. 결제 금액에서 환급액을 뺀 값이다 */
+  private BigDecimal netAmount;
+
   private String description;
   private LocalDateTime date;
   private boolean excludeFromBudget;
@@ -46,6 +59,9 @@ public class ExpenseResponse {
         .categoryUuid(expense.getCategoryUuid().getValue())
         .category(category)
         .amount(expense.getAmount())
+        .refundAmount(expense.getRefundAmount())
+        .refundedOn(expense.getRefundedOn())
+        .netAmount(expense.getNetAmount())
         .description(expense.getDescription())
         .date(expense.getDate())
         .excludeFromBudget(expense.isExcludeFromBudget())
@@ -68,6 +84,9 @@ public class ExpenseResponse {
         .userUuid(expense.getUserUuid().getValue())
         .categoryUuid(expense.getCategoryUuid().getValue())
         .amount(expense.getAmount())
+        .refundAmount(expense.getRefundAmount())
+        .refundedOn(expense.getRefundedOn())
+        .netAmount(expense.getNetAmount())
         .description(expense.getDescription())
         .date(expense.getDate())
         .excludeFromBudget(expense.isExcludeFromBudget())
