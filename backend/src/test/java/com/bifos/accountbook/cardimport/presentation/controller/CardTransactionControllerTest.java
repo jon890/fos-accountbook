@@ -6,9 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.repository.CategoryRepository;
 import com.bifos.accountbook.category.domain.value.CategoryType;
+import com.bifos.accountbook.config.CacheConfig;
 import com.bifos.accountbook.expense.application.event.ExpenseCreatedEvent;
 import com.bifos.accountbook.expense.application.service.ExpenseService;
 import com.bifos.accountbook.expense.domain.entity.Expense;
@@ -45,6 +47,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -62,6 +65,8 @@ class CardTransactionControllerTest extends AbstractControllerTest {
   @Autowired private FamilyRepository familyRepository;
   @Autowired private FamilyMemberRepository familyMemberRepository;
   @Autowired private CategoryRepository categoryRepository;
+  @Autowired private CategoryService categoryService;
+  @Autowired private CacheManager cacheManager;
   @Autowired private ExpenseService expenseService;
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private MutableClock clock;
@@ -169,6 +174,27 @@ class CardTransactionControllerTest extends AbstractControllerTest {
       assertThat(item.get("categoryName").asText()).isEqualTo(defaultCategory().getName());
       assertThat(item.get("categoryDefaulted").asBoolean()).isTrue();
     }
+  }
+
+  @Test
+  @DisplayName("고른 카테고리가 이미 지워졌는데 지우기 전의 목록이 캐시에 남아 있어도, 지운 카테고리로 저장하지 않고 기본 지출 카테고리로 넣는다")
+  void defaultsDeletedCategoryDespiteStaleCache() throws Exception {
+    String familyUuid = family.getUuid().getValue();
+    // 삭제가 커밋되기 전에 목록을 읽은 다른 요청이, 삭제가 캐시를 비운 뒤에 그 목록을 캐시에 넣은 상태를 만든다
+    List<Category> beforeDelete = categoryRepository.findAllByFamilyUuid(family.getUuid());
+    categoryService.deleteCategory(userUuid, family.getUuid(), food.getUuid().getValue());
+    cacheManager.getCache(CacheConfig.CATEGORIES_CACHE).put(familyUuid, beforeDelete);
+    ObjectNode request = request(purchase(1, 4500).put("categoryUuid", food.getUuid().getValue()));
+
+    JsonNode previewed = data(preview(request)).at("/newTransactions/0");
+    JsonNode registered = data(register(request)).at("/newTransactions/0");
+
+    for (JsonNode item : List.of(previewed, registered)) {
+      assertThat(item.get("categoryDefaulted").asBoolean()).isTrue();
+      assertThat(item.get("categoryName").asText()).isEqualTo(defaultCategory().getName());
+    }
+    assertThat(jdbcTemplate.queryForList("SELECT category_uuid FROM expenses", String.class))
+        .containsExactly(defaultCategory().getUuid().getValue());
   }
 
   // ===== REQ2 =====
