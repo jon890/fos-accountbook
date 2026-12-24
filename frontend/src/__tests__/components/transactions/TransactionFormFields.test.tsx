@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
+import { useRecurringExpenseSchedule } from "@/hooks/useRecurringExpenseSchedule";
 import type { CategoryResponse } from "@/types/category";
 
 jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => true }));
@@ -180,29 +181,145 @@ describe("TransactionFormFields", () => {
     expect(onDateChange).toHaveBeenCalledWith("2026-10-01");
   });
 
-  it("결제일을 지우면 빈 값을 유지한다", () => {
-    const onDayOfMonthChange = jest.fn();
-    render(
-      <TransactionFormFields
-        type="recurring"
-        categories={categories}
-        amount={1000}
-        onAmountChange={() => {}}
-        categoryUuid="normal"
-        onCategoryChange={() => {}}
-        description=""
-        onDescriptionChange={() => {}}
-        dayOfMonth={15}
-        onDayOfMonthChange={onDayOfMonthChange}
-        isLoadingCategories={false}
-      />,
-    );
+  describe("정기 지출의 납부 일정", () => {
+    type Initial = Parameters<typeof useRecurringExpenseSchedule>[0];
 
-    fireEvent.change(screen.getByLabelText("매월 결제일 *"), {
-      target: { value: "" },
+    function RecurringExpenseFields({ initial }: { initial?: Initial }) {
+      const schedule = useRecurringExpenseSchedule(initial);
+      return (
+        <TransactionFormFields
+          type="recurring"
+          categories={categories}
+          amount={1000}
+          onAmountChange={() => {}}
+          categoryUuid="normal"
+          onCategoryChange={() => {}}
+          description=""
+          onDescriptionChange={() => {}}
+          name="자동차세"
+          expenseSchedule={schedule}
+          submitChangedScheduleOnly={initial !== undefined}
+          isLoadingCategories={false}
+        />
+      );
+    }
+
+    /** 폼에 실리는 일정 값. 싣지 않은 값은 undefined 다 */
+    function sent() {
+      const value = (name: string) => {
+        const input = document.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+        return input && !input.disabled ? input.value : undefined;
+      };
+      return {
+        dayOfMonth: value("dayOfMonth"),
+        lastDay: value("lastDay"),
+        payMonths: value("payMonths"),
+        recordMode: value("recordMode"),
+      };
+    }
+
+    const month = (name: string) => screen.getByRole("button", { name });
+
+    it("등록은 매달, 자동 기록으로 시작한다", () => {
+      render(<RecurringExpenseFields />);
+
+      expect(screen.getByRole("radio", { name: "매달" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "자동 기록" })).toBeChecked();
+      expect(screen.queryByRole("group", { name: "납부하는 달" })).not.toBeInTheDocument();
+      expect(sent()).toMatchObject({ payMonths: "1,2,3,4,5,6,7,8,9,10,11,12", recordMode: "AUTO" });
     });
 
-    expect(onDayOfMonthChange).toHaveBeenCalledWith(undefined);
+    it("달 고르기에서 누른 순서와 관계없이 고른 달만 오름차순으로 싣는다", () => {
+      render(<RecurringExpenseFields />);
+
+      fireEvent.click(screen.getByRole("radio", { name: "달 고르기" }));
+      expect(sent().payMonths).toBe("");
+      fireEvent.click(month("12월"));
+      fireEvent.click(month("6월"));
+      fireEvent.click(month("3월"));
+      fireEvent.click(month("3월"));
+
+      expect(month("6월")).toHaveAttribute("aria-pressed", "true");
+      expect(month("3월")).toHaveAttribute("aria-pressed", "false");
+      expect(sent().payMonths).toBe("6,12");
+    });
+
+    it("매달로 바꿨다가 달 고르기로 돌아오면 고른 달이 남아 있다", () => {
+      render(<RecurringExpenseFields />);
+
+      fireEvent.click(screen.getByRole("radio", { name: "달 고르기" }));
+      fireEvent.click(month("6월"));
+      fireEvent.click(screen.getByRole("radio", { name: "매달" }));
+      fireEvent.click(screen.getByRole("radio", { name: "달 고르기" }));
+
+      expect(sent().payMonths).toBe("6");
+    });
+
+    it("납부일은 31일까지 받고, 말일을 켜면 날짜를 싣지 않는다", () => {
+      render(<RecurringExpenseFields />);
+      const day = screen.getByLabelText("납부일 *");
+
+      expect(day).toHaveAttribute("max", "31");
+      fireEvent.change(day, { target: { value: "31" } });
+      expect(sent()).toMatchObject({ dayOfMonth: "31", lastDay: "false" });
+
+      fireEvent.click(screen.getByRole("switch", { name: "말일" }));
+      expect(sent()).toMatchObject({ dayOfMonth: undefined, lastDay: "true" });
+    });
+
+    it("납부일을 지우면 빈 값을 유지한다", () => {
+      render(<RecurringExpenseFields />);
+      const day = screen.getByLabelText("납부일 *");
+
+      fireEvent.change(day, { target: { value: "15" } });
+      fireEvent.change(day, { target: { value: "" } });
+
+      expect(day).toHaveValue(null);
+      expect(sent().dayOfMonth).toBe("");
+    });
+
+    it("확인하고 기록을 고르면 언제 어디서 확인하는지 알린다", () => {
+      render(<RecurringExpenseFields />);
+
+      fireEvent.click(screen.getByRole("radio", { name: "확인하고 기록" }));
+
+      expect(sent().recordMode).toBe("CONFIRM");
+      expect(screen.getByText(/납부일 7일 전부터 정기 등록 화면에서/)).toBeInTheDocument();
+    });
+
+    const lastDayOfJuneAndDecember = {
+      dayOfMonth: 31,
+      lastDay: true,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM" as const,
+    };
+
+    it("말일 설정을 고치면 날짜 칸은 비어 있고, 바꾸지 않은 일정은 싣지 않는다", () => {
+      render(<RecurringExpenseFields initial={lastDayOfJuneAndDecember} />);
+
+      expect(screen.getByLabelText("납부일 *")).toHaveValue(null);
+      expect(month("12월")).toHaveAttribute("aria-pressed", "true");
+      expect(sent()).toEqual({
+        dayOfMonth: undefined,
+        lastDay: undefined,
+        payMonths: undefined,
+        recordMode: undefined,
+      });
+    });
+
+    it("수정은 바꾼 값만 싣고, 되돌리면 다시 싣지 않는다", () => {
+      render(<RecurringExpenseFields initial={lastDayOfJuneAndDecember} />);
+
+      fireEvent.click(month("3월"));
+      expect(sent()).toMatchObject({ payMonths: "3,6,12", recordMode: undefined, lastDay: undefined });
+      fireEvent.click(month("3월"));
+      expect(sent().payMonths).toBeUndefined();
+
+      // 말일을 풀고 31일을 고르면 응답의 dayOfMonth 와 숫자가 같아도 바뀐 것이다
+      fireEvent.click(screen.getByRole("switch", { name: "말일" }));
+      fireEvent.change(screen.getByLabelText("납부일 *"), { target: { value: "31" } });
+      expect(sent()).toMatchObject({ dayOfMonth: "31", lastDay: "false" });
+    });
   });
 
   it("정기 수입은 수입 카테고리만 보이고 말일을 켜면 기록일 입력을 끈다", () => {

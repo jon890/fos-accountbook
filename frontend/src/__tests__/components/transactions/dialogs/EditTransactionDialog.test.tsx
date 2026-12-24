@@ -139,8 +139,12 @@ const mockRecurring: RecurringExpense = {
   name: "넷플릭스",
   amount: 17000,
   dayOfMonth: 15,
+  lastDay: false,
+  payMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  recordMode: "AUTO",
+  dueDate: "2026-01-15",
+  monthStatus: "SCHEDULED",
   status: "ACTIVE",
-  generatedThisMonth: false,
   createdAt: "2024-01-01T00:00:00Z",
   updatedAt: "2024-01-01T00:00:00Z",
 };
@@ -447,6 +451,59 @@ describe("EditTransactionDialog", () => {
     expect(toast.error).toHaveBeenCalledWith("가족이 바뀌었습니다");
   });
 
+  describe("고정지출의 납부 일정 수정", () => {
+    const categoryUuid = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+    const carTax: RecurringExpense = {
+      ...mockRecurring,
+      categoryUuid,
+      name: "자동차세",
+      amount: 150000,
+      dayOfMonth: 31,
+      lastDay: true,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
+    };
+
+    async function openCarTax() {
+      const user = userEvent.setup();
+      mockUpdateRecurring.mockResolvedValueOnce({ success: true, data: carTax });
+      render(<EditTransactionDialog open onOpenChange={onOpenChange} type="recurring" transaction={carTax} />);
+      return { user, save: await screen.findByRole("button", { name: "고정지출 수정" }) };
+    }
+
+    it("이름만 고치면 일정과 기록 방식을 보내지 않아 확인 대기를 지킨다", async () => {
+      const { user, save } = await openCarTax();
+
+      await user.type(screen.getByLabelText("이름 *"), " 연납");
+      expect(screen.queryByText(/내일부터 적용돼요/)).not.toBeInTheDocument();
+      await user.click(save);
+
+      await waitFor(() => expect(mockUpdateRecurring).toHaveBeenCalled());
+      expect(mockUpdateRecurring).toHaveBeenLastCalledWith(
+        "recurring-1",
+        { name: "자동차세 연납", categoryUuid, amount: 150000 },
+        "family-1",
+      );
+    });
+
+    it("말일을 15일로 바꾸면 날짜만 더 보내고, 내일부터 적용되며 확인 대기가 사라진다고 알린다", async () => {
+      const { user, save } = await openCarTax();
+
+      await user.click(screen.getByRole("switch", { name: "말일" }));
+      expect(save).toBeDisabled();
+      await user.type(screen.getByLabelText("납부일 *"), "15");
+      expect(screen.getByText(/내일부터 적용돼요.*확인을 기다리던 건이 있으면 사라져요/)).toBeInTheDocument();
+      await user.click(save);
+
+      await waitFor(() => expect(mockUpdateRecurring).toHaveBeenCalled());
+      expect(mockUpdateRecurring).toHaveBeenLastCalledWith(
+        "recurring-1",
+        { name: "자동차세", categoryUuid, amount: 150000, dayOfMonth: 15 },
+        "family-1",
+      );
+    });
+  });
+
   describe("type 잠금 — 비활성 토글 disabled", () => {
     it("type=expense 일 때 수입·고정지출 토글이 disabled 된다", async () => {
       render(
@@ -568,7 +625,7 @@ describe("EditTransactionDialog", () => {
   });
 
   describe("prefill", () => {
-    it("recurring type 에서 이름·결제일 필드가 표시된다", async () => {
+    it("recurring type 에서 이름·납부일 필드가 표시된다", async () => {
       render(
         <EditTransactionDialog
           open={true}
@@ -582,7 +639,7 @@ describe("EditTransactionDialog", () => {
         expect(screen.getByLabelText(/이름/i)).toBeInTheDocument();
       });
 
-      expect(screen.getByLabelText(/매월 결제일/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/납부일/)).toBeInTheDocument();
     });
 
     it("expense type 에서 날짜·메모 필드가 표시된다", async () => {
@@ -623,7 +680,7 @@ describe("EditTransactionDialog", () => {
       expect(mockUpdateRecurring).toBeDefined();
     });
 
-    it("빈 결제일 제출은 고정지출 수정 action을 호출하지 않고 오류를 반환한다", async () => {
+    it("빈 납부일 제출은 고정지출 수정 action을 호출하지 않고 오류를 반환한다", async () => {
       const { useActionState } = jest.requireMock("react");
       useActionState.mockImplementation((action: unknown, initialState: unknown) => [initialState, action, false]);
 
@@ -639,11 +696,13 @@ describe("EditTransactionDialog", () => {
         await screen.findByRole("button", { name: "고정지출 수정" });
 
         const recurringWrapper = useActionState.mock.calls[2][0];
-        const result = await recurringWrapper({ success: false, errors: {}, message: "" }, new FormData());
+        const formWithEmptyDay = new FormData();
+        formWithEmptyDay.set("dayOfMonth", "");
+        const result = await recurringWrapper({ success: false, errors: {}, message: "" }, formWithEmptyDay);
 
         expect(result).toEqual({
           success: false,
-          errors: { dayOfMonth: ["결제일을 1~28 중에서 입력해 주세요"] },
+          errors: { dayOfMonth: ["납부일을 1~31 중에서 입력해 주세요"] },
           message: "",
         });
         expect(mockUpdateRecurring).not.toHaveBeenCalled();

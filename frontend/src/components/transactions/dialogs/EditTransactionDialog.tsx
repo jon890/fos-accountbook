@@ -40,9 +40,11 @@ import {
   closeOnFamilyMismatch,
   toRecurringFailure,
 } from "@/components/transactions/dialogs/family-mismatch";
+import { parseRecurringExpenseForm } from "@/components/transactions/dialogs/recurring-expense-form";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
+import { useRecurringExpenseSchedule } from "@/hooks/useRecurringExpenseSchedule";
 import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
@@ -53,7 +55,7 @@ import type { UpdateIncomeFormState, Income } from "@/types/income";
 import type { RecurringExpense } from "@/types/recurring-expense";
 import type { CategoryResponse } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
-import { recurringExpenseSchema } from "@/lib/schemas/recurring-expense";
+import { updateRecurringExpenseSchema } from "@/lib/schemas/recurring-expense";
 import { TrendingDown, TrendingUp, Repeat } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -104,29 +106,9 @@ async function updateRecurringWrapper(
   fd: FormData,
 ): Promise<FormState> {
   const uuid = String(fd.get("uuid") ?? "");
-  const dayOfMonth = fd.get("dayOfMonth");
-  if (dayOfMonth === null || dayOfMonth === "") {
-    return {
-      success: false,
-      errors: { dayOfMonth: [MISSING_FIELD_MESSAGE.dayOfMonth] },
-      message: "",
-    };
-  }
-
-  const raw = {
-    name: String(fd.get("name") ?? ""),
-    categoryUuid: String(fd.get("categoryUuid") ?? ""),
-    amount: Number(fd.get("amount")),
-    dayOfMonth: Number(dayOfMonth),
-  };
-  const parsed = recurringExpenseSchema.partial().safeParse(raw);
+  const parsed = parseRecurringExpenseForm(fd, updateRecurringExpenseSchema);
   if (!parsed.success) {
-    const errors: Record<string, string[]> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "_form");
-      (errors[key] ??= []).push(issue.message);
-    }
-    return { success: false, errors, message: "" };
+    return { success: false, errors: parsed.errors, message: "" };
   }
   const result = await updateRecurringExpenseAction(
     uuid,
@@ -232,9 +214,8 @@ function EditTransactionDialogBody({
     "refundAmount" in transaction ? transaction : undefined,
   );
   const [name, setName] = useState(recurring?.name ?? "");
-  const [dayOfMonth, setDayOfMonth] = useState<number | undefined>(
-    recurring?.dayOfMonth,
-  );
+  const schedule = useRecurringExpenseSchedule(recurring ?? undefined);
+  const scheduleChanged = Object.values(schedule.changed).some(Boolean);
 
   const closeDialog = () => onOpenChange(false);
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
@@ -332,7 +313,9 @@ function EditTransactionDialogBody({
     categoryUuid,
     date,
     name,
-    dayOfMonth,
+    dayOfMonth: schedule.dayOfMonth,
+    lastDay: schedule.lastDay,
+    payMonths: schedule.payMonths,
     refundAmount: refund.refundAmount,
     refundedOn: refund.refundedOn,
     newPaymentMethodName: paymentMethod.newName,
@@ -480,11 +463,19 @@ function EditTransactionDialogBody({
             paymentMethod={paymentMethod}
             name={name}
             onNameChange={setName}
-            dayOfMonth={dayOfMonth}
-            onDayOfMonthChange={setDayOfMonth}
+            expenseSchedule={schedule}
+            submitChangedScheduleOnly
             isLoadingCategories={isLoadingCategories}
             errors={errors}
           />
+
+          {recurring && scheduleChanged && (
+            <p className="text-xs text-fg-muted">
+              바꾼 납부 일정과 기록 방식은 내일부터 적용돼요.
+              {recurring.recordMode === "CONFIRM" &&
+                " 확인을 기다리던 건이 있으면 사라져요."}
+            </p>
+          )}
 
           {type === "recurring" && recurringState.errors._form && (
             <p className="text-sm text-expense">

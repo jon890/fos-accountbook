@@ -27,9 +27,11 @@ import {
   closeOnFamilyMismatch,
   toRecurringFailure,
 } from "@/components/transactions/dialogs/family-mismatch";
+import { parseRecurringExpenseForm } from "@/components/transactions/dialogs/recurring-expense-form";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
+import { useRecurringExpenseSchedule } from "@/hooks/useRecurringExpenseSchedule";
 import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
@@ -77,29 +79,9 @@ async function createRecurringWrapper(
   _prev: FormState,
   fd: FormData,
 ): Promise<FormState> {
-  const dayOfMonth = fd.get("dayOfMonth");
-  if (dayOfMonth === null || dayOfMonth === "") {
-    return {
-      success: false,
-      errors: { dayOfMonth: [MISSING_FIELD_MESSAGE.dayOfMonth] },
-      message: "",
-    };
-  }
-
-  const raw = {
-    name: String(fd.get("name") ?? ""),
-    categoryUuid: String(fd.get("categoryUuid") ?? ""),
-    amount: Number(fd.get("amount")),
-    dayOfMonth: Number(dayOfMonth),
-  };
-  const parsed = recurringExpenseSchema.safeParse(raw);
+  const parsed = parseRecurringExpenseForm(fd, recurringExpenseSchema);
   if (!parsed.success) {
-    const errors: Record<string, string[]> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "_form");
-      (errors[key] ??= []).push(issue.message);
-    }
-    return { success: false, errors, message: "" };
+    return { success: false, errors: parsed.errors, message: "" };
   }
   const result = await createRecurringExpenseAction(
     parsed.data,
@@ -234,9 +216,10 @@ function AddTransactionDialogBody({
 
   // recurring 전용
   const [name, setName] = useState("");
-  const [dayOfMonth, setDayOfMonth] = useState<number | undefined>(undefined);
+  // 날짜와 말일은 정기 수입도 함께 쓴다
+  const schedule = useRecurringExpenseSchedule();
+  const { dayOfMonth, lastDay } = schedule;
   const [recurringKind, setRecurringKind] = useState<RecurringKind>("expense");
-  const [lastDay, setLastDay] = useState(false);
 
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
     closeOnFamilyMismatch(createExpenseAction, closeDialog),
@@ -326,8 +309,7 @@ function AddTransactionDialogBody({
   function resetRecurringFields() {
     setCategoryUuid(null);
     setName("");
-    setDayOfMonth(undefined);
-    setLastDay(false);
+    schedule.reset();
   }
 
   function handleTypeChange(type: TransactionType) {
@@ -367,6 +349,7 @@ function AddTransactionDialogBody({
     date,
     name,
     dayOfMonth,
+    payMonths: schedule.payMonths,
     recurringKind,
     lastDay,
     refundAmount: refund.refundAmount,
@@ -476,10 +459,11 @@ function AddTransactionDialogBody({
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}
-            onDayOfMonthChange={setDayOfMonth}
+            onDayOfMonthChange={schedule.setDayOfMonth}
             recurringKind={recurringKind}
             lastDay={lastDay}
-            onLastDayChange={setLastDay}
+            onLastDayChange={schedule.setLastDay}
+            expenseSchedule={schedule}
             isLoadingCategories={isLoadingCategories}
             errors={errors}
           />
