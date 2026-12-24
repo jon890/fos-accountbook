@@ -4,6 +4,7 @@ import { selectFamilyAction } from "@/actions/family/select-family-action";
 import { useSessionRefresh } from "@/lib/client/use-session-refresh";
 import type { Family } from "@/types/family";
 import { useAppRouter } from "@/lib/client/navigation";
+import { refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -39,7 +40,7 @@ export function FamilySelectorList({
 
         await refreshSession();
         startSelectTransition(() => {
-          router.refresh();
+          refreshAfterFamilySwitch(router);
           onSelected?.(familyUuid);
         });
       } catch {

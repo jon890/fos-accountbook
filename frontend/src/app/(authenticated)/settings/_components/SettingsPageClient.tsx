@@ -39,6 +39,14 @@ export function SettingsPageClient({
   const [currentDefaultFamily, setCurrentDefaultFamily] = useState<string>(
     defaultFamilyUuid || ""
   );
+  // 헤더에서 가족을 바꾸면 defaultFamilyUuid 만 바뀐다. 화면의 「현재 기본」과 선택도 새 값을 따른다
+  const [syncedDefaultFamilyUuid, setSyncedDefaultFamilyUuid] =
+    useState(defaultFamilyUuid);
+  if (defaultFamilyUuid !== syncedDefaultFamilyUuid) {
+    setSyncedDefaultFamilyUuid(defaultFamilyUuid);
+    setCurrentDefaultFamily(defaultFamilyUuid || "");
+    setSelectedFamily("");
+  }
   const [isSaving, setIsSaving] = useState(false);
   const [budgetDialogFamily, setBudgetDialogFamily] = useState<Family | null>(
     null

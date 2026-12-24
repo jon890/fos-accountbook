@@ -14,10 +14,18 @@ import { useSessionRefresh } from "@/lib/client/use-session-refresh";
 import type { Family } from "@/types/family";
 import { Loader2, Users } from "lucide-react";
 import { useAppRouter } from "@/lib/client/navigation";
+import { refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
 import { toast } from "sonner";
 import { useEffect, useState, useTransition } from "react";
 
-export function FamilySelectorDropdown() {
+interface FamilySelectorDropdownProps {
+  /** 세션의 기본 가족. 설정 화면처럼 헤더 밖에서 바뀌면 목록과 선택을 다시 불러온다 */
+  selectedFamilyUuid: string | null;
+}
+
+export function FamilySelectorDropdown({
+  selectedFamilyUuid,
+}: FamilySelectorDropdownProps) {
   const router = useAppRouter();
   const { refreshSession } = useSessionRefresh();
   const [families, setFamilies] = useState<Family[]>([]);
@@ -27,11 +35,11 @@ export function FamilySelectorDropdown() {
   const isPending = isSelecting || router.isPending;
 
   // effect 에서 부르므로 상태는 Promise 콜백 안에서만 바꾼다. loading 의 초기값은 true 다
-  const loadInitialData = () =>
+  const loadFamilies = (isStale: () => boolean) =>
     // 가족 목록과 선택된 가족을 병렬로 가져오기
     Promise.all([getFamiliesAction(), getSelectedFamilyAction()])
       .then(async ([familiesResult, selectedFamilyResult]) => {
-        if (!familiesResult.success || !familiesResult.data) {
+        if (isStale() || !familiesResult.success || !familiesResult.data) {
           return;
         }
 
@@ -59,12 +67,18 @@ export function FamilySelectorDropdown() {
       .catch((err) => {
         console.error("Failed to load initial data:", err);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!isStale()) setLoading(false);
+      });
 
   useEffect(() => {
-    loadInitialData();
+    let stale = false;
+    loadFamilies(() => stale);
+    return () => {
+      stale = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [selectedFamilyUuid]);
 
   const handleFamilyChange = (familyUuid: string) => {
     const previousFamilyUuid = selectedFamily;
@@ -85,7 +99,7 @@ export function FamilySelectorDropdown() {
         await refreshSession();
         // 페이지 새로고침하여 선택된 가족의 데이터 표시
         startSelectTransition(() => {
-          router.refresh();
+          refreshAfterFamilySwitch(router);
         });
       } catch {
         setSelectedFamily(previousFamilyUuid);

@@ -61,6 +61,7 @@ describe("FamilySelectorDropdown", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    window.history.replaceState(null, "", "/");
     mockRefreshSession.mockResolvedValue(undefined);
     jest.mocked(getFamiliesAction).mockResolvedValue({
       success: true,
@@ -83,7 +84,7 @@ describe("FamilySelectorDropdown", () => {
       }),
     );
 
-    const view = render(<FamilySelectorDropdown />);
+    const view = render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
     const user = userEvent.setup();
 
     await selectFamily(user, "다른 가족");
@@ -92,7 +93,7 @@ describe("FamilySelectorDropdown", () => {
     expect(screen.getByText("전환 중...")).toBeInTheDocument();
 
     router.isPending = true;
-    view.rerender(<FamilySelectorDropdown />);
+    view.rerender(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
 
     await act(async () => {
       resolveAction({ success: true, data: undefined });
@@ -105,12 +106,41 @@ describe("FamilySelectorDropdown", () => {
     expect(screen.getByRole("combobox", { name: "가족 전환 중" })).toBeDisabled();
 
     router.isPending = false;
-    view.rerender(<FamilySelectorDropdown />);
+    view.rerender(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
 
     expect(screen.getByRole("combobox", { name: "가족 선택" })).toBeEnabled();
     expect(screen.getByRole("combobox", { name: "가족 선택" })).toHaveTextContent(
       "다른 가족",
     );
+  });
+
+  it("설정에서 기본 가족을 바꾸면 헤더도 바꾼 가족을 보인다", async () => {
+    jest.mocked(useAppRouter).mockReturnValue(createRouter());
+    const view = render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
+    expect(await screen.findByRole("combobox", { name: "가족 선택" })).toHaveTextContent("우리 가족");
+
+    jest.mocked(getSelectedFamilyAction).mockResolvedValue({ success: true, data: "family-2" });
+    view.rerender(<FamilySelectorDropdown selectedFamilyUuid="family-2" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "가족 선택" })).toHaveTextContent("다른 가족");
+    });
+    expect(selectFamilyAction).not.toHaveBeenCalled();
+  });
+
+  it("이전 가족의 카테고리로 거른 내역을 보다가 전환하면 카테고리 필터를 지운다", async () => {
+    window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(selectFamilyAction).mockResolvedValue({ success: true, data: undefined });
+
+    render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
+    await selectFamily(userEvent.setup(), "다른 가족");
+
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith("/transactions?tab=expenses");
+    });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("전환 action이 실패하면 이전 선택을 복구하고 오류를 표시한다", async () => {
@@ -120,7 +150,7 @@ describe("FamilySelectorDropdown", () => {
       error: { code: "F001", message: "전환 실패" },
     });
 
-    render(<FamilySelectorDropdown />);
+    render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
     const user = userEvent.setup();
 
     await selectFamily(user, "다른 가족");
@@ -140,7 +170,7 @@ describe("FamilySelectorDropdown", () => {
     jest.mocked(useAppRouter).mockReturnValue(createRouter());
     jest.mocked(selectFamilyAction).mockRejectedValue(new Error("network"));
 
-    render(<FamilySelectorDropdown />);
+    render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
     const user = userEvent.setup();
 
     await selectFamily(user, "다른 가족");

@@ -167,6 +167,16 @@ describe("SettingsPageClient", () => {
   });
 
   describe("기본 가족 변경", () => {
+    it("헤더에서 가족을 바꾸면 '현재 기본' 배지가 바꾼 가족으로 옮겨진다", () => {
+      const props = { families: mockFamilies, userName: null, userEmail: null, apiTokens: [] };
+      const view = render(<SettingsPageClient {...props} defaultFamilyUuid="family-1" />);
+
+      view.rerender(<SettingsPageClient {...props} defaultFamilyUuid="family-2" />);
+
+      expect(screen.getByText("현재 기본").parentElement).toHaveTextContent("이씨네 가족");
+      expect(screen.getByRole("radio", { name: /이씨네 가족/ })).toBeChecked();
+    });
+
     it("다른 가족을 선택하고 저장할 수 있다", async () => {
       const user = userEvent.setup();
       mockSetDefaultFamilyAction.mockResolvedValueOnce({

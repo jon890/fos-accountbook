@@ -31,6 +31,7 @@ const family = {
 describe("FamilySelectorList", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.history.replaceState(null, "", "/");
     mockRefreshSession.mockResolvedValue(undefined);
   });
 
@@ -133,6 +134,21 @@ describe("FamilySelectorList", () => {
       expect(screen.getByRole("button", { name: "우리 가족" })).toBeEnabled();
     });
     expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
+  });
+
+  it("이전 가족의 카테고리로 거른 내역을 보다가 전환하면 카테고리 필터를 지운다", async () => {
+    window.history.replaceState(null, "", "/transactions?categoryId=old-category");
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(selectFamilyAction).mockResolvedValue({ success: true, data: undefined });
+
+    render(<FamilySelectorList families={[family]} selectedFamilyUuid="" />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "우리 가족" }));
+
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith("/transactions");
+    });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });
 
