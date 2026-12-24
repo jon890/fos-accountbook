@@ -91,6 +91,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
 
     // When: 지출 생성
@@ -123,6 +124,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
 
     // When: 지출 생성
@@ -152,6 +154,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             new BigDecimal("1050000.00"), // 105만원 (예산의 105%)
             "100% 초과 테스트 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -186,6 +189,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
 
     expenseService.createExpense(
@@ -198,6 +202,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             new BigDecimal("50000.00"),
             "두 번째 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -247,6 +252,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             new BigDecimal("550000.00"),
             "50% 초과 테스트 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -304,6 +310,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
 
     expenseService.createExpense(
@@ -338,6 +345,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             new BigDecimal("900000.00"),
             "항목 카테고리 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null));
@@ -387,6 +395,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(
         data.testUser.getUuid(), CustomUuid.from(data.testFamily.getUuid()), request1);
@@ -405,6 +414,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(
         data.testUser.getUuid(), CustomUuid.from(data.testFamily.getUuid()), request2);
@@ -421,6 +431,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
             new BigDecimal("200000.00"),
             "100% 초과",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -498,7 +509,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
         data,
         moved,
         new UpdateExpenseRequest(
-            null, null, null, LocalDateTime.of(2026, 3, 11, 12, 0), null, null, null));
+            null, null, null, LocalDateTime.of(2026, 3, 11, 12, 0), null, null, null, null, null));
 
     // Then: 3월이 80% 가 된다. 80% 를 넘지는 않아 50% 초과 알림이다
     assertThat(alertCodes(data)).containsExactly("BUDGET_50_EXCEEDED");
@@ -512,7 +523,9 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
     assertThat(alertCodes(data)).isEmpty();
 
     updateExpense(
-        data, excluded, new UpdateExpenseRequest(null, null, null, null, false, null, null));
+        data,
+        excluded,
+        new UpdateExpenseRequest(null, null, null, null, false, null, null, null, null));
 
     assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
   }
@@ -546,6 +559,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
                     LocalDateTime.of(2026, 3, 10, 12, 0),
                     null,
                     null,
+                    null,
                     null))
             .getUuid();
     assertThat(alertCodes(data)).isEmpty();
@@ -555,7 +569,15 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
         data,
         expenseUuid,
         new UpdateExpenseRequest(
-            data.testCategory.getUuid().getValue(), null, null, null, null, null, null));
+            data.testCategory.getUuid().getValue(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null));
 
     // Then
     assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
@@ -730,6 +752,7 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
                 "지출",
                 date,
                 excludeFromBudget,
+                null,
                 null,
                 null))
         .getUuid();

@@ -85,6 +85,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             testDate,
             false,
             null,
+            null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), includeRequest);
 
@@ -96,6 +97,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             null,
             testDate,
             true,
+            null,
             null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), excludeRequest);
@@ -136,6 +138,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             testDate,
             null,
             null,
+            null,
             null));
 
     // 예산에서 제외될 지출 (교통비 카테고리, excludeFromBudget=true): 100,000원
@@ -147,6 +150,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             new BigDecimal("100000"),
             null,
             testDate,
+            null,
             null,
             null,
             null));
@@ -191,6 +195,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             testDate,
             false, // 지출 레벨에서 명시적으로 포함 (카테고리 플래그 무시)
             null,
+            null,
             null));
 
     // When: 월별 통계 조회
@@ -229,6 +234,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             testDate,
             null,
             null,
+            null,
             null));
 
     // 예산에서 제외될 지출 (카테고리 제외): 100,000원
@@ -240,6 +246,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             new BigDecimal("100000"),
             null,
             testDate,
+            null,
             null,
             null,
             null));
@@ -254,6 +261,7 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             null,
             testDate,
             true,
+            null,
             null,
             null));
 

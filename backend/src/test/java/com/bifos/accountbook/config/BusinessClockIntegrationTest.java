@@ -157,6 +157,7 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                                 null,
                                 false,
                                 null,
+                                null,
                                 null))))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.data.date").value("2026-04-01T01:00:00"))
@@ -181,6 +182,7 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                             "명시 날짜 지출",
                             LocalDateTime.of(2026, 3, 15, 10, 0),
                             false,
+                            null,
                             null,
                             null))))
         .andExpect(status().isCreated())

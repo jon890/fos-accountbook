@@ -35,7 +35,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
     indexes = {
       @Index(name = "idx_family_uuid_date", columnList = "family_uuid,date"),
       @Index(name = "idx_category_uuid", columnList = "category_uuid"),
-      @Index(name = "idx_expenses_family_updated", columnList = "family_uuid,updated_at")
+      @Index(name = "idx_expenses_family_updated", columnList = "family_uuid,updated_at"),
+      @Index(
+          name = "idx_expenses_family_payment_date",
+          columnList = "family_uuid,payment_method_uuid,date")
     })
 @EntityListeners(AuditingEntityListener.class)
 @Getter
@@ -70,6 +73,10 @@ public class Expense {
 
   @Column(name = "user_uuid", nullable = false, length = 36)
   private CustomUuid userUuid;
+
+  /** 결제수단 UUID. 고르지 않았으면 null 이다. 이름은 복사하지 않는다. 합계와 무관해 고치기 전 값에는 담지 않는다 */
+  @Column(name = "payment_method_uuid", length = 36)
+  private CustomUuid paymentMethodUuid;
 
   /** 결제 금액. 환급을 적어도 바뀌지 않는다 */
   @Column(nullable = false, precision = 12, scale = 2)
@@ -196,6 +203,11 @@ public class Expense {
       this.refundedOn = today;
     }
     this.refundAmount = newRefundAmount;
+  }
+
+  /** 결제수단을 바꾼다. null 이면 비운다 */
+  public void changePaymentMethod(CustomUuid paymentMethodUuid) {
+    this.paymentMethodUuid = paymentMethodUuid;
   }
 
   /** 예산 제외 여부 설정 */

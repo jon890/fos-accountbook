@@ -93,16 +93,18 @@ class ExpenseRevisionTest extends TestFixturesSupport {
 
     clock.advance(Duration.ofMinutes(1));
     update(
-        uuid, new UpdateExpenseRequest(null, new BigDecimal("2000"), null, null, null, null, null));
+        uuid,
+        new UpdateExpenseRequest(
+            null, new BigDecimal("2000"), null, null, null, null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
-    update(uuid, new UpdateExpenseRequest(null, null, "설명만", null, null, null, null));
+    update(uuid, new UpdateExpenseRequest(null, null, "설명만", null, null, null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
     update(
         uuid,
         new UpdateExpenseRequest(
-            null, null, null, LocalDateTime.of(2026, 10, 31, 12, 0), null, null, null));
+            null, null, null, LocalDateTime.of(2026, 10, 31, 12, 0), null, null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
-    update(uuid, new UpdateExpenseRequest(null, null, null, null, true, null, null));
+    update(uuid, new UpdateExpenseRequest(null, null, null, null, true, null, null, null, null));
     clock.advance(Duration.ofMinutes(1));
     expenseService.deleteExpense(user.getUuid(), family.getUuid(), uuid);
 
@@ -169,7 +171,8 @@ class ExpenseRevisionTest extends TestFixturesSupport {
     ExpenseResponse second = create(food, "2000");
     update(
         CustomUuid.from(first.getUuid()),
-        new UpdateExpenseRequest(null, new BigDecimal("1500"), null, null, null, null, null));
+        new UpdateExpenseRequest(
+            null, new BigDecimal("1500"), null, null, null, null, null, null, null));
 
     assertThat(load(first).getCreatedAt()).isEqualTo(T0_MILLIS);
     assertThat(load(second).getCreatedAt()).isEqualTo(T0_MILLIS.plusNanos(1_000_000));
@@ -218,7 +221,14 @@ class ExpenseRevisionTest extends TestFixturesSupport {
         user.getUuid(),
         family.getUuid(),
         new CreateExpenseRequest(
-            category.getUuid().getValue(), new BigDecimal(amount), "지출", null, null, null, null));
+            category.getUuid().getValue(),
+            new BigDecimal(amount),
+            "지출",
+            null,
+            null,
+            null,
+            null,
+            null));
   }
 
   private void update(CustomUuid uuid, UpdateExpenseRequest request) {
