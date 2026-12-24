@@ -42,6 +42,7 @@ import {
 } from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
 import type { WithErrorCode } from "@/actions/_form-state";
@@ -215,7 +216,8 @@ function EditTransactionDialogBody({
   const [categoryUuid, setCategoryUuid] = useState<string | null>(
     transaction.categoryUuid,
   );
-  const [date, setDate] = useState(() => getDateInitial(transaction));
+  const [initialDate] = useState(() => getDateInitial(transaction));
+  const [date, setDate] = useState(initialDate);
   const [description, setDescription] = useState(() =>
     getDescriptionInitial(transaction),
   );
@@ -224,6 +226,9 @@ function EditTransactionDialogBody({
       type === "expense" &&
       "excludeFromBudget" in transaction &&
       transaction.excludeFromBudget,
+  );
+  const refund = useRefundFields(
+    "refundAmount" in transaction ? transaction : undefined,
   );
   const [name, setName] = useState(recurring?.name ?? "");
   const [dayOfMonth, setDayOfMonth] = useState<number | undefined>(
@@ -320,6 +325,8 @@ function EditTransactionDialogBody({
     date,
     name,
     dayOfMonth,
+    refundAmount: refund.refundAmount,
+    refundedOn: refund.refundedOn,
   });
   const destructiveActionLabel = isRecurringTransaction ? "종료" : "삭제";
   const destructivePendingLabel = isRecurringTransaction
@@ -459,6 +466,8 @@ function EditTransactionDialogBody({
             onExcludeFromBudgetChange={setExcludeFromBudget}
             date={date}
             onDateChange={setDate}
+            submitDate={type !== "expense" || date !== initialDate}
+            refund={refund}
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}

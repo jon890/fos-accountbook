@@ -93,7 +93,7 @@ PUT 의 검사와 거절:
 | 칸 | 계산 |
 | --- | --- |
 | `goal` | 목표 금액 |
-| `spent` | 그 달 그 카테고리의 예산 대상 지출 합. 위 「책임과 경계」 의 정의다 |
+| `spent` | 그 달 그 카테고리의 예산 대상 지출의 실부담액 합. 위 「책임과 경계」 의 정의다 |
 | `remaining`, `over` | `goal − spent` 와 `spent − goal`. 0 보다 작으면 0 |
 | `percent` | `spent × 100 ÷ goal` 의 소수점 아래를 올린 정수. `goal` 이 0 이면 `null`. 올림이라 `over80` 이 참이면 81 이상이고 `over100` 이 참이면 101 이상이다. 표시한 비율과 초과 여부가 어긋나지 않는다 |
 | `over80` | `spent × 100 > goal × 80`. 80% 와 같으면 거짓이다(스펙 DECISION21 의 「80% 초과」) |
@@ -113,7 +113,7 @@ PUT 의 검사와 거절:
 
 | 테이블 | 담는 것 |
 | --- | --- |
-| `expense_revisions` | 지출 UUID, 가족 UUID, 바꾼 시각, 바꾸기 전의 금액, 거래일, 카테고리 UUID, 거래 예산 제외, 상태. 설명 글은 담지 않는다. 색인은 `(expense_uuid, changed_at)` 과 `(family_uuid, changed_at)` 이다 |
+| `expense_revisions` | 지출 UUID, 가족 UUID, 바꾼 시각, 바꾸기 전의 금액, 환급액, 거래일, 카테고리 UUID, 거래 예산 제외, 상태. 설명 글은 담지 않는다. 색인은 `(expense_uuid, changed_at)` 과 `(family_uuid, changed_at)` 이다 |
 | `expense_history_guarantees` | 이력 보장 시작 시각(`started_at`) 한 줄. `id` 는 늘 1 이다. 운영에서 기록하고 지우는 방법은 [엔티티 주석](../../../backend/src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java)이 갖는다 |
 
 - 지출을 고치는 호출과 지우는 호출마다 바꾸기 직전 값을 한 줄 남긴다. 설명만 고쳐도 남긴다. 어느 칸이 바뀌었는지로 줄을 줄이면 수정 시각만 오른 지출이 생겨 그 가족의 합계가 `tracked: false` 가 된다.
@@ -122,7 +122,7 @@ PUT 의 검사와 거절:
 - 가족을 지울 때의 일괄 삭제는 남기지 않는다. 지운 가족은 리뷰하지 않는다.
 - 바꾼 시각, 지출의 만든 시각과 수정 시각은 모두 같은 `Clock` 빈에서 받는다. JPA 감사 시각의 공급자는 `Clock` 빈이고, 일괄 이동의 수정 시각도 DB 의 `CURRENT_TIMESTAMP` 대신 애플리케이션이 넘긴 시각으로 쓴다. DB 세션 시간대가 JVM 과 다르면 일괄 이동 뒤의 비교가 어긋나기 때문이다. 운영의 `Clock` 은 지금처럼 시스템 시계라 감사 시각의 값은 바뀌지 않는다([ADR-B21](../../../backend/docs/adr/ADR-B21-business-date-asia-seoul.md)). 테스트는 이 빈을 고정해 세 시각을 함께 움직인다.
 - 시각 `at` 당시의 지출 상태는 이렇게 구한다. 만든 시각이 `at` 뒤면 없던 지출이다. `at` 뒤에 남긴 줄이 있으면 그 가운데 가장 이른 줄의 값이다. 없으면 지금 행의 값이다.
-- `total` 은 그 상태들 가운데 대상 달에 속하고 예산 대상인 것의 금액 합이다. 카테고리의 예산 제외는 지금 설정으로 본다.
+- `total` 은 그 상태들 가운데 대상 달에 속하고 예산 대상인 것의 실부담액(당시 금액 - 당시 환급액) 합이다. 카테고리의 예산 제외는 지금 설정으로 본다.
 - 이력을 빠짐없이 남기는 버전으로 모든 쓰기 인스턴스를 전환한 직후 DB에 이력 보장 시작 시각을 한 번 기록한다. 이전 버전으로 롤백하면 보장을 중단하고 재전환 뒤 새 시작 시각을 기록한다. 시작점이 없거나 at이 그보다 이르면 이후 이력 유무와 무관하게 tracked=false, total=null이다. 보장 구간 안에서도 변경에 대응하는 이력이 누락되면 같은 응답을 준다.
 - `at` 은 `Clock` 빈의 시간대로 옮긴 `LocalDateTime` 으로 바꿔 감사 시각과 비교한다.
 - `tracked` 판정이 지출의 수정 시각으로 찾으므로 `expenses` 에 `(family_uuid, updated_at)` 색인을 추가한다.

@@ -2,13 +2,14 @@
  * 가족마다 자료가 다른 가짜 백엔드.
  *
  * browser/fake-backend.mjs 는 두 번째 가족에 첫 가족과 같은 자료를 주고 어느 가족에 썼는지 남기지 않는다.
- * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리, 예산 항목, 할부 쓰기를 가족과 함께 기록한다.
+ * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리, 예산 항목, 할부, 초대 링크 쓰기를 가족과 함께 기록한다.
  * 백엔드처럼 다른 가족의 카테고리로 쓰는 요청은 거절한다. 나머지는 그대로 넘긴다.
  * 예산 항목과 고정 수입은 browser/fake-backend.mjs 가 빈 목록을 주므로 고칠 항목을 여기서 하나씩 준다.
+ * 초대 링크는 browser/fake-backend.mjs 에 목록과 생성이 없어 여기서 준다. 토큰으로 어느 가족의 링크인지 구분한다.
  */
 import { createServer } from "node:http";
 import { BACKEND_BASE_URL, FAMILY_UUID, SECOND_FAMILY_UUID } from "../browser/settings.ts";
-import { FAMILY_BACKEND_PORT } from "./settings.ts";
+import { FAMILY_BACKEND_PORT, FAMILY_INVITATION_TOKEN, SECOND_FAMILY_INVITATION_TOKEN } from "./settings.ts";
 
 const CATEGORY_PREFIX = "33333333-3333-4333-8333-";
 const SECOND_CATEGORY_PREFIX = "33333333-3333-4333-9333-";
@@ -16,6 +17,7 @@ const createdAt = "2026-01-01T00:00:00.000Z";
 const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes|budget-items|installments)(?:\/[^/]+)?$/;
 
 const LIST_PATH = /^\/api\/v1\/families\/[^/]+\/(budget-items|recurring-incomes)$/;
+const INVITATION_PATH = /^\/api\/v1\/invitations\/families\/([^/]+)$/;
 
 const lists = {
   "budget-items": [{
@@ -40,6 +42,20 @@ const lists = {
 };
 
 let writes = [];
+
+const toInvitation = (familyUuid) => ({
+  uuid: familyUuid === SECOND_FAMILY_UUID
+    ? "77777777-7777-4777-8777-777777777772"
+    : "77777777-7777-4777-8777-777777777771",
+  familyUuid,
+  familyName: null,
+  token: familyUuid === SECOND_FAMILY_UUID ? SECOND_FAMILY_INVITATION_TOKEN : FAMILY_INVITATION_TOKEN,
+  status: "PENDING",
+  expiresAt: "2099-01-02T00:00:00.000Z",
+  createdAt,
+  inviter: null,
+  memberCount: null,
+});
 
 const toSecondFamily = (text) => text
   .replaceAll(FAMILY_UUID, SECOND_FAMILY_UUID)
@@ -85,6 +101,14 @@ const server = createServer(async (request, response) => {
   const writePath = WRITE_PATH.exec(url.pathname);
   if (writePath && (method === "POST" || method === "PUT")) {
     handleWrite(method, writePath, text, response);
+    return;
+  }
+
+  const invitationPath = INVITATION_PATH.exec(url.pathname);
+  if (invitationPath) {
+    const invitation = toInvitation(invitationPath[1]);
+    if (method === "POST") writes.push({ method, familyUuid: invitation.familyUuid, resource: "invitations" });
+    sendJson(response, 200, { success: true, data: method === "POST" ? invitation : [invitation] });
     return;
   }
 

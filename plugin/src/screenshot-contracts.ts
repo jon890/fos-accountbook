@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paymentMethodNameSchema } from "./payment-methods.ts";
 
 export const confidenceSchema = z.enum(["high", "medium", "low"]);
 
@@ -16,7 +17,7 @@ export const transactionSchema = z.object({
   type: z.enum(["expense", "income"]),
   amount: z.number().int().positive().max(9_999_999_999),
   description: z.string().trim().min(1).max(1000),
-  paymentMethod: z.string().trim().min(1).max(200).nullable().default(null),
+  paymentMethod: paymentMethodNameSchema.nullable().default(null),
   categoryName: z.string().trim().min(1).max(50).nullable().default(null),
   confidence: z.object({
     amount: confidenceSchema,

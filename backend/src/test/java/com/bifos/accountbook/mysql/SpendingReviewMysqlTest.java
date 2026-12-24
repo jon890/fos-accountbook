@@ -8,6 +8,7 @@ import com.bifos.accountbook.category.domain.repository.CategoryRepository;
 import com.bifos.accountbook.dashboard.application.dto.BudgetTotalAsOfResponse;
 import com.bifos.accountbook.dashboard.application.service.DashboardService;
 import com.bifos.accountbook.expense.application.dto.CreateExpenseRequest;
+import com.bifos.accountbook.expense.application.dto.ExpenseResponse;
 import com.bifos.accountbook.expense.application.dto.UpdateExpenseRequest;
 import com.bifos.accountbook.expense.application.service.ExpenseService;
 import com.bifos.accountbook.expense.domain.repository.ExpenseHistoryGuaranteeRepository;
@@ -23,6 +24,7 @@ import com.bifos.accountbook.user.domain.entity.User;
 import com.bifos.accountbook.user.domain.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
@@ -40,6 +42,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -151,6 +154,7 @@ class SpendingReviewMysqlTest {
   /** 기준 시각 뒤에 끼어드는 변경. 앞뒤 합계를 함께 정한다. */
   enum Change {
     UPDATE("200"),
+    REFUND("40"),
     CREATE("200"),
     DELETE("0");
 
@@ -294,6 +298,56 @@ class SpendingReviewMysqlTest {
         .isEqualByComparingTo("1000");
   }
 
+  @Test
+  @DisplayName("환급 전, 환급 뒤, 환급 뒤 삭제한 시각의 합계가 그때의 실부담액이고 환급 날짜가 그대로 읽힌다")
+  void refundIsReflectedAsOf() {
+    String expense = baseline();
+    LocalDate refundedOn = LocalDate.of(2026, 11, 9);
+    clock.setTo(T0.plusMinutes(1));
+    expenseService.updateExpense(
+        userUuid,
+        familyUuid,
+        CustomUuid.from(expense),
+        UpdateExpenseRequest.builder()
+            .refundAmount(new BigDecimal("60"))
+            .refundedOn(refundedOn)
+            .build());
+
+    ExpenseResponse stored =
+        expenseService.getExpense(userUuid, familyUuid, CustomUuid.from(expense));
+    assertThat(stored.getAmount()).isEqualByComparingTo("100");
+    assertThat(stored.getRefundAmount()).isEqualByComparingTo("60");
+    assertThat(stored.getNetAmount()).isEqualByComparingTo("40");
+    assertThat(stored.getRefundedOn()).isEqualTo(refundedOn);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT CAST(refunded_on AS CHAR) FROM expenses WHERE uuid = ?",
+                String.class,
+                expense))
+        .isEqualTo("2026-11-09");
+    assertThat(dashboardService.getMonthlyStats(userUuid, familyUuid, 2026, 11).getMonthlyExpense())
+        .isEqualByComparingTo("40");
+    assertThat(
+            dashboardService
+                .getCategoryBreakdown(userUuid, familyUuid, 2026, 11, false)
+                .getTotalExpense())
+        .isEqualByComparingTo("40");
+    assertThat(dashboardService.getDailyStats(userUuid, familyUuid, 2026, 11).getTotalExpense())
+        .isEqualByComparingTo("40");
+
+    clock.setTo(T0.plusMinutes(2));
+    expenseService.deleteExpense(userUuid, familyUuid, CustomUuid.from(expense));
+    clock.setTo(T0.plusMinutes(3));
+
+    assertThat(totalAt(offset(T0.plusSeconds(30))).getTotal()).isEqualByComparingTo("100");
+    assertThat(totalAt(offset(T0.plusSeconds(90))).getTotal()).isEqualByComparingTo("40");
+    assertThat(totalAt(offset(T0.plusSeconds(150))).getTotal()).isEqualByComparingTo("0");
+  }
+
+  private static OffsetDateTime offset(LocalDateTime local) {
+    return local.atZone(MutableClock.ZONE).toOffsetDateTime();
+  }
+
   /** 100원 지출 하나를 만들고 그 UUID 를 돌려준다. */
   private String baseline() {
     clock.setTo(T0);
@@ -307,7 +361,14 @@ class SpendingReviewMysqlTest {
               userUuid,
               familyUuid,
               CustomUuid.from(base),
-              new UpdateExpenseRequest(null, new BigDecimal("200"), null, null, null));
+              new UpdateExpenseRequest(
+                  null, new BigDecimal("200"), null, null, null, null, null, null, null));
+      case REFUND ->
+          expenseService.updateExpense(
+              userUuid,
+              familyUuid,
+              CustomUuid.from(base),
+              UpdateExpenseRequest.builder().refundAmount(new BigDecimal("60")).build());
       case CREATE -> create("100");
       case DELETE -> expenseService.deleteExpense(userUuid, familyUuid, CustomUuid.from(base));
       default -> throw new IllegalStateException();
@@ -324,6 +385,9 @@ class SpendingReviewMysqlTest {
                 new BigDecimal(amount),
                 "경합",
                 LocalDateTime.of(2026, 11, 5, 12, 0),
+                null,
+                null,
+                null,
                 null))
         .getUuid();
   }

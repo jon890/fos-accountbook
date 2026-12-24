@@ -7,6 +7,7 @@ import com.bifos.accountbook.expense.domain.value.ExpenseStatus;
 import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -42,6 +43,8 @@ public class ExpenseFixtures {
     private User user;
     private String recurringExpenseUuid;
     private boolean excludeFromBudget = false;
+    private BigDecimal refundAmount = BigDecimal.ZERO;
+    private LocalDate refundedOn;
 
     private final ExpenseRepository expenseRepository;
     private final Family family;
@@ -85,6 +88,12 @@ public class ExpenseFixtures {
       return this;
     }
 
+    public ExpenseBuilder refund(BigDecimal refundAmount, LocalDate refundedOn) {
+      this.refundAmount = refundAmount;
+      this.refundedOn = refundedOn;
+      return this;
+    }
+
     public Expense build() {
       // Expense 직접 생성 (@Transactional 없이도 동작)
       Expense expense =
@@ -98,6 +107,8 @@ public class ExpenseFixtures {
               .status(ExpenseStatus.ACTIVE)
               .recurringExpenseUuid(recurringExpenseUuid)
               .excludeFromBudget(excludeFromBudget)
+              .refundAmount(refundAmount)
+              .refundedOn(refundedOn)
               .build();
       return expenseRepository.save(expense);
     }

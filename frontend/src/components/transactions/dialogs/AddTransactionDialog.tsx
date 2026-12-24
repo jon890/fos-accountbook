@@ -29,6 +29,7 @@ import {
 } from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
 import type { WithErrorCode } from "@/actions/_form-state";
@@ -225,6 +226,7 @@ function AddTransactionDialogBody({
   const [categoryUuid, setCategoryUuid] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [excludeFromBudget, setExcludeFromBudget] = useState(false);
+  const refund = useRefundFields();
 
   // expense/income 전용
   const [date, setDate] = useState(() => defaultDate ?? toLocalDateInput());
@@ -360,6 +362,8 @@ function AddTransactionDialogBody({
     dayOfMonth,
     recurringKind,
     lastDay,
+    refundAmount: refund.refundAmount,
+    refundedOn: refund.refundedOn,
   });
 
   return (
@@ -459,6 +463,7 @@ function AddTransactionDialogBody({
             onExcludeFromBudgetChange={setExcludeFromBudget}
             date={date}
             onDateChange={setDate}
+            refund={refund}
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}

@@ -61,6 +61,7 @@ public enum ErrorCode {
   INVALID_EXPENSE_AMOUNT(HttpStatus.BAD_REQUEST, "E002", "지출 금액이 올바르지 않습니다"),
   INVALID_EXPENSE_DATE(HttpStatus.BAD_REQUEST, "E003", "지출 날짜가 올바르지 않습니다"),
   EXPENSE_ALREADY_EXISTS(HttpStatus.CONFLICT, "E004", "이미 존재하는 지출입니다"),
+  INVALID_REFUND_AMOUNT(HttpStatus.BAD_REQUEST, "E005", "환급액은 결제 금액보다 클 수 없습니다"),
 
   // ============================================
   // Income Errors (6500~6599)
@@ -83,7 +84,9 @@ public enum ErrorCode {
   // Recurring Expense Errors (6500~6599)
   // ============================================
   RECURRING_EXPENSE_NOT_FOUND(HttpStatus.NOT_FOUND, "RE001", "반복 지출을 찾을 수 없습니다"),
-  INVALID_DAY_OF_MONTH(HttpStatus.BAD_REQUEST, "RE002", "반복일은 1~28 사이여야 합니다"),
+  INVALID_DAY_OF_MONTH(HttpStatus.BAD_REQUEST, "RE002", "반복일은 1~31 사이여야 합니다"),
+  RECURRING_EXPENSE_ALREADY_RECORDED(HttpStatus.CONFLICT, "RE003", "이미 기록한 달의 반복 지출입니다"),
+  RECURRING_EXPENSE_NOT_CONFIRMABLE(HttpStatus.BAD_REQUEST, "RE004", "지금 확인해서 기록할 수 없는 반복 지출입니다"),
   RECURRING_INCOME_NOT_FOUND(HttpStatus.NOT_FOUND, "RI001", "반복 수입을 찾을 수 없습니다"),
 
   // ============================================
@@ -109,6 +112,12 @@ public enum ErrorCode {
   // Installment Errors
   // ============================================
   INSTALLMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "IS001", "할부를 찾을 수 없습니다"),
+
+  // ============================================
+  // Payment Method Errors
+  // ============================================
+  PAYMENT_METHOD_NOT_FOUND(HttpStatus.NOT_FOUND, "PM001", "결제수단을 찾을 수 없습니다"),
+  PAYMENT_METHOD_NAME_DUPLICATED(HttpStatus.CONFLICT, "PM002", "같은 이름의 결제수단이 있습니다"),
 
   // ========================================
   // Monthly Goal Errors (ADR-B30)

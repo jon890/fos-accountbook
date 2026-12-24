@@ -23,6 +23,9 @@ public class ExpenseSearchRequest {
   /** 카테고리 UUID (선택사항) */
   private String categoryId;
 
+  /** 결제수단 UUID (선택사항). 삭제한 결제수단으로도 거른다 */
+  private String paymentMethodId;
+
   /** 시작 날짜 (YYYY-MM-DD 형식, 선택사항) */
   private String startDate;
 
@@ -31,11 +34,17 @@ public class ExpenseSearchRequest {
 
   /** 기본값 설정 메서드 */
   public static ExpenseSearchRequest withDefaults(
-      Integer page, Integer size, String categoryId, String startDate, String endDate) {
+      Integer page,
+      Integer size,
+      String categoryId,
+      String paymentMethodId,
+      String startDate,
+      String endDate) {
     return ExpenseSearchRequest.builder()
         .page(page != null ? page : 0)
         .size(size != null ? size : 20)
         .categoryId(categoryId)
+        .paymentMethodId(paymentMethodId)
         .startDate(startDate)
         .endDate(endDate)
         .build();

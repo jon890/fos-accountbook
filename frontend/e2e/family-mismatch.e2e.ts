@@ -9,6 +9,8 @@ import {
   SECOND_FAMILY_NAME,
   switchInOtherTab,
 } from "./helpers";
+import { SECOND_FAMILY_UUID } from "../browser/settings";
+import { FAMILY_INVITATION_TOKEN, SECOND_FAMILY_INVITATION_TOKEN } from "./settings";
 
 interface Scenario {
   name: string;
@@ -219,6 +221,40 @@ test("화면이 이전 가족일 때 카테고리 수정은 어느 가족에도 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("main").getByText(SECOND_FAMILY_NAME)).toBeVisible();
   expect(await getWrites(request)).toEqual([]);
+});
+
+test("화면이 이전 가족일 때 초대 링크는 만들지 않고 알리며, 다시 열면 지금 가족의 링크를 만든다", async ({ page, context, request }) => {
+  await page.goto("/menu");
+  await page.getByRole("button", { name: "구성원 초대" }).click();
+  await expect(page.getByText(FAMILY_INVITATION_TOKEN)).toBeVisible();
+
+  await switchInOtherTab(context);
+  await page.getByRole("button", { name: "새 초대 링크 생성" }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("main").getByText(SECOND_FAMILY_NAME)).toBeVisible();
+  expect(await getWrites(request)).toEqual([]);
+
+  await page.getByRole("button", { name: "구성원 초대" }).click();
+  await expect(page.getByText(SECOND_FAMILY_INVITATION_TOKEN)).toBeVisible();
+  await page.getByRole("button", { name: "새 초대 링크 생성" }).click();
+  await expect(page.getByText("초대 링크가 생성되었습니다")).toBeVisible();
+  expect(await getWrites(request)).toEqual([
+    { method: "POST", familyUuid: SECOND_FAMILY_UUID, resource: "invitations" },
+  ]);
+});
+
+test("화면이 이전 가족일 때 초대 창을 열면 다른 가족의 초대 링크를 보이지 않고 알린다", async ({ page, context }) => {
+  await page.goto("/menu");
+  await expect(page.getByRole("button", { name: "구성원 초대" })).toBeVisible();
+
+  await switchInOtherTab(context);
+  await page.getByRole("button", { name: "구성원 초대" }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("main").getByText(SECOND_FAMILY_NAME)).toBeVisible();
 });
 
 test("저장을 거절한 뒤 이전 가족의 카테고리 필터를 지우고, 다시 입력하면 지금 가족에 저장한다", async ({ page, context, request }) => {

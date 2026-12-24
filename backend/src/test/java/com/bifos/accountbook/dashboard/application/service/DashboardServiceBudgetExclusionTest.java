@@ -79,13 +79,27 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
     // 예산에 포함될 지출: 50,000원
     CreateExpenseRequest includeRequest =
         new CreateExpenseRequest(
-            foodCategory.getUuid().getValue(), new BigDecimal("50000"), null, testDate, false);
+            foodCategory.getUuid().getValue(),
+            new BigDecimal("50000"),
+            null,
+            testDate,
+            false,
+            null,
+            null,
+            null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), includeRequest);
 
     // 예산에서 제외될 지출: 100,000원
     CreateExpenseRequest excludeRequest =
         new CreateExpenseRequest(
-            foodCategory.getUuid().getValue(), new BigDecimal("100000"), null, testDate, true);
+            foodCategory.getUuid().getValue(),
+            new BigDecimal("100000"),
+            null,
+            testDate,
+            true,
+            null,
+            null,
+            null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), excludeRequest);
 
     // When: 월별 통계 조회
@@ -118,7 +132,14 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
         testUser.getUuid(),
         testFamily.getUuid(),
         new CreateExpenseRequest(
-            foodCategory.getUuid().getValue(), new BigDecimal("50000"), null, testDate, null));
+            foodCategory.getUuid().getValue(),
+            new BigDecimal("50000"),
+            null,
+            testDate,
+            null,
+            null,
+            null,
+            null));
 
     // 예산에서 제외될 지출 (교통비 카테고리, excludeFromBudget=true): 100,000원
     expenseService.createExpense(
@@ -129,6 +150,9 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             new BigDecimal("100000"),
             null,
             testDate,
+            null,
+            null,
+            null,
             null));
 
     // When: 월별 통계 조회
@@ -169,8 +193,10 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             new BigDecimal("50000"),
             null,
             testDate,
-            false // 지출 레벨에서 명시적으로 포함 (카테고리 플래그 무시)
-            ));
+            false, // 지출 레벨에서 명시적으로 포함 (카테고리 플래그 무시)
+            null,
+            null,
+            null));
 
     // When: 월별 통계 조회
     MonthlyStatsResponse response =
@@ -202,7 +228,14 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
         testUser.getUuid(),
         testFamily.getUuid(),
         new CreateExpenseRequest(
-            foodCategory.getUuid().getValue(), new BigDecimal("50000"), null, testDate, null));
+            foodCategory.getUuid().getValue(),
+            new BigDecimal("50000"),
+            null,
+            testDate,
+            null,
+            null,
+            null,
+            null));
 
     // 예산에서 제외될 지출 (카테고리 제외): 100,000원
     expenseService.createExpense(
@@ -213,6 +246,9 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
             new BigDecimal("100000"),
             null,
             testDate,
+            null,
+            null,
+            null,
             null));
 
     // 예산에서 제외될 지출 (지출 제외): 200,000원
@@ -220,7 +256,14 @@ class DashboardServiceBudgetExclusionTest extends TestFixturesSupport {
         testUser.getUuid(),
         testFamily.getUuid(),
         new CreateExpenseRequest(
-            foodCategory.getUuid().getValue(), new BigDecimal("200000"), null, testDate, true));
+            foodCategory.getUuid().getValue(),
+            new BigDecimal("200000"),
+            null,
+            testDate,
+            true,
+            null,
+            null,
+            null));
 
     // When: 월별 통계 조회
     MonthlyStatsResponse response =

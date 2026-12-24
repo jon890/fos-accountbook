@@ -100,6 +100,9 @@ const mockExpense: Expense = {
   categoryUuid: "cat-1",
   category: { uuid: "cat-1", name: "식비", color: "#EF4444", icon: "🍔" },
   amount: 15000,
+  refundAmount: 0,
+  refundedOn: null,
+  netAmount: 15000,
   description: "점심",
   date: "2024-01-15T00:00:00Z",
   excludeFromBudget: false,
@@ -653,5 +656,154 @@ describe("EditTransactionDialog", () => {
     );
 
     expect(screen.queryByRole("button", { name: /수정/ })).not.toBeInTheDocument();
+  });
+
+  describe("환급", () => {
+    // 한국 시간 2026-12-06 00:30. UTC 로는 아직 12월 5일이다
+    const now = new Date("2026-12-05T15:30:00Z");
+    const paid: Expense = { ...mockExpense, amount: 69200, netAmount: 69200, date: "2026-11-10T12:30:00" };
+    const refunded: Expense = { ...paid, refundAmount: 30000, refundedOn: "2026-11-20", netAmount: 39200 };
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now, doNotFake: ["setTimeout", "clearTimeout", "queueMicrotask", "nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+      mockUpdateExpense.mockResolvedValue({ success: true, message: "", errors: {} });
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    async function openExpense(transaction: Expense) {
+      render(
+        <EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={transaction} />,
+      );
+      return screen.findByLabelText("환급받은 금액(선택)");
+    }
+
+    async function save(): Promise<FormData> {
+      await userEvent.setup().click(screen.getByRole("button", { name: "지출 수정" }));
+      await waitFor(() => expect(mockUpdateExpense).toHaveBeenCalledTimes(1));
+      return mockUpdateExpense.mock.calls[0][1];
+    }
+
+    it("환급을 적으면 한국 시간 오늘을 채워 두 값을 보내고 결제한 날짜는 보내지 않는다", async () => {
+      const input = await openExpense(paid);
+      expect(screen.queryByLabelText("환급받은 날짜")).not.toBeInTheDocument();
+
+      await userEvent.setup().type(input, "49200");
+      expect(screen.getByLabelText("환급받은 날짜")).toHaveValue("2026-12-06");
+
+      const formData = await save();
+      expect(formData.get("amount")).toBe("69200");
+      expect(formData.get("refundAmount")).toBe("49200");
+      expect(formData.get("refundedOn")).toBe("2026-12-06");
+      expect(formData.has("date")).toBe(false);
+    });
+
+    it("환급을 바꾸지 않은 수정은 환급 값과 결제한 날짜를 보내지 않는다", async () => {
+      await openExpense(refunded);
+      await userEvent.setup().type(screen.getByLabelText("메모"), " 병원");
+
+      const formData = await save();
+      expect(formData.get("description")).toBe("점심 병원");
+      expect(formData.has("refundAmount")).toBe(false);
+      expect(formData.has("refundedOn")).toBe(false);
+      expect(formData.has("date")).toBe(false);
+    });
+
+    it("결제한 날짜를 바꾸면 그 날짜를 보낸다", async () => {
+      await openExpense(paid);
+      fireEvent.change(screen.getByLabelText(/^날짜/), { target: { value: "2026-11-09" } });
+
+      expect((await save()).get("date")).toBe("2026-11-09");
+    });
+
+    it("더 받아 환급액을 합계로 고치면 날짜가 오늘로 바뀌고, 고른 날짜로 저장한다", async () => {
+      const input = await openExpense(refunded);
+      expect(input).toHaveValue(30000);
+      expect(screen.getByLabelText("환급받은 날짜")).toHaveValue("2026-11-20");
+
+      fireEvent.change(input, { target: { value: "49200" } });
+      expect(screen.getByLabelText("환급받은 날짜")).toHaveValue("2026-12-06");
+      fireEvent.change(screen.getByLabelText("환급받은 날짜"), { target: { value: "2026-12-01" } });
+
+      const formData = await save();
+      expect(formData.get("refundAmount")).toBe("49200");
+      expect(formData.get("refundedOn")).toBe("2026-12-01");
+    });
+
+    it("환급받은 날짜만 고쳐도 두 값을 함께 보낸다", async () => {
+      await openExpense(refunded);
+      fireEvent.change(screen.getByLabelText("환급받은 날짜"), { target: { value: "2026-11-21" } });
+
+      const formData = await save();
+      expect(formData.get("refundAmount")).toBe("30000");
+      expect(formData.get("refundedOn")).toBe("2026-11-21");
+    });
+
+    it("환급액을 고쳤다가 원래 금액으로 되돌리면 날짜도 되돌아가고 보내지 않는다", async () => {
+      const input = await openExpense(refunded);
+      fireEvent.change(input, { target: { value: "3000" } });
+      fireEvent.change(input, { target: { value: "30000" } });
+      expect(screen.getByLabelText("환급받은 날짜")).toHaveValue("2026-11-20");
+
+      const formData = await save();
+      expect(formData.has("refundAmount")).toBe(false);
+      expect(formData.has("refundedOn")).toBe(false);
+    });
+
+    it.each(["", "0"])("환급액을 %p 로 지우면 날짜 없이 0원만 보낸다", async (value) => {
+      const input = await openExpense(refunded);
+      fireEvent.change(input, { target: { value } });
+      expect(screen.queryByLabelText("환급받은 날짜")).not.toBeInTheDocument();
+
+      const formData = await save();
+      expect(formData.get("refundAmount")).toBe("0");
+      expect(formData.has("refundedOn")).toBe(false);
+    });
+
+    it("환급액이 결제 금액보다 크면 저장을 막고 이유를 보이고, 같으면 저장할 수 있다", async () => {
+      const input = await openExpense(paid);
+      fireEvent.change(input, { target: { value: "70000" } });
+      expect(screen.getByText("환급액은 결제 금액보다 클 수 없어요")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "지출 수정" })).toBeDisabled();
+
+      fireEvent.change(input, { target: { value: "69200" } });
+      expect(screen.getByRole("button", { name: "지출 수정" })).toBeEnabled();
+    });
+
+    it("결제 금액을 환급액보다 작게 고치면 저장을 막는다", async () => {
+      await openExpense(refunded);
+      fireEvent.change(screen.getByRole("spinbutton", { name: "금액 직접 입력" }), { target: { value: "20000" } });
+
+      expect(screen.getByText("환급액은 결제 금액보다 클 수 없어요")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "지출 수정" })).toBeDisabled();
+    });
+
+    it("창을 연 사이 서버의 환급이 바뀌어도 고치지 않은 환급을 보내지 않는다", async () => {
+      const { rerender } = render(
+        <EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={paid} />,
+      );
+      await screen.findByLabelText("환급받은 금액(선택)");
+      rerender(
+        <EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={refunded} />,
+      );
+
+      expect((await save()).has("refundAmount")).toBe(false);
+    });
+
+    it("수입과 고정지출 수정에는 환급 칸이 없고, 수입은 지금처럼 날짜를 보낸다", async () => {
+      const { unmount } = render(
+        <EditTransactionDialog open onOpenChange={onOpenChange} type="recurring" transaction={mockRecurring} />,
+      );
+      await screen.findByRole("button", { name: "고정지출 수정" });
+      expect(screen.queryByLabelText("환급받은 금액(선택)")).not.toBeInTheDocument();
+      unmount();
+
+      mockUpdateIncome.mockResolvedValue({ success: true, message: "", errors: {} });
+      render(<EditTransactionDialog open onOpenChange={onOpenChange} type="income" transaction={mockIncome} />);
+      await userEvent.setup().click(await screen.findByRole("button", { name: "수입 수정" }));
+      expect(screen.queryByLabelText("환급받은 금액(선택)")).not.toBeInTheDocument();
+      await waitFor(() => expect(mockUpdateIncome).toHaveBeenCalled());
+      expect(mockUpdateIncome.mock.calls[0][1].get("date")).toBe("2024-01-01");
+    });
   });
 });

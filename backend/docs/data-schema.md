@@ -19,11 +19,13 @@
 
 - 내부 키는 숫자이고 밖에는 UUID 만 보인다([ADR-B02](adr/ADR-B02-uuid-dual-key.md)).
 - 지울 때는 행을 남기고 상태를 바꾼다([ADR-B03](adr/ADR-B03-soft-delete-strategy.md)). 초대, 예산 항목의 카테고리 묶음, 월 목표의 항목은 행을 실제로 지운다.
-- 거래와 반복 설정은 카테고리를 UUID 로만 가리킨다. 소속과 종류는 서비스가 확인한다([ADR-B05](adr/ADR-B05-category-cache-strategy.md)).
+- 거래와 반복 설정은 카테고리를, 지출은 결제수단을 UUID 로만 가리킨다. 소속과 종류는 서비스가 확인한다([ADR-B05](adr/ADR-B05-category-cache-strategy.md)).
 - 금액은 `BigDecimal` 로 다룬다([ADR-B07](adr/ADR-B07-bigdecimal-money-handling.md)).
 - 만든 시각과 고친 시각은 JPA Auditing 이 서버의 기본 시간대로 채운다. 「오늘」 과 「이번 달」 은 한국 날짜로 따로 구한다([ADR-B21](adr/ADR-B21-business-date-asia-seoul.md)).
 
-지출을 고치거나 지우거나 다른 카테고리로 옮기면 그 전 값이 따로 남는다. 이력을 빠짐없이 남기기 시작한 시각을 운영에서 기록하는 방법은 [보장 시각 엔티티의 주석](../src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java) 에 있다.
+지출을 고치거나 지우거나 다른 카테고리로 옮기면 그 전 값이 따로 남는다. 지출 합계는 결제 금액에서 환급액을 뺀 실부담액을 더하고, 실부담액은 저장하지 않는다.
+
+이력을 빠짐없이 남기기 시작한 시각을 운영에서 기록하는 방법은 [보장 시각 엔티티의 주석](../src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java) 에 있다.
 
 ## 저장 형식 목차
 
@@ -36,14 +38,15 @@
 | 가족과 월 예산, 구성원과 역할 | [Family](../src/main/java/com/bifos/accountbook/family/domain/entity/Family.java), [FamilyMember](../src/main/java/com/bifos/accountbook/family/domain/entity/FamilyMember.java) |
 | 초대 | [Invitation](../src/main/java/com/bifos/accountbook/invitation/domain/entity/Invitation.java) |
 | 카테고리 | [Category](../src/main/java/com/bifos/accountbook/category/domain/entity/Category.java) |
+| 결제수단 | [PaymentMethod](../src/main/java/com/bifos/accountbook/paymentmethod/domain/entity/PaymentMethod.java) |
 | 지출과 수입 | [Expense](../src/main/java/com/bifos/accountbook/expense/domain/entity/Expense.java), [Income](../src/main/java/com/bifos/accountbook/income/domain/entity/Income.java) |
 | 지출을 고치기 전 값과 이력 보장 시각 | [ExpenseRevision](../src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseRevision.java), [ExpenseHistoryGuarantee](../src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java) |
-| 반복 지출 설정 | [RecurringExpense](../src/main/java/com/bifos/accountbook/recurring/domain/entity/RecurringExpense.java) |
+| 반복 지출 설정과 일정 | [RecurringExpense](../src/main/java/com/bifos/accountbook/recurring/domain/entity/RecurringExpense.java), [RecurringExpenseSchedule](../src/main/java/com/bifos/accountbook/recurring/domain/value/RecurringExpenseSchedule.java) |
 | 반복 수입 설정과 월별 처리 이력 | [RecurringIncome](../src/main/java/com/bifos/accountbook/recurring/domain/entity/RecurringIncome.java), [RecurringIncomeRun](../src/main/java/com/bifos/accountbook/recurring/domain/entity/RecurringIncomeRun.java) |
 | 예산 항목과 카테고리 묶음 | [BudgetItem](../src/main/java/com/bifos/accountbook/budgetitem/domain/entity/BudgetItem.java), [BudgetItemCategory](../src/main/java/com/bifos/accountbook/budgetitem/domain/entity/BudgetItemCategory.java) |
 | 월 목표와 카테고리별 금액 | [MonthlyGoal](../src/main/java/com/bifos/accountbook/monthlygoal/domain/entity/MonthlyGoal.java), [MonthlyGoalItem](../src/main/java/com/bifos/accountbook/monthlygoal/domain/entity/MonthlyGoalItem.java) |
 | 할부 | [Installment](../src/main/java/com/bifos/accountbook/installment/domain/entity/Installment.java) |
-| 알림 | [Notification](../src/main/java/com/bifos/accountbook/notification/domain/entity/Notification.java) |
+| 알림과 알림 종류 | [Notification](../src/main/java/com/bifos/accountbook/notification/domain/entity/Notification.java), [NotificationType](../src/main/java/com/bifos/accountbook/notification/domain/value/NotificationType.java) |
 | 연동 토큰 | [ApiToken](../src/main/java/com/bifos/accountbook/apitoken/domain/entity/ApiToken.java) |
 
 ### 요청과 응답
@@ -58,6 +61,7 @@
 | 가족과 구성원 | [컨트롤러](../src/main/java/com/bifos/accountbook/family/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/family/application/dto) |
 | 초대 | [컨트롤러](../src/main/java/com/bifos/accountbook/invitation/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/invitation/application/dto) |
 | 카테고리 | [컨트롤러](../src/main/java/com/bifos/accountbook/category/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/category/application/dto) |
+| 결제수단 | [컨트롤러](../src/main/java/com/bifos/accountbook/paymentmethod/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/paymentmethod/application/dto) |
 | 지출 | [컨트롤러](../src/main/java/com/bifos/accountbook/expense/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/expense/application/dto) |
 | 수입 | [컨트롤러](../src/main/java/com/bifos/accountbook/income/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/income/application/dto) |
 | 반복 지출과 반복 수입 | [컨트롤러](../src/main/java/com/bifos/accountbook/recurring/presentation/controller), [요청과 응답 DTO](../src/main/java/com/bifos/accountbook/recurring/presentation/dto), [서비스 DTO](../src/main/java/com/bifos/accountbook/recurring/application/dto) |

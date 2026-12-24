@@ -25,7 +25,6 @@ import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.repository.NotificationRepository;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseScheduler;
-import com.bifos.accountbook.recurring.presentation.dto.CreateRecurringExpenseRequest;
 import com.bifos.accountbook.recurring.presentation.dto.UpdateRecurringExpenseRequest;
 import com.bifos.accountbook.shared.AbstractControllerTest;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -35,6 +34,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -42,6 +42,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 @Import(BusinessClockIntegrationTest.FixedClockConfig.class)
 class BusinessClockIntegrationTest extends AbstractControllerTest {
@@ -81,26 +82,16 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
     String familyUuid = family.getUuid().getValue();
     String userUuid = user.getUuid().getValue();
 
-    String recurringResponse =
-        mockMvc
-            .perform(
-                post("/api/v1/families/{familyUuid}/recurring-expenses", familyUuid)
-                    .header("X-User-UUID", userUuid)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        objectMapper.writeValueAsString(
-                            new CreateRecurringExpenseRequest(
-                                category.getUuid().getValue(),
-                                "월 구독",
-                                BigDecimal.valueOf(100),
-                                1))))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.data.generatedThisMonth").value(false))
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
     String recurringUuid =
-        objectMapper.readTree(recurringResponse).path("data").path("uuid").asText();
+        fixtures
+            .recurringExpenses
+            .recurringExpense(family, category)
+            .name("월 구독")
+            .amount(BigDecimal.valueOf(100))
+            .dayOfMonth(1)
+            .build()
+            .getUuid()
+            .getValue();
 
     recurringExpenseScheduler.generateRecurringExpenses();
 
@@ -121,7 +112,7 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         new UpdateRecurringExpenseRequest(
-                            null, "월 구독 갱신", BigDecimal.valueOf(100), 1))))
+                            null, "월 구독 갱신", BigDecimal.valueOf(100), 1, null, null, null))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.generatedThisMonth").value(true));
 
@@ -153,7 +144,10 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                                 BigDecimal.valueOf(200),
                                 "기본 날짜 지출",
                                 null,
-                                false))))
+                                false,
+                                null,
+                                null,
+                                null))))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.data.date").value("2026-04-01T01:00:00"))
             .andReturn()
@@ -176,7 +170,10 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                             BigDecimal.valueOf(400),
                             "명시 날짜 지출",
                             LocalDateTime.of(2026, 3, 15, 10, 0),
-                            false))))
+                            false,
+                            null,
+                            null,
+                            null))))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.date").value("2026-03-15T10:00:00"));
 
@@ -241,6 +238,38 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
         .andExpect(jsonPath("$.data.month").value(3))
         .andExpect(jsonPath("$.data.monthlyExpense").value(400))
         .andExpect(jsonPath("$.data.monthlyIncome").value(500));
+  }
+
+  @Test
+  @DisplayName("UTC 로는 어제인 시각에도 환급받은 날짜의 기본값과 상한은 한국 시간 오늘이다")
+  void usesBusinessTodayForRefundDate() throws Exception {
+    fixtures.getDefaultUser();
+    Family family = fixtures.getDefaultFamily();
+    Expense expense =
+        fixtures
+            .expenses
+            .expense(family, fixtures.getDefaultCategory())
+            .amount(BigDecimal.valueOf(1000))
+            .build();
+
+    updateRefund(family, expense, "{\"refundAmount\": 400}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.refundedOn").value("2026-04-01"));
+    updateRefund(family, expense, "{\"refundAmount\": 500, \"refundedOn\": \"2026-04-01\"}")
+        .andExpect(status().isOk());
+    updateRefund(family, expense, "{\"refundAmount\": 500, \"refundedOn\": \"2026-04-02\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("E003"));
+  }
+
+  private ResultActions updateRefund(Family family, Expense expense, String body) throws Exception {
+    return mockMvc.perform(
+        put(
+                "/api/v1/families/{familyUuid}/expenses/{expenseUuid}",
+                family.getUuid().getValue(),
+                expense.getUuid().getValue())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body));
   }
 
   @Test

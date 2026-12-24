@@ -45,10 +45,10 @@ class RecurringExpenseNameLengthTest {
   }
 
   private CreateRecurringExpenseRequest create(String name) {
-    return new CreateRecurringExpenseRequest("category", name, BigDecimal.ONE, 1);
+    return new CreateRecurringExpenseRequest("category", name, BigDecimal.ONE, 1, null, null, null);
   }
 
   private UpdateRecurringExpenseRequest update(String name) {
-    return new UpdateRecurringExpenseRequest(null, name, null, null);
+    return new UpdateRecurringExpenseRequest(null, name, null, null, null, null, null);
   }
 }

@@ -91,7 +91,7 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
   void shouldUseAsiaSeoulCronZone() throws NoSuchMethodException {
     Scheduled scheduled =
         RecurringExpenseScheduler.class
-            .getDeclaredMethod("generateRecurringExpenses")
+            .getDeclaredMethod("runDaily")
             .getAnnotation(Scheduled.class);
 
     assertThat(scheduled.zone()).isEqualTo("Asia/Seoul");
@@ -198,7 +198,7 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
             .build();
     recurringExpenseService.delete(user.getUuid(), family.getUuid(), listed.getUuid());
 
-    assertThat(generator.generate(listed, "2025-03", FIXED_DATE)).isFalse();
+    assertThat(generator.generate(family.getUuid(), listed.getUuid())).isFalse();
 
     assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM expenses", Integer.class))
         .isZero();
@@ -270,14 +270,13 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
     willAnswer(
             invocation -> {
               boolean generated = (Boolean) invocation.callRealMethod();
-              RecurringExpense template = invocation.getArgument(0);
-              if (template.getUuid().equals(failedTemplate.getUuid())) {
+              if (failedTemplate.getUuid().equals(invocation.getArgument(1))) {
                 throw new IllegalStateException("template generation failed");
               }
               return generated;
             })
         .given(recurringExpenseGenerator)
-        .generate(any(RecurringExpense.class), any(), any());
+        .generate(any(), any());
 
     scheduler.generateRecurringExpenses();
 
@@ -305,9 +304,9 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
               throw new IllegalStateException("failure after expense save");
             })
         .given(recurringExpenseGenerator)
-        .generate(any(RecurringExpense.class), any(), any());
+        .generate(any(), any());
 
-    assertThatThrownBy(() -> generator.generate(template, "2025-03", FIXED_DATE))
+    assertThatThrownBy(() -> generator.generate(family.getUuid(), template.getUuid()))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("failure after expense save");
 

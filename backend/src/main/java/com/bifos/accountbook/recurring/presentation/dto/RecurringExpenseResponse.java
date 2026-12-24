@@ -2,8 +2,12 @@ package com.bifos.accountbook.recurring.presentation.dto;
 
 import com.bifos.accountbook.category.application.dto.CategoryInfo;
 import com.bifos.accountbook.recurring.application.dto.RecurringExpenseDto;
+import com.bifos.accountbook.recurring.domain.value.RecurringExpenseMonthStatus;
+import com.bifos.accountbook.recurring.domain.value.RecurringExpenseRecordMode;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,7 +26,23 @@ public class RecurringExpenseResponse {
   private String userUuid;
   private String name;
   private BigDecimal amount;
+
+  /** 납부일. 말일이면 31 이다 */
   private int dayOfMonth;
+
+  private boolean lastDay;
+
+  /** 납부하는 달 1~12. 오름차순이다 */
+  private List<Integer> payMonths;
+
+  private RecurringExpenseRecordMode recordMode;
+
+  /** 조회한 달의 예정일. 내지 않는 달이면 null 이다 */
+  private LocalDate dueDate;
+
+  /** 조회한 달의 상태 */
+  private RecurringExpenseMonthStatus monthStatus;
+
   private String status;
   private boolean generatedThisMonth;
   private LocalDateTime createdAt;
@@ -38,6 +58,11 @@ public class RecurringExpenseResponse {
         .name(dto.getName())
         .amount(dto.getAmount())
         .dayOfMonth(dto.getDayOfMonth())
+        .lastDay(dto.isLastDay())
+        .payMonths(dto.getPayMonths())
+        .recordMode(dto.getRecordMode())
+        .dueDate(dto.getDueDate())
+        .monthStatus(dto.getMonthStatus())
         .status(dto.getStatus().name())
         .generatedThisMonth(dto.isGeneratedThisMonth())
         .createdAt(dto.getCreatedAt())

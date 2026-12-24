@@ -3,6 +3,9 @@ import { z } from "zod";
 import {
   AccountbookClient,
   AccountbookError,
+  expensePageSchema,
+  expenseSchema,
+  expenseWriteOptions,
   responseData,
   transactionSchema,
   transactionPageSchema,
@@ -15,6 +18,12 @@ import {
   screenshotToolDefinitions,
 } from "./screenshot-tools.ts";
 
+import {
+  addPaymentMethod,
+  listPaymentMethods,
+  paymentMethodKey,
+  paymentMethodNameSchema,
+} from "./payment-methods.ts";
 import { writeOutputFile } from "./output-file.ts";
 import {
   getBriefingLines,
@@ -60,6 +69,13 @@ const fields = {
   description: z.string().max(1000).optional(),
   date: date.optional(),
 };
+// 지출에만 있는 칸이다. 결제 금액과 오늘 날짜로 정해지는 상한은 가계부 서버가 검사한다.
+const expenseFields = {
+  excludeFromBudget: z.boolean().optional(),
+  refundAmount: z.number().int().min(0).max(9_999_999_999).optional(),
+  refundedOn: day.optional(),
+  paymentMethodName: paymentMethodNameSchema.optional(),
+};
 
 export const toolDefinitions = {
   list_families: {
@@ -70,8 +86,12 @@ export const toolDefinitions = {
     description: toolDescription("list_categories"),
     schema: z.strictObject(familyShape),
   },
-  list_expenses: { description: toolDescription("list_expenses"), schema: listSchema() },
-  list_incomes: { description: toolDescription("list_incomes"), schema: listSchema() },
+  list_payment_methods: {
+    description: toolDescription("list_payment_methods"),
+    schema: z.strictObject(familyShape),
+  },
+  list_expenses: { description: toolDescription("list_expenses"), schema: listSchema(true) },
+  list_incomes: { description: toolDescription("list_incomes"), schema: listSchema(false) },
   get_expense: {
     description: toolDescription("get_expense"),
     schema: z.strictObject(recordShape),
@@ -167,6 +187,15 @@ const budgetSummarySchema = z.object({
     z.object({ budgetItemUuid: uuid, name: z.string(), limit: budgetAmount, spent: budgetAmount }),
   ),
 });
+// 한도를 정하지 않았으면 남은 돈이 없다(null). 항목과 월 예산은 한도 0 이 「정하지 않음」 이다.
+// 소수 금액의 부동소수점 오차는 둘째 자리에서 없앤다.
+const withRemaining = <T extends z.infer<typeof budgetLineSchema>>(
+  line: T,
+  limited = line.limit > 0,
+) => ({
+  ...line,
+  remaining: limited ? Math.round((line.limit - line.spent) * 100) / 100 : null,
+});
 const budgetItemsSchema = z.array(z.object({ uuid, categoryUuids: z.array(uuid) }));
 
 const recurringAmount = z
@@ -198,10 +227,11 @@ const recurringIncomeItemSchema = z
   })
   .transform(({ category, ...item }) => ({ ...item, categoryName: category?.name ?? null }));
 
-function listSchema() {
+function listSchema(expense: boolean) {
   return z
     .strictObject({
       ...familyShape,
+      ...(expense ? { paymentMethodName: expenseFields.paymentMethodName } : {}),
       output: z.enum(["inline", "file"]).default("inline"),
       startDate: day.optional(),
       endDate: day.optional(),
@@ -219,7 +249,7 @@ function createSchema(expense: boolean) {
       ...fields,
       amount,
       date,
-      ...(expense ? { excludeFromBudget: z.boolean().optional() } : {}),
+      ...(expense ? expenseFields : {}),
     })
     .refine((v) => Boolean(v.categoryUuid || v.categoryName));
 }
@@ -230,8 +260,9 @@ function updateSchema(expense: boolean) {
       ...recordShape,
       ...fields,
       confirmed: z.literal(true),
-      ...(expense ? { excludeFromBudget: z.boolean().optional() } : {}),
+      ...(expense ? { ...expenseFields, clearPaymentMethod: z.literal(true).optional() } : {}),
     })
+    .refine((v) => !("paymentMethodName" in v && "clearPaymentMethod" in v))
     .refine((v) =>
       Object.keys(v).some((key) => !["familyUuid", "transactionUuid", "confirmed"].includes(key)),
     );
@@ -291,6 +322,8 @@ export class AccountbookTools {
   private readonly familyConfigValid: boolean;
 
   async call(name: string, raw: unknown) {
+    // 지출을 보내기 전에 결제수단을 만들므로, 지출이 실패해도 만든 사실은 알린다.
+    let paymentMethodCreated = false;
     try {
       if (!Object.hasOwn(toolDefinitions, name))
         throw new SelectionError("ACCOUNTBOOK_UNKNOWN_TOOL", "지원하지 않는 도구입니다.");
@@ -335,6 +368,8 @@ export class AccountbookTools {
       const familyUuid = await this.family(args.familyUuid as string | undefined);
       const root = `/families/${familyUuid}`;
       if (name === "list_categories") return this.success(await this.categories(root));
+      if (name === "list_payment_methods")
+        return this.success(await listPaymentMethods(this.client, root));
       if (name === "get_monthly_goals")
         return this.success(await getMonthlyGoals(this.client, root, String(args.month)));
       if (name === "get_goal_progress")
@@ -365,18 +400,33 @@ export class AccountbookTools {
       const expense = name.endsWith("expense") || name.endsWith("expenses");
       const collection = `${root}/${expense ? "expenses" : "incomes"}`;
       if (name.startsWith("list_")) {
+        const filter: Record<string, string> = args.paymentMethodName
+          ? { paymentMethodId: await this.paymentMethod(root, String(args.paymentMethodName)) }
+          : {};
         if (args.output === "file")
-          return this.success(await this.exportList(root, collection, args, expense));
-        const params = new URLSearchParams({ size: String(args.limit), page: String(args.page) });
+          return this.success(await this.exportList(root, collection, args, expense, filter));
+        const params = new URLSearchParams({
+          size: String(args.limit),
+          page: String(args.page),
+          ...filter,
+        });
         for (const key of ["startDate", "endDate"])
           if (args[key]) params.set(key, String(args[key]));
         return this.success(
-          responseData(await this.client.request(`${collection}?${params}`), transactionPageSchema),
+          responseData(
+            await this.client.request(`${collection}?${params}`),
+            expense ? expensePageSchema : transactionPageSchema,
+          ),
         );
       }
       const target = args.transactionUuid ? `${collection}/${args.transactionUuid}` : collection;
       if (name.startsWith("get_"))
-        return this.success(responseData(await this.client.request(target), transactionSchema));
+        return this.success(
+          responseData(
+            await this.client.request(target),
+            expense ? expenseSchema : transactionSchema,
+          ),
+        );
       if (name.startsWith("delete_")) {
         await this.confirmDeletion(root, target, args, expense);
         const response = await this.client.request(target, "DELETE");
@@ -384,16 +434,26 @@ export class AccountbookTools {
         return this.success({ deleted: true, familyUuid, transactionUuid: args.transactionUuid });
       }
       const body = { ...args };
-      for (const key of ["familyUuid", "transactionUuid", "confirmed", "categoryName"])
+      for (const key of ["familyUuid", "transactionUuid", "confirmed", "categoryName", "paymentMethodName"])
         delete body[key];
       if (args.categoryName || args.categoryUuid)
         body.categoryUuid = await this.category(root, expense ? "EXPENSE" : "INCOME", args);
-      return this.success(
-        written(
-          await this.client.request(target, name.startsWith("create_") ? "POST" : "PUT", body),
-          transactionSchema,
+      // 카테고리를 고르지 못하면 결제수단도 만들지 않도록 마지막에 추가한다.
+      if (args.paymentMethodName) {
+        const added = await addPaymentMethod(this.client, root, String(args.paymentMethodName));
+        body.paymentMethodUuid = added.uuid;
+        paymentMethodCreated = added.created;
+      }
+      const record = written(
+        await this.client.request(
+          target,
+          name.startsWith("create_") ? "POST" : "PUT",
+          body,
+          expense ? expenseWriteOptions : undefined,
         ),
+        expense ? expenseSchema : transactionSchema,
       );
+      return this.success(paymentMethodCreated ? { ...record, paymentMethodCreated } : record);
     } catch (error) {
       const details =
         error instanceof SelectionError || error instanceof ScreenshotImportError
@@ -401,6 +461,7 @@ export class AccountbookTools {
           : safeError(error);
       const extra = error instanceof ScreenshotImportError ? error.details
         : error instanceof GoalChangedError && error.current ? { details: { current: error.current } }
+        : paymentMethodCreated ? { paymentMethodCreated }
         : {};
       return {
         isError: true,
@@ -466,6 +527,18 @@ export class AccountbookTools {
     return matched[0].uuid;
   }
 
+  // 조회는 결제수단을 만들지 않는다. 삭제한 결제수단은 목록에 없어 고를 수 없다.
+  private async paymentMethod(root: string, name: string) {
+    const items = await listPaymentMethods(this.client, root);
+    const matched = items.find((item) => paymentMethodKey(item.name) === paymentMethodKey(name));
+    if (!matched)
+      throw new SelectionError(
+        "ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND",
+        `결제수단 목록에 없는 이름입니다. 선택 가능한 이름: ${items.map((item) => item.name).join(", ") || "없음"}`,
+      );
+    return matched.uuid;
+  }
+
   // 반복지출 설정은 지출 기록과 다른 자원이다. 사용자 식별자는 이름과 이어지지 않아 내보내지 않는다.
   private async recurring(root: string, name: string, args: Record<string, unknown>) {
     const collection = `${root}/recurring-expenses`;
@@ -525,7 +598,7 @@ export class AccountbookTools {
     );
   }
 
-  // 서버가 계산한 값을 그대로 넘긴다. 한도를 넘었는지는 호출하는 스킬이 판정한다.
+  // 서버가 계산한 값을 그대로 넘기고 남은 돈만 더한다. 한도를 넘었는지는 호출하는 스킬이 판정한다.
   private async budgetSummary(root: string, month: string) {
     const params = new URLSearchParams({
       year: month.slice(0, 4),
@@ -545,7 +618,7 @@ export class AccountbookTools {
       const members = categoryUuids.get(item.budgetItemUuid);
       // 두 요청 사이에 예산 항목이 바뀌면 카테고리를 짝지을 수 없다.
       if (!members) throw new AccountbookError("ACCOUNTBOOK_INVALID_RESPONSE");
-      return {
+      return withRemaining({
         uuid: item.budgetItemUuid,
         name: item.name,
         limit: item.limit,
@@ -554,12 +627,13 @@ export class AccountbookTools {
           uuid: categoryUuid,
           name: names.get(categoryUuid) ?? null,
         })),
-      };
+      });
     });
     return {
       month,
-      total: summary.total,
-      living: summary.living,
+      total: withRemaining(summary.total),
+      // 월 예산이 있으면 생활비 한도 0 은 항목 한도가 예산을 다 차지했다는 뜻이라, 쓴 만큼 넘은 것이다.
+      living: withRemaining(summary.living, summary.total.limit > 0),
       allocationExceeded: summary.allocationExceeded,
       items,
     };
@@ -573,6 +647,7 @@ export class AccountbookTools {
     collection: string,
     args: Record<string, unknown>,
     expense: boolean,
+    filter: Record<string, string>,
   ) {
     const categories = await this.categories(root);
     const names = new Map(categories.map((item) => [item.uuid, item.name]));
@@ -588,23 +663,38 @@ export class AccountbookTools {
       "description",
       ...(expense ? ["recurringExpenseUuid"] : []),
       "excludeFromBudget",
-      ...(expense ? ["categoryExcludeFromBudget", "countsTowardBudget"] : []),
+      ...(expense
+        ? [
+            "categoryExcludeFromBudget",
+            "countsTowardBudget",
+            "refundAmount",
+            "refundedOn",
+            "netAmount",
+            "paymentMethodName",
+          ]
+        : []),
     ];
     const rows: Record<string, unknown>[] = [];
     const seen = new Set<string>();
     let expectedCount: number | undefined;
     let expectedPages: number | undefined;
+    const wholeWon = z
+      .union([z.number(), z.string().regex(/^\d+(?:\.0{1,2})?$/)])
+      .transform(Number)
+      .pipe(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER));
     const itemSchema = transactionSchema.extend({
-      amount: z
-        .union([z.number(), z.string().regex(/^\d+(?:\.0{1,2})?$/)])
-        .transform(Number)
-        .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)),
+      amount: wholeWon.pipe(z.number().positive()),
       categoryUuid: z.string().min(1).nullable(),
       userUuid: z.string().min(1),
       ...(expense
         ? {
             excludeFromBudget: z.boolean(),
             recurringExpenseUuid: z.string().min(1).nullable(),
+            refundAmount: wholeWon,
+            refundedOn: day.nullable(),
+            // 전액 환급받은 지출의 실부담액은 0 이다.
+            netAmount: wholeWon,
+            paymentMethodName: z.string().nullable(),
           }
         : { excludeFromBudget: z.boolean().default(false) }),
     });
@@ -614,10 +704,11 @@ export class AccountbookTools {
         page: String(page),
         startDate: String(args.startDate),
         endDate: String(args.endDate),
+        ...filter,
       });
       const data = responseData(
         await this.client.request(`${collection}?${params}`),
-        transactionPageSchema,
+        expense ? expensePageSchema : transactionPageSchema,
       );
       if (data.totalPages > 100 || data.totalElements > 10_000)
         throw new SelectionError(
@@ -666,6 +757,10 @@ export class AccountbookTools {
                   !item.excludeFromBudget &&
                   !categoryExcludeFromBudget &&
                   item.recurringExpenseUuid === null,
+                refundAmount: item.refundAmount,
+                refundedOn: item.refundedOn,
+                netAmount: item.netAmount,
+                paymentMethodName: item.paymentMethodName,
               }
             : {}),
         });

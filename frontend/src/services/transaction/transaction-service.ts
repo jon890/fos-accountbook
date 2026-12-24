@@ -1,13 +1,14 @@
 import { groupByDate } from "@/lib/utils/group-by-date";
+import { getNetAmount } from "@/lib/utils/net-amount";
 import type { DateGroupWithTotal } from "@/types/transaction";
 
-export function groupTransactionsWithTotal<T extends { date: string; amount: number }>(
+export function groupTransactionsWithTotal<T extends { date: string; amount: number; netAmount?: number }>(
   items: T[]
 ): DateGroupWithTotal<T>[] {
   const groups = groupByDate(items);
   return groups.map((g) => ({
     ...g,
-    totalAmount: g.items.reduce((s, x) => s + Math.abs(x.amount), 0),
+    totalAmount: g.items.reduce((s, x) => s + Math.abs(getNetAmount(x)), 0),
   }));
 }
 
@@ -21,7 +22,7 @@ export function parseAmountFilter(value: string | undefined): number | undefined
 }
 
 export function applyClientFilters<
-  T extends { amount: number; description?: string | null }
+  T extends { amount: number; netAmount?: number; description?: string | null }
 >(
   items: T[],
   filters: {
@@ -35,7 +36,7 @@ export function applyClientFilters<
   const lowerQ = q?.trim().toLowerCase();
 
   return items.filter((item) => {
-    const abs = Math.abs(item.amount);
+    const abs = Math.abs(getNetAmount(item));
     if (amountMin !== undefined && abs < amountMin) return false;
     if (amountMax !== undefined && abs > amountMax) return false;
 

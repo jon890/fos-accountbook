@@ -51,6 +51,333 @@ function setup(families = [{ uuid: FAMILY, name: "예시 가족" }], defaultFami
   return { tools, requests };
 }
 
+describe("지출 환급액", () => {
+  const record = {
+    uuid: RECORD,
+    amount: 69200,
+    date: "2026-11-10T12:00:00",
+    description: "예시 진료",
+    categoryUuid: CATEGORY,
+    recurringExpenseUuid: null,
+  };
+  const refunded = {
+    ...record,
+    refundAmount: 49200,
+    refundedOn: "2026-12-05",
+    netAmount: 20000,
+    paymentMethodUuid: null,
+    paymentMethodName: null,
+  };
+  const answering = (respond: () => Response) => {
+    const bodies: unknown[] = [];
+    const tools = new AccountbookTools(
+      new AccountbookClient({ apiBaseUrl: BASE, apiToken: TOKEN }, async (_input, init) => {
+        if (init?.body) bodies.push(JSON.parse(String(init.body)));
+        return respond();
+      }),
+      FAMILY,
+    );
+    return { tools, bodies };
+  };
+  const update = { transactionUuid: RECORD, confirmed: true };
+  const create = { amount: 69200, date: record.date, categoryName: "예시 분류" };
+
+  test("등록할 때 환급액과 날짜를 함께 적으면 그대로 보낸다", async () => {
+    const { tools, requests } = setup(undefined, FAMILY);
+    const response = await tools.call("create_expense", {
+      ...create,
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+    expect(response).not.toHaveProperty("isError");
+    expect(requests.at(-1)?.method).toBe("POST");
+    expect(requests.at(-1)?.body).toEqual({
+      amount: 69200,
+      date: record.date,
+      categoryUuid: CATEGORY,
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+  });
+
+  test("수정은 환급액과 날짜 가운데 하나만 보내도 그 칸만 보낸다", async () => {
+    for (const change of [
+      { refundAmount: 49200 },
+      { refundedOn: "2026-12-05" },
+      { refundAmount: 0 },
+      { refundAmount: 49200, refundedOn: "2026-12-05" },
+    ]) {
+      const { tools, bodies } = answering(() => json(refunded));
+      const response = await tools.call("update_expense", { ...update, ...change });
+      expect(bodies).toEqual([change]);
+      expect(result(response)).toEqual(refunded);
+    }
+  });
+
+  test("음수나 소수 환급액, 날짜가 아닌 값, 수입의 환급은 요청 없이 거절한다", async () => {
+    const { tools, requests } = setup(undefined, FAMILY);
+    for (const [name, args] of [
+      ["update_expense", { ...update, refundAmount: -1 }],
+      ["update_expense", { ...update, refundAmount: 0.5 }],
+      ["update_expense", { ...update, refundAmount: 10_000_000_000 }],
+      ["update_expense", { ...update, refundedOn: "2026-02-30" }],
+      ["update_expense", { ...update, refundedOn: "2026-12-05T12:00:00" }],
+      ["update_expense", update],
+      ["create_expense", { ...create, refundAmount: -1 }],
+      ["create_income", { ...create, refundAmount: 100 }],
+      ["update_income", { ...update, refundAmount: 100 }],
+    ] as const)
+      expect(result(await tools.call(name, args)).error.code).toBe("ACCOUNTBOOK_INVALID_INPUT");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("환급액이 결제 금액보다 크다는 400 은 이유를 알리고 다른 400 은 같은 안내를 유지한다", async () => {
+    const refusal = (code: string) =>
+      new Response(JSON.stringify({ success: false, status: 400, code, message: TOKEN }), {
+        status: 400,
+      });
+    for (const change of [{ refundAmount: 70000 }, { amount: 40000 }]) {
+      const { tools } = answering(() => refusal("E005"));
+      expect(result(await tools.call("update_expense", { ...update, ...change })).error).toEqual({
+        code: "ACCOUNTBOOK_BAD_REQUEST",
+        message: "환급액은 결제 금액보다 클 수 없습니다",
+      });
+    }
+    for (const response of [refusal("E003"), new Response("not json", { status: 400 })]) {
+      const { tools } = answering(() => response);
+      expect(
+        result(await tools.call("update_expense", { ...update, refundAmount: 1 })).error,
+      ).toEqual({ code: "ACCOUNTBOOK_BAD_REQUEST", message: "요청 값을 확인해 주세요." });
+    }
+  });
+
+  test("목록과 단건 조회는 결제 금액, 환급액, 환급받은 날짜, 실부담액을 돌려준다", async () => {
+    const page = { items: [refunded], totalPages: 1, totalElements: 1, currentPage: 0 };
+    expect(
+      result(await answering(() => json(refunded)).tools.call("get_expense", { transactionUuid: RECORD })),
+    ).toEqual(refunded);
+    expect(result(await answering(() => json(page)).tools.call("list_expenses", {}))).toEqual(page);
+  });
+
+  test("환급과 결제수단 필드가 없는 서버 응답은 둘 다 없는 지출로 채우고 수입에는 넣지 않는다", async () => {
+    const filled = {
+      ...record,
+      refundAmount: 0,
+      refundedOn: null,
+      netAmount: 69200,
+      paymentMethodUuid: null,
+      paymentMethodName: null,
+    };
+    const page = { items: [record], totalPages: 1, totalElements: 1, currentPage: 0 };
+    const one = { transactionUuid: RECORD };
+    const single = () => answering(() => json(record)).tools;
+    const list = () => answering(() => json(page)).tools;
+    expect(result(await single().call("get_expense", one))).toEqual(filled);
+    expect(result(await list().call("list_expenses", {})).items).toEqual([filled]);
+    expect(
+      result(await single().call("update_expense", { ...update, description: "예시" })),
+    ).toEqual(filled);
+    expect(result(await single().call("get_income", one))).toEqual(record);
+    expect(result(await list().call("list_incomes", {})).items).toEqual([record]);
+  });
+});
+
+describe("지출의 결제수단", () => {
+  const CARD = "66666666-6666-4666-8666-666666666661";
+  const create = { amount: 5000, date: "2026-12-25T12:00:00", categoryName: "예시 분류" };
+  const update = { transactionUuid: RECORD, confirmed: true };
+
+  // 이름이 같은 결제수단은 하나만 두는 가계부 서버 대역이다.
+  function ledger(names: string[] = [], fail: { paymentMethod?: number; expense?: number } = {}) {
+    const methods = names.map((name, index) => ({
+      uuid: `66666666-6666-4666-8666-66666666666${index + 1}`,
+      name,
+    }));
+    const requests: Array<{ url: URL; method: string; body?: Record<string, unknown> }> = [];
+    const tools = new AccountbookTools(
+      new AccountbookClient({ apiBaseUrl: BASE, apiToken: TOKEN }, async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        requests.push({ url, method, body });
+        if (url.pathname.endsWith("/categories"))
+          return json([
+            { uuid: CATEGORY, name: "예시 분류", type: "EXPENSE", excludeFromBudget: false },
+          ]);
+        if (url.pathname.endsWith("/payment-methods")) {
+          if (method === "GET") return json(methods);
+          if (fail.paymentMethod) return new Response("{}", { status: fail.paymentMethod });
+          const found = methods.find((item) => item.name === body.name);
+          if (found) return json({ ...found, created: false });
+          const item = {
+            uuid: `66666666-6666-4666-8666-66666666666${methods.length + 1}`,
+            name: body.name,
+          };
+          methods.push(item);
+          return json({ ...item, created: true }, 201);
+        }
+        if (method === "GET")
+          return json({ items: [], totalPages: 0, currentPage: 0, totalElements: 0 });
+        if (fail.expense) return new Response("{}", { status: fail.expense });
+        return json({
+          uuid: RECORD,
+          description: null,
+          amount: 5000,
+          date: create.date,
+          ...body,
+          paymentMethodName:
+            methods.find((item) => item.uuid === body.paymentMethodUuid)?.name ?? null,
+        });
+      }),
+      FAMILY,
+    );
+    const writes = () =>
+      requests
+        .filter((item) => item.method !== "GET")
+        .map((item) => [item.method, item.url.pathname.split("/").slice(5).join("/"), item.body]);
+    return { tools, methods, requests, writes };
+  }
+
+  test("결제수단 목록 도구는 가족의 uuid 와 이름만 돌려준다", async () => {
+    const requests: string[] = [];
+    const tools = new AccountbookTools(
+      new AccountbookClient({ apiBaseUrl: BASE, apiToken: TOKEN }, async (input) => {
+        requests.push(String(input));
+        return json([{ uuid: CARD, name: "생활비 카드", createdAt: "2026-12-25T12:00:00" }]);
+      }),
+      FAMILY,
+    );
+    expect(result(await tools.call("list_payment_methods", {}))).toEqual([
+      { uuid: CARD, name: "생활비 카드" },
+    ]);
+    expect(requests).toEqual([`${BASE}/families/${FAMILY}/payment-methods`]);
+  });
+
+  test("처음 쓰는 이름은 결제수단을 만들었다고 알리고 두 번째에는 같은 것을 쓴다", async () => {
+    const { tools, methods, writes } = ledger();
+    const args = { ...create, paymentMethodName: " 생활비  카드 " };
+    const first = result(await tools.call("create_expense", args));
+    expect(first).toMatchObject({
+      paymentMethodUuid: CARD,
+      paymentMethodName: "생활비 카드",
+      paymentMethodCreated: true,
+    });
+    const second = result(await tools.call("create_expense", args));
+    expect(second.paymentMethodUuid).toBe(CARD);
+    expect(second).not.toHaveProperty("paymentMethodCreated");
+    expect(methods).toHaveLength(1);
+    const expense = {
+      amount: 5000,
+      date: create.date,
+      categoryUuid: CATEGORY,
+      paymentMethodUuid: CARD,
+    };
+    expect(writes().slice(0, 2)).toEqual([
+      ["POST", "payment-methods", { name: "생활비 카드" }],
+      ["POST", "expenses", expense],
+    ]);
+  });
+
+  test("수정은 결제수단만 바꾸거나 비울 수 있다", async () => {
+    const { tools, writes } = ledger(["생활비 카드"]);
+    const changed = await tools.call("update_expense", {
+      ...update,
+      paymentMethodName: "생활비 카드",
+    });
+    expect(result(changed).paymentMethodName).toBe("생활비 카드");
+    await tools.call("update_expense", { ...update, clearPaymentMethod: true });
+    expect(writes()).toEqual([
+      ["POST", "payment-methods", { name: "생활비 카드" }],
+      ["PUT", `expenses/${RECORD}`, { paymentMethodUuid: CARD }],
+      ["PUT", `expenses/${RECORD}`, { clearPaymentMethod: true }],
+    ]);
+  });
+
+  test("비었거나 50자를 넘는 이름, 고르면서 비우는 수정, 수입의 결제수단은 요청 없이 거절한다", async () => {
+    const { tools, requests } = ledger();
+    const paymentMethodName = "생활비 카드";
+    for (const [name, args] of [
+      ["create_expense", { ...create, paymentMethodName: "  " }],
+      ["create_expense", { ...create, paymentMethodName: "가".repeat(51) }],
+      ["create_expense", { ...create, clearPaymentMethod: true }],
+      ["update_expense", { ...update, paymentMethodName, clearPaymentMethod: true }],
+      ["update_expense", { ...update, clearPaymentMethod: false }],
+      ["list_expenses", { paymentMethodName: "" }],
+      ["create_income", { ...create, paymentMethodName }],
+      ["update_income", { ...update, paymentMethodName }],
+      ["update_income", { ...update, clearPaymentMethod: true }],
+      ["list_incomes", { paymentMethodName }],
+    ] as const)
+      expect(result(await tools.call(name, args)).error.code).toBe("ACCOUNTBOOK_INVALID_INPUT");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("카테고리를 고르지 못하면 결제수단도 만들지 않는다", async () => {
+    const { tools, writes } = ledger();
+    const response = await tools.call("create_expense", {
+      ...create,
+      categoryName: "없는 분류",
+      paymentMethodName: "생활비 카드",
+    });
+    expect(result(response).error.code).toBe("ACCOUNTBOOK_CATEGORY_SELECTION");
+    expect(writes()).toEqual([]);
+  });
+
+  test("결제수단 추가가 실패하면 지출을 보내지 않고 다시 시도할 수 있는 오류로 알린다", async () => {
+    const { tools, writes } = ledger([], { paymentMethod: 503 });
+    const response = await tools.call("create_expense", {
+      ...create,
+      paymentMethodName: "생활비 카드",
+    });
+    expect(result(response)).toEqual({
+      error: { code: "ACCOUNTBOOK_UNAVAILABLE", message: expect.any(String) },
+    });
+    expect(writes().map(([, path]) => path)).toEqual(["payment-methods"]);
+  });
+
+  test("결제수단을 만든 뒤 지출이 실패하면 오류 옆에 만든 사실을 알린다", async () => {
+    for (const [status, code] of [
+      [400, "ACCOUNTBOOK_BAD_REQUEST"],
+      [503, "ACCOUNTBOOK_OUTCOME_UNKNOWN"],
+    ] as const) {
+      const args = { ...create, paymentMethodName: "생활비 카드" };
+      const fresh = result(
+        await ledger([], { expense: status }).tools.call("create_expense", args),
+      );
+      expect(fresh).toMatchObject({ error: { code }, paymentMethodCreated: true });
+      const known = ledger(["생활비 카드"], { expense: status });
+      expect(result(await known.tools.call("create_expense", args))).not.toHaveProperty(
+        "paymentMethodCreated",
+      );
+    }
+  });
+
+  test("목록은 표기만 다른 이름으로도 거르고 결제수단을 만들지 않는다", async () => {
+    const { tools, requests, writes } = ledger(["다른 카드", "KB Card"]);
+    await tools.call("list_expenses", { paymentMethodName: " kb  card " });
+    expect(requests.at(-1)?.url.pathname).toEndWith("/expenses");
+    expect(requests.at(-1)?.url.searchParams.get("paymentMethodId")).toBe(
+      "66666666-6666-4666-8666-666666666662",
+    );
+    await tools.call("list_expenses", {});
+    expect(requests.at(-1)?.url.searchParams.has("paymentMethodId")).toBe(false);
+    expect(writes()).toEqual([]);
+  });
+
+  test("목록에 없는 이름으로 거르면 지출을 조회하지 않고 고를 수 있는 이름을 알린다", async () => {
+    for (const [names, listed] of [
+      [["생활비 카드", "용돈 계좌"], "생활비 카드, 용돈 계좌"],
+      [[], "없음"],
+    ] as const) {
+      const { tools, requests } = ledger([...names]);
+      const { error } = result(await tools.call("list_expenses", { paymentMethodName: "없는 카드" }));
+      expect(error.code).toBe("ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND");
+      expect(error.message).toEndWith(`선택 가능한 이름: ${listed}`);
+      expect(requests.map((item) => item.method)).toEqual(["GET"]);
+    }
+  });
+});
+
 describe("MCP 가계부 도구", () => {
   test("삭제는 확인한 대상 필드를 모두 받고 한 건의 DELETE만 보낸다", async () => {
     const preview = {
@@ -562,8 +889,8 @@ describe("예산 요약 도구", () => {
     });
     expect(result(await tools.call("get_budget_summary", { month: "2026-10" }))).toEqual({
       month: "2026-10",
-      total: { spent: 300000, limit: 1000000 },
-      living: { spent: 120000, limit: 400000 },
+      total: { spent: 300000, limit: 1000000, remaining: 700000 },
+      living: { spent: 120000, limit: 400000, remaining: 280000 },
       allocationExceeded: false,
       items: [
         {
@@ -571,6 +898,7 @@ describe("예산 요약 도구", () => {
           name: "예시 항목 하나",
           limit: 600000,
           spent: 180000,
+          remaining: 420000,
           categories: [
             { uuid: INCOME_CATEGORY, name: "예시 수입" },
             { uuid: CATEGORY, name: "예시 분류" },
@@ -581,6 +909,7 @@ describe("예산 요약 도구", () => {
           name: "예시 항목 둘",
           limit: 0,
           spent: 0,
+          remaining: null,
           categories: [{ uuid: UNLISTED, name: null }],
         },
       ],
@@ -590,6 +919,68 @@ describe("예산 요약 도구", () => {
       `${BASE}/families/${FAMILY}/budget-items`,
       `${BASE}/families/${FAMILY}/categories`,
     ]);
+  });
+
+  // 전체, 생활비, 항목에 같은 한도와 쓴 돈을 넣고 세 자리의 남은 돈을 함께 본다.
+  async function remainings(line: { spent: number | string; limit: number | string }) {
+    const { tools } = budgetSetup({
+      summary: json({
+        ...summary([{ budgetItemUuid: ITEM_A, name: "예시", ...line }]),
+        total: line,
+        living: line,
+      }),
+    });
+    const response = result(await tools.call("get_budget_summary", { month: "2026-10" }));
+    return [response.total, response.living, response.items[0]].map((entry) => entry.remaining);
+  }
+
+  test("한도보다 적게 썼으면 남은 돈은 양수다", async () => {
+    expect(await remainings({ spent: 30000, limit: 100000 })).toEqual([70000, 70000, 70000]);
+  });
+
+  test("한도만큼 썼으면 남은 돈은 0 이다", async () => {
+    expect(await remainings({ spent: 100000, limit: 100000 })).toEqual([0, 0, 0]);
+  });
+
+  test("한도를 넘게 썼으면 남은 돈은 음수 그대로다", async () => {
+    expect(await remainings({ spent: 130000, limit: 100000 })).toEqual([-30000, -30000, -30000]);
+  });
+
+  test("한도가 0 이면 쓴 돈이 있든 없든 남은 돈은 null 이다", async () => {
+    expect(await remainings({ spent: 0, limit: 0 })).toEqual([null, null, null]);
+    expect(await remainings({ spent: "30000.00", limit: "0.00" })).toEqual([null, null, null]);
+  });
+
+  test("월 예산이 있는데 생활비 한도가 0 이면 생활비로 쓴 만큼 넘었다고 알려 준다", async () => {
+    const { tools } = budgetSetup({
+      summary: json({ ...summary(), living: { spent: 120000, limit: 0 } }),
+    });
+    const response = result(await tools.call("get_budget_summary", { month: "2026-10" }));
+    expect(response.total.remaining).toBe(700000);
+    expect(response.living).toEqual({ spent: 120000, limit: 0, remaining: -120000 });
+  });
+
+  test("소수 금액의 남은 돈은 부동소수점 오차 없이 둘째 자리까지다", async () => {
+    expect(await remainings({ spent: "0.10", limit: "0.30" })).toEqual([0.2, 0.2, 0.2]);
+  });
+
+  test("가족이 여럿인데 고르지 않으면 예산을 읽지 않고 가족 선택 오류로 끝난다", async () => {
+    const { tools, requests } = setup([
+      { uuid: FAMILY, name: "첫 가족" },
+      { uuid: CATEGORY, name: "둘째 가족" },
+    ]);
+    const response = await tools.call("get_budget_summary", { month: "2026-10" });
+    expect(response).toHaveProperty("isError", true);
+    expect(result(response).error.code).toBe("ACCOUNTBOOK_FAMILY_SELECTION");
+    expect(requests.map((request) => request.url)).toEqual([`${BASE}/families`]);
+  });
+
+  test("가족이 없으면 예산을 읽지 않고 가족 없음 오류로 끝난다", async () => {
+    const { tools, requests } = setup([]);
+    const response = await tools.call("get_budget_summary", { month: "2026-10" });
+    expect(response).toHaveProperty("isError", true);
+    expect(result(response).error.code).toBe("ACCOUNTBOOK_NO_FAMILY");
+    expect(requests.map((request) => request.url)).toEqual([`${BASE}/families`]);
   });
 
   test("한 자리 달은 앞자리 0 없이 요청한다", async () => {

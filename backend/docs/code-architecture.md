@@ -36,9 +36,10 @@
 | `family/` | 가족, 구성원, 역할. 다른 도메인이 쓰는 가족 권한 검사는 `application/access/` 에 있다 |
 | `invitation/` | 가족 초대 |
 | `category/` | 지출과 수입 카테고리, 기본 카테고리, 카테고리 캐시 |
-| `expense/` | 지출과 고치기 전 값 |
+| `paymentmethod/` | 가족이 함께 쓰는 결제수단. 가족의 권한 검사와 잠금 말고는 다른 업무 도메인을 부르지 않는다 |
+| `expense/` | 지출, 환급액, 고치기 전 값 |
 | `income/` | 수입 |
-| `recurring/` | 반복 지출과 반복 수입 설정, 자동 기록 |
+| `recurring/` | 반복 지출과 반복 수입 설정, 자동 기록, 확인하고 기록 |
 | `budgetitem/` | 예산 항목 |
 | `monthlygoal/` | 카테고리별 월 목표와 진행. 예산과 따로 저장한다([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
 | `installment/` | 할부 기록과 진행 계산. 다른 업무 도메인의 서비스를 부르지 않는다 |
@@ -81,6 +82,7 @@ flowchart LR
     family --> user
     family --> category
     expense --> category
+    expense --> paymentmethod
     income --> category
     recurring --> category
     recurring --> income

@@ -3,11 +3,13 @@ import { z } from "zod";
 import {
   AccountbookClient,
   AccountbookError,
+  expensePageSchema,
   recordIdentitySchema,
   responseData,
   safeError,
   transactionPageSchema,
 } from "./client.ts";
+import { addPaymentMethod, listPaymentMethods, paymentMethodKey } from "./payment-methods.ts";
 import { extractedDaySchema, type ExtractedDay } from "./screenshot-contracts.ts";
 import { normalizeText, sha256, validateDays } from "./screenshot-validation.ts";
 
@@ -45,12 +47,20 @@ type Candidate = {
   type: "expense" | "income";
   amount: number;
   description: string;
+  paymentMethodName: string | null;
   categoryName: string | null;
   categoryUuid: string | null;
   reviewReasons: string[];
   existingMatch: boolean;
   existingUuid: string | null;
   existingMatchKind: "exact" | "description-only" | null;
+};
+type ExistingRecord = {
+  uuid: string;
+  amount: number | string;
+  description: string | null;
+  date: string;
+  paymentMethodName?: string | null;
 };
 type Created = Pick<Candidate, "candidateId" | "date" | "type" | "amount"> & { uuid: string };
 
@@ -146,7 +156,7 @@ async function existingTransactions(
   type: "expense" | "income",
   date: string,
 ) {
-  const items: z.infer<typeof transactionPageSchema>["items"] = [];
+  const items: ExistingRecord[] = [];
   for (let page = 0; page < MAX_EXISTING_PAGES; page++) {
     const params = new URLSearchParams({
       size: "100",
@@ -156,7 +166,7 @@ async function existingTransactions(
     });
     const data = responseData(
       await client.request(`${root}/${type}s?${params}`),
-      transactionPageSchema,
+      type === "expense" ? expensePageSchema : transactionPageSchema,
     );
     items.push(...data.items);
     if (page + 1 >= data.totalPages) return items;
@@ -165,6 +175,16 @@ async function existingTransactions(
     "ACCOUNTBOOK_SUMMARY_LIMIT",
     "해당 날짜의 기존 내역이 너무 많아 중복을 확인할 수 없습니다.",
   );
+}
+
+// 서로 다른 표기를 한 번만 다루도록, 같은 이름끼리는 처음 나온 표기 하나만 남긴다.
+function paymentMethodNames(candidates: Candidate[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const { paymentMethodName } of candidates) {
+    const key = paymentMethodKey(paymentMethodName);
+    if (paymentMethodName && !names.has(key)) names.set(key, paymentMethodName);
+  }
+  return names;
 }
 
 export async function screenshotImport(
@@ -206,7 +226,7 @@ async function runImport(
   const defaultCategory = normalize(args.defaultCategoryName);
 
   const candidates: Candidate[] = [];
-  const bareDescriptions = new Map<string, string>();
+  const onScreen = new Map<string, { description: string; paymentMethod: string | null }>();
   const categoryIssues = new Map<string, string>();
   for (const day of validation.days.filter((item) => item.selectedForImport)) {
     for (const item of day.transactions) {
@@ -217,10 +237,12 @@ async function runImport(
       );
       if (!categoryName) categoryIssues.set(item.candidateId, "category_required");
       else if (matched.length !== 1) categoryIssues.set(item.candidateId, "category_not_found");
-      const description = item.paymentMethod
-        ? `${item.description} | ${item.paymentMethod}`
-        : item.description;
-      bareDescriptions.set(item.candidateId, item.description);
+      // Incomes have no payment method in the ledger, so theirs stays in the description.
+      const description =
+        item.type === "income" && item.paymentMethod
+          ? `${item.description} | ${item.paymentMethod}`
+          : item.description;
+      onScreen.set(item.candidateId, item);
       if (description.length > 1000) blockers.push(`${item.candidateId}:description_too_long`);
       candidates.push({
         candidateId: item.candidateId,
@@ -228,6 +250,7 @@ async function runImport(
         type: item.type,
         amount: item.amount,
         description,
+        paymentMethodName: item.type === "expense" ? item.paymentMethod : null,
         categoryName,
         categoryUuid: matched.length === 1 ? matched[0]!.uuid : null,
         reviewReasons: item.reviewReasons,
@@ -241,29 +264,65 @@ async function runImport(
 
   // The daily totals fix how many identical rows a day holds, so each existing record
   // accounts for one row and only the rows left over are written. Records entered by hand
-  // carry no payment method, so the bare description counts as well.
-  const existing = new Map<string, Awaited<ReturnType<typeof existingTransactions>>>();
+  // may carry no payment method, so the bare description counts as well.
+  const existing = new Map<string, ExistingRecord[]>();
   for (const candidate of candidates) {
     const key = `${candidate.type}:${candidate.date}`;
     if (!existing.has(key))
       existing.set(key, await existingTransactions(client, root, candidate.type, candidate.date));
   }
-  // Exact descriptions are paired first. Otherwise a row with a payment method could take
-  // the record that only a row without one can match, and that row would be written again.
+  // The most specific records are paired first. Otherwise a row could take the record that
+  // only another row can match, and that other row would be written again.
+  const rules: Array<
+    [
+      NonNullable<Candidate["existingMatchKind"]>,
+      (remote: ExistingRecord, text: string, candidate: Candidate) => boolean,
+    ]
+  > = [
+    [
+      "exact",
+      (remote, text, candidate) =>
+        text === candidate.description &&
+        paymentMethodKey(remote.paymentMethodName) === paymentMethodKey(candidate.paymentMethodName),
+    ],
+    [
+      // Expenses used to be stored as "description | payment method". The payment method of such
+      // a record is ignored, because it may have been picked later on the web.
+      "exact",
+      (_remote, text, candidate) => {
+        const prefix = `${candidate.description} | `;
+        return (
+          candidate.paymentMethodName !== null &&
+          text.startsWith(prefix) &&
+          paymentMethodKey(text.slice(prefix.length)) ===
+            paymentMethodKey(candidate.paymentMethodName)
+        );
+      },
+    ],
+    [
+      "description-only",
+      (_remote, text, candidate) => text === onScreen.get(candidate.candidateId)!.description,
+    ],
+    [
+      // The caller may have replaced the name on the screen with a similar one from the ledger,
+      // so an old record under another payment method is shown for confirmation, not written again.
+      "description-only",
+      (_remote, text, candidate) =>
+        candidate.paymentMethodName !== null && text.startsWith(`${candidate.description} | `),
+    ],
+  ];
   const claimed = new Set<string>();
-  for (const kind of ["exact", "description-only"] as const) {
+  for (const [kind, matches] of rules) {
     for (const candidate of candidates) {
       if (candidate.existingMatch) continue;
-      const wanted =
-        kind === "exact" ? candidate.description : bareDescriptions.get(candidate.candidateId);
       const match = existing
         .get(`${candidate.type}:${candidate.date}`)!
         .find(
           (remote) =>
             !claimed.has(remote.uuid) &&
             Number(remote.amount) === candidate.amount &&
-            normalizeText(remote.description ?? "") === wanted &&
-            remote.date.startsWith(candidate.date),
+            remote.date.startsWith(candidate.date) &&
+            matches(remote, normalizeText(remote.description ?? ""), candidate),
         );
       if (!match) continue;
       claimed.add(match.uuid);
@@ -304,7 +363,16 @@ async function runImport(
     })),
     candidates: candidates.map(visible),
   };
-  if (args.confirmBatchId === undefined) return preview;
+  const names = paymentMethodNames(pending);
+  if (args.confirmBatchId === undefined) {
+    const known = new Set(
+      names.size === 0
+        ? []
+        : (await listPaymentMethods(client, root)).map((item) => paymentMethodKey(item.name)),
+    );
+    const newPaymentMethods = [...names].filter(([key]) => !known.has(key)).map(([, name]) => name);
+    return { ...preview, newPaymentMethods };
+  }
 
   // The new ID is withheld: returning it would let a caller submit without a preview.
   if (args.confirmBatchId !== batchId)
@@ -321,6 +389,12 @@ async function runImport(
       { batchId, blockers },
     );
 
+  // Every payment method exists before the first transaction is sent. A failure here leaves
+  // no transaction behind, and adding the same name again returns the same payment method.
+  const paymentMethodUuids = new Map<string, string>();
+  for (const [key, name] of names)
+    paymentMethodUuids.set(key, (await addPaymentMethod(client, root, name)).uuid);
+
   const created: Created[] = [];
   for (const [index, candidate] of pending.entries()) {
     try {
@@ -331,6 +405,9 @@ async function runImport(
           amount: candidate.amount,
           description: candidate.description,
           date: `${candidate.date}T12:00:00`,
+          ...(candidate.paymentMethodName
+            ? { paymentMethodUuid: paymentMethodUuids.get(paymentMethodKey(candidate.paymentMethodName)) }
+            : {}),
         }),
         recordIdentitySchema,
       );

@@ -3,6 +3,8 @@
 `output: "file"`로 받은 `file`과 `count`를 해당 변수에 넣고 코드 실행 도구로 스크립트를 실행한다.
 가계부 도구를 코드 안에서 다시 호출하지 않고, 이미 받은 JSONL 파일만 읽는다.
 계산 결과는 총 건수, 전체 합계와 카테고리별 합계다.
+지출은 결제 금액(`amount`)이 아니라 환급액을 뺀 실부담액(`netAmount`)을 더한다. 수입에는 `netAmount` 칸이 없어 `amount`를 더한다.
+전액 환급받은 지출은 실부담액이 0원이다. 건수에는 들어간다.
 전체 합계(총지출)는 예산 제외 지출도 포함한다. 예산 대상 합계는 아래 「예산 대상 합계」 를 쓴다.
 
 ```python
@@ -16,8 +18,8 @@ count = 0
 with open(result_file, encoding="utf-8") as records:
     for line in records:
         record = json.loads(line)
-        amount = record["amount"]
-        if type(amount) is not int or amount <= 0:
+        amount = record.get("netAmount", record["amount"])
+        if type(amount) is not int or amount < 0:
             raise ValueError("정수 금액이 아닙니다")
         key = (record["categoryUuid"], record["categoryName"])
         totals[key] += amount
@@ -44,8 +46,8 @@ print(json.dumps({
 
 ```python
         record = json.loads(line)
-        amount = record["amount"]
-        if type(amount) is not int or amount <= 0:
+        amount = record.get("netAmount", record["amount"])
+        if type(amount) is not int or amount < 0:
             raise ValueError("정수 금액이 아닙니다")
         count += 1
         if record["countsTowardBudget"] is not True:

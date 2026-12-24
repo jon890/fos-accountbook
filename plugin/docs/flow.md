@@ -24,6 +24,7 @@ sequenceDiagram
   U->>A: 등록 명시
   A->>T: submit_screenshot_import(같은 내용, 묶음 ID)
   T->>B: 다시 검증하기 위해 기존 기록 조회
+  T->>B: 새로 등록할 지출의 결제수단 추가
   T->>B: 아직 등록되지 않은 거래만 차례로 등록
   T-->>A: 등록 결과
   A-->>U: 등록 건수
@@ -74,6 +75,8 @@ sequenceDiagram
 | 월 리포트의 절차, 실패 대응과 계산 규칙 | [월 소비 리포트 스펙](features/monthly-report/spec.md) |
 | 월말 리뷰와 월 목표 | [월말 지출 리뷰 설계](../../docs/features/spending-review/design.md) |
 | 반복 수입 | [반복 수입 설계](../../docs/features/recurring-income/design.md) |
+| 지출 환급액 | [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md) |
+| 지출의 결제수단 | [결제수단 설계](../../docs/features/payment-method/design.md) |
 
 ## 공통 상태와 실패 처리
 

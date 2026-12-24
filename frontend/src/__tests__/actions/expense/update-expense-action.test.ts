@@ -31,6 +31,7 @@ import { requireAuth, getSelectedFamilyUuid } from "@/lib/server/auth/auth-helpe
 import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
 import { updateExpense } from "@/services/expense/expense-service";
+import { ServerApiError } from "@/lib/server/api/types";
 
 const mockRequireAuth = requireAuth as jest.MockedFunction<typeof requireAuth>;
 const mockGetSelectedFamilyUuid = getSelectedFamilyUuid as jest.MockedFunction<
@@ -267,5 +268,62 @@ describe("updateExpenseAction", () => {
     await updateExpenseAction({ success: false, message: "", errors: {} }, formData);
 
     expect(mockUpdateExpense.mock.calls[0][2]).not.toHaveProperty("excludeFromBudget");
+  });
+
+  const initialState = { success: false, message: "", errors: {} };
+
+  it.each([
+    ["환급액과 날짜", { refundAmount: "49200", refundedOn: "2026-12-05" }, { refundAmount: 49200, refundedOn: "2026-12-05" }],
+    ["환급을 지우는 0원", { refundAmount: "0" }, { refundAmount: 0 }],
+  ])("%s만 보내도 수정으로 보고 서비스에 전달한다", async (_, fields, expected) => {
+    const result = await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", ...fields }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockUpdateExpense).toHaveBeenCalledWith("family-uuid", "test-uuid", expected);
+  });
+
+  it("환급 값이 없으면 서비스 요청 객체에 넣지 않는다", async () => {
+    await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", amount: "30000" }),
+    );
+
+    expect(mockUpdateExpense.mock.calls[0][2]).not.toHaveProperty("refundAmount");
+    expect(mockUpdateExpense.mock.calls[0][2]).not.toHaveProperty("refundedOn");
+  });
+
+  it.each([
+    ["음수 환급액", { refundAmount: "-1" }, "refundAmount"],
+    ["숫자가 아닌 환급액", { refundAmount: "abc" }, "refundAmount"],
+    ["날짜가 아닌 환급받은 날짜", { refundAmount: "1000", refundedOn: "2026-13-40" }, "refundedOn"],
+  ] as const)("%s은 저장하지 않고 그 칸의 오류를 돌려준다", async (_, fields, field) => {
+    const result = await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", ...fields }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.[field]).toHaveLength(1);
+    expect(mockUpdateExpense).not.toHaveBeenCalled();
+  });
+
+  it("창을 연 사이 늘어난 환급액보다 결제 금액이 작아 백엔드가 거절하면 그 이유를 보인다", async () => {
+    mockUpdateExpense.mockRejectedValueOnce(
+      new ServerApiError("환급액은 결제 금액보다 클 수 없습니다", 400, { code: "E005" }),
+    );
+
+    const result = await updateExpenseAction(
+      initialState,
+      createFormData({ expenseUuid: "test-uuid", familyUuid: "family-uuid", amount: "40000" }),
+    );
+
+    expect(result).toEqual({
+      success: false,
+      message: "환급액은 결제 금액보다 클 수 없습니다",
+      errors: {},
+    });
   });
 });

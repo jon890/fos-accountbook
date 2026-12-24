@@ -41,7 +41,7 @@
 | `type` | `expense`, `income` | 필수 |
 | `amount` | 양의 정수 | 원 단위. 9,999,999,999 이하 |
 | `description` | 문자열 | 화면의 거래 설명. 1~1000자 |
-| `paymentMethod` | 문자열 또는 `null` | 화면에 있을 때만. 200자 이하. 등록할 때 `설명 \| 결제수단` 으로 합친다 |
+| `paymentMethod` | 문자열 또는 `null` | 화면에 있을 때만. 50자 이하. 지출은 결제수단으로 따로 저장하고, 수입은 결제수단 칸이 없어 `설명 \| 결제수단` 으로 합친다 |
 | `categoryName` | 문자열 또는 `null` | 50자 이하. 없으면 `defaultCategoryName` 사용 |
 | `confidence` | 객체 | `amount`, `description`, `date` 별 `high`, `medium`, `low` |
 | `evidence` | 객체 | 화면에서 읽은 금액과 설명 원문. 묶음 ID 에 들어가지 않는다 |
@@ -65,7 +65,8 @@
 | `blockers` | 등록을 막는 사유 |
 | `warnings` | 확인이 필요한 사유 |
 | `days` | 날짜별 `status`, 화면 합계, 계산 합계와 수입·지출 건수 |
-| `candidates` | 선택된 거래의 `candidateId`, 날짜, 종류, 금액, 설명, 카테고리, `reviewReasons`, `existingMatch`, `existingUuid`, `existingMatchKind` |
+| `candidates` | 선택된 거래의 `candidateId`, 날짜, 종류, 금액, 설명, 결제수단(`paymentMethodName`), 카테고리, `reviewReasons`, `existingMatch`, `existingUuid`, `existingMatchKind` |
+| `newPaymentMethods` | 새로 등록할 지출의 결제수단 가운데 지금 목록에 없는 이름. 등록할 때 추가하며, 삭제한 이름이면 되살린다. 미리보기는 만들지 않는다 |
 
 `blockers` 가 없고 `pendingCount` 가 0이면 화면의 거래가 모두 이미 등록된 상태다.
 
@@ -93,7 +94,7 @@
 | `date_source_mismatch` | `dateSource` 와 `dateEvidence.yearSource` 가 다름 |
 | `inferred_year_too_old` | 연도를 추정했는데 날짜가 오늘보다 1년 이상 앞섬 |
 | `category_required`, `category_not_found` | 카테고리가 없거나 해당 거래 종류의 목록에서 하나로 정해지지 않음 |
-| `description_too_long` | 결제수단을 합친 설명이 1000자를 넘음 |
+| `description_too_long` | 수입에서 결제수단을 합친 설명이 1000자를 넘음 |
 | `too_many_transactions` | 선택된 거래가 100건을 넘음 |
 
 `warnings` 는 `partial_day_excluded`, `year_inferred_from_received_date`, `field_confidence_requires_review` 다.
@@ -103,7 +104,18 @@
 화면의 일별 합계가 맞으면 그 날짜에 같은 금액과 설명의 거래가 몇 건인지 정해진다.
 그래서 도구는 같은 날짜와 금액의 기존 기록 가운데 설명이 같은 것을 거래와 한 건씩 짝짓고, 짝이 지어진 거래의 `existingMatch` 를 `true` 로 둔다.
 
-- 결제수단까지 합친 설명이 같은 기록을 먼저 짝짓는다(`existingMatchKind: exact`). 남은 거래를 결제수단을 뺀 설명이 같은 기록과 짝짓는다(`description-only`).
+지출은 아래 순서로 짝짓는다.
+
+| 순서 | `existingMatchKind` | 짝이 되는 기록 |
+| --- | --- | --- |
+| 1 | `exact` | 설명과 결제수단 이름이 모두 같다. 둘 다 결제수단이 없는 것도 같다 |
+| 2 | `exact` | 설명이 옛 형식 `설명 \| 결제수단` 과 같다. 웹에서 나중에 골랐을 수 있으므로 기록에 달린 결제수단은 보지 않는다 |
+| 3 | `description-only` | 설명만 같다. 기록의 결제수단이 없거나 이름이 다르다 |
+| 4 | `description-only` | 옛 형식 `설명 \| 결제수단` 에서 결제수단만 다르다. 화면의 이름을 목록의 비슷한 이름으로 고쳐 보냈을 수 있다. 결제수단이 없는 거래에는 쓰지 않는다 |
+
+- 결제수단 이름은 가계부 서버처럼 공백을 정리하고 대소문자를 구별하지 않고 비교한다.
+- 수입은 결제수단까지 합친 설명이 같은 기록이 `exact`, 결제수단을 뺀 설명이 같은 기록이 `description-only` 다.
+- 설명과 금액이 같고 카드만 다른 두 거래도 한 건씩 짝지어 구별한다. 등록한 뒤 결제수단의 이름을 바꿔도 `description-only` 로 알아본다.
 - 기록 하나는 거래 한 건과만 짝이 된다. 같은 거래가 두 건이고 기록이 하나면 한 건만 등록한다.
 - 짝이 지어진 거래는 등록하지 않으며 카테고리 사유로 막지 않는다.
 - 설명을 다르게 적은 기존 기록은 같은 거래로 보지 못한다. 미리보기에서 사용자가 확인한다.
@@ -112,6 +124,7 @@
 ## 등록 결과
 
 등록 도구는 미리보기와 같은 검증을 처음부터 다시 하고, 화면 순서대로 한 건씩 등록한다.
+첫 거래를 보내기 전에 새로 등록할 지출의 결제수단을 모두 추가해 UUID 를 받는다. 추가가 실패하면 거래를 보내지 않고 그 오류 코드로 끝난다. 이미 추가한 결제수단은 남고, 다시 가져오면 같은 것을 쓴다.
 
 성공하면 `{ batchId, status: "completed", submitted, created }` 를 반환한다.
 새로 등록할 거래가 없으면 등록 요청 없이 `submitted: 0` 으로 성공한다.
@@ -124,7 +137,7 @@
 | `ACCOUNTBOOK_IMPORT_NOT_SUBMITTABLE` | `blockers` 가 있음 | `batchId`, `blockers` |
 | `ACCOUNTBOOK_IMPORT_PARTIAL` | 등록 도중 요청이 실패함 | `batchId`, `cause`, `created`, `uncertain`, `notSubmitted` |
 
-- `ACCOUNTBOOK_IMPORT_PARTIAL` 을 뺀 오류는 이 호출에서 등록 요청을 하나도 보내지 않는다.
+- `ACCOUNTBOOK_IMPORT_PARTIAL` 을 뺀 오류는 이 호출에서 거래를 하나도 등록하지 않는다.
 - 불일치 오류는 새 묶음 ID 를 알려 주지 않는다. 묶음 ID 는 미리보기에서만 얻는다. 기존 기록이 달라지면 묶음 ID 도 달라지므로, 앞서 확인한 ID 로 다시 보내면 불일치 오류다.
 - 기존 기록 조회가 날짜당 100페이지를 넘으면 `ACCOUNTBOOK_SUMMARY_LIMIT` 로 중단한다.
 
