@@ -6,20 +6,22 @@ const WARNING_BUDGET_PCT = 30;
 const BAR_SCALE_FLOOR_RATIO = 0.5;
 
 interface BudgetCategoryBarsProps {
-  items: CategoryBreakdownItem[];
-  budget: number;
+  /** null 은 조회 실패 */
+  items: CategoryBreakdownItem[] | null;
+  /** null 은 예산을 모름. 예산 대비 비율을 숨긴다 */
+  budget: number | null;
 }
 
 export function BudgetCategoryBars({
   items,
   budget,
 }: BudgetCategoryBarsProps) {
-  const top5 = [...items]
+  const top5 = [...(items ?? [])]
     .sort((a, b) => b.totalAmount - a.totalAmount)
     .slice(0, 5);
 
   const maxAmount = top5[0]?.totalAmount ?? 0;
-  const barBase = Math.max(maxAmount, budget * BAR_SCALE_FLOOR_RATIO);
+  const barBase = Math.max(maxAmount, (budget ?? 0) * BAR_SCALE_FLOOR_RATIO);
 
   if (top5.length === 0) {
     return (
@@ -27,7 +29,9 @@ export function BudgetCategoryBars({
         <p className="text-sm font-semibold text-fg mb-1">카테고리 top 5</p>
         <p className="text-xs text-fg-muted mb-4">이번 달 지출이 큰 순</p>
         <p className="text-sm text-fg-muted text-center py-6">
-          이번 달 지출이 아직 없어요
+          {items === null
+            ? "카테고리별 지출을 불러오지 못했어요"
+            : "이번 달 지출이 아직 없어요"}
         </p>
       </div>
     );
@@ -42,7 +46,7 @@ export function BudgetCategoryBars({
         {top5.map((item) => {
           const tone = getCategoryTone(item.name);
           const budgetPct =
-            budget > 0 ? Math.round((item.totalAmount / budget) * 100) : 0;
+            budget !== null && budget > 0 ? Math.round((item.totalAmount / budget) * 100) : 0;
           const barWidthPct =
             barBase > 0
               ? Math.min(Math.round((item.totalAmount / barBase) * 100), 100)
@@ -77,12 +81,14 @@ export function BudgetCategoryBars({
                     style={{ width: `${barWidthPct}%`, background: tone.fg }}
                   />
                 </div>
-                <div className="mt-1 flex justify-between text-xs text-fg-muted">
-                  <span>예산의 {budgetPct}%</span>
-                  {budgetPct >= WARNING_BUDGET_PCT && (
-                    <span className="text-expense font-semibold">↑ 많음</span>
-                  )}
-                </div>
+                {budget !== null && (
+                  <div className="mt-1 flex justify-between text-xs text-fg-muted">
+                    <span>예산의 {budgetPct}%</span>
+                    {budgetPct >= WARNING_BUDGET_PCT && (
+                      <span className="text-expense font-semibold">↑ 많음</span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           );

@@ -25,6 +25,7 @@ export function NotificationList({
 }: NotificationListProps) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [markingAllRead, setMarkingAllRead] = useState(false);
 
   useEffect(() => {
@@ -32,11 +33,16 @@ export function NotificationList({
 
     const fetchNotifications = async () => {
       setLoading(true);
-      const result = await getNotificationsAction(familyUuid);
-      if (result.success && result.data) {
-        setNotifications(result.data.notifications);
+      try {
+        const result = await getNotificationsAction(familyUuid);
+        setNotifications(result.success ? result.data.notifications : []);
+        setFailed(!result.success);
+      } catch {
+        setNotifications([]);
+        setFailed(true);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchNotifications();
@@ -99,7 +105,12 @@ export function NotificationList({
 
       {/* 알림 목록 */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {recentNotifications.length === 0 ? (
+        {failed && (
+          <p className="p-6 text-center text-sm text-fg-muted md:p-8">
+            알림을 불러오지 못했어요
+          </p>
+        )}
+        {!failed && recentNotifications.length === 0 && (
           <div className="p-6 text-center md:p-8">
             <div className="w-16 h-16 rounded-full bg-brand-50 mx-auto mb-3 flex items-center justify-center">
               <Bell className="w-8 h-8 text-brand-500 opacity-85" />
@@ -107,7 +118,8 @@ export function NotificationList({
             <p className="text-sm font-semibold text-fg">알림이 없어요</p>
             <p className="text-xs text-fg-muted mt-1">예산 80% / 100% 초과 시 알려드릴게요</p>
           </div>
-        ) : (
+        )}
+        {recentNotifications.length > 0 && (
           <div data-slot="notification-list" className="divide-y">
             {recentNotifications.map((notification) => (
               <NotificationItem
