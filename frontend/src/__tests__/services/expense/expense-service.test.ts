@@ -78,4 +78,39 @@ describe("expense-service", () => {
       expect.objectContaining({ schema: getExpensesResponseSchema }),
     );
   });
+
+  it("등록 요청에 환급액과 환급받은 날짜를 시각 없이 그대로 보낸다", async () => {
+    await createExpense("family-1", {
+      amount: 69200,
+      categoryId: "category-1",
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+
+    expect(mockServerApiPost.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ amount: 69200, refundAmount: 49200, refundedOn: "2026-12-05" }),
+    );
+  });
+
+  it("환급을 적지 않은 등록은 환급 필드를 보내지 않는다", async () => {
+    await createExpense("family-1", { amount: 1000, categoryId: "category-1" });
+
+    expect(mockServerApiPost.mock.calls[0][1]).not.toHaveProperty("refundAmount");
+    expect(mockServerApiPost.mock.calls[0][1]).not.toHaveProperty("refundedOn");
+  });
+
+  it("환급만 고치면 결제 금액과 결제한 날짜를 보내지 않는다", async () => {
+    await updateExpense("family-1", "expense-1", { refundAmount: 49200, refundedOn: "2026-12-05" });
+
+    expect(mockServerApiPut).toHaveBeenCalledWith("/families/family-1/expenses/expense-1", {
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+  });
+
+  it("환급을 지우는 0원을 빠뜨리지 않고 보낸다", async () => {
+    await updateExpense("family-1", "expense-1", { refundAmount: 0 });
+
+    expect(mockServerApiPut).toHaveBeenCalledWith("/families/family-1/expenses/expense-1", { refundAmount: 0 });
+  });
 });

@@ -18,6 +18,9 @@ const expenseItem = {
   categoryUuid: CATEGORY_UUID,
   category: null,
   amount: 12500,
+  refundAmount: 2500,
+  refundedOn: "2026-10-05",
+  netAmount: 10000,
   description: null,
   date: "2026-10-01T12:30:00",
   excludeFromBudget: false,
@@ -59,6 +62,31 @@ describe("지출, 수입 목록 응답 스키마", () => {
 
     expect(failedPaths(result)).toEqual([]);
     expect(result.data?.items[0]).toEqual(expenseItem);
+  });
+
+  it("환급 필드가 없는 이전 백엔드의 응답은 환급이 없는 지출로 채운다", () => {
+    const oldItem = without(without(without(expenseItem, "refundAmount"), "refundedOn"), "netAmount");
+
+    const result = getExpensesResponseSchema.safeParse(page([oldItem]));
+
+    expect(failedPaths(result)).toEqual([]);
+    expect(result.data?.items[0]).toEqual({
+      ...oldItem, refundAmount: 0, refundedOn: null, netAmount: 12500,
+    });
+  });
+
+  it("전액 환급이면 실부담액 0원을 결제 금액으로 바꾸지 않는다", () => {
+    const result = getExpensesResponseSchema.safeParse(
+      page([{ ...expenseItem, refundAmount: 12500, netAmount: 0 }]),
+    );
+
+    expect(result.data?.items[0].netAmount).toBe(0);
+  });
+
+  it("수입에는 실부담액을 만들지 않는다", () => {
+    const result = getIncomesResponseSchema.safeParse(page([incomeItem]));
+
+    expect(result.data?.items[0]).not.toHaveProperty("netAmount");
   });
 
   it("수입 카테고리의 null icon 을 통과시키고 화면이 쓰지 않는 type 은 버린다", () => {

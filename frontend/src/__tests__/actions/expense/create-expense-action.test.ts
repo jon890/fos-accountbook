@@ -101,4 +101,22 @@ describe("createExpenseAction", () => {
 
     expect(mockCreateExpense.mock.calls[0][1]).not.toHaveProperty("excludeFromBudget");
   });
+
+  it("환급액과 날짜를 서비스 요청에 전달하고, 없으면 넣지 않는다", async () => {
+    mockGetSelectedFamilyUuid.mockResolvedValue("family-1");
+    const formData = new FormData();
+    formData.append("familyUuid", "family-1");
+    formData.append("amount", "69200");
+    formData.append("categoryId", "category-1");
+    await createExpenseAction({ success: false, message: "", errors: {} }, formData);
+    formData.append("refundAmount", "49200");
+    formData.append("refundedOn", "2026-12-05");
+    await createExpenseAction({ success: false, message: "", errors: {} }, formData);
+
+    expect(mockCreateExpense.mock.calls[0][1]).not.toHaveProperty("refundAmount");
+    expect(mockCreateExpense.mock.calls[0][1]).not.toHaveProperty("refundedOn");
+    expect(mockCreateExpense.mock.calls[1][1]).toEqual(
+      expect.objectContaining({ amount: 69200, refundAmount: 49200, refundedOn: "2026-12-05" }),
+    );
+  });
 });

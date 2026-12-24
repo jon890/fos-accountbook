@@ -207,6 +207,8 @@ const recurringExpenses = [
 
 const RECURRING_INCOME_UUID = "66666666-6666-4666-8666-666666666661";
 let recurringIncomes = [];
+// 수정 요청을 반영한 지출. transactions.expenses 는 초기값이다
+let expenses = transactions.expenses;
 
 function toRecurringIncome(body, previous) {
   const categoryUuid = body?.categoryUuid ?? previous?.categoryUuid;
@@ -320,6 +322,7 @@ const server = createServer(async (request, response) => {
     categorySummaryIsEmpty = false;
     budgetIsConfigured = true;
     recurringIncomes = [];
+    expenses = transactions.expenses;
     recurringIncomeNotificationIsShown = false;
     families = [family];
     defaultFamilyUuid = FAMILY_UUID;
@@ -462,6 +465,23 @@ const server = createServer(async (request, response) => {
         updatedAt: createdAt,
       },
     });
+    return;
+  }
+  const updatedExpense = method === "PUT"
+    ? expenses.find((expense) => pathname === `/api/v1/families/${FAMILY_UUID}/expenses/${expense.uuid}`)
+    : undefined;
+  if (updatedExpense) {
+    const body = await readJson(request);
+    createdTransactions.push({ path: pathname, method, body });
+    // 백엔드처럼 보내지 않은 값은 남기고, 환급액이 0 이면 날짜를 지우고, 실부담액을 계산해 준다
+    const merged = { refundAmount: 0, refundedOn: null, ...updatedExpense, ...body };
+    const saved = {
+      ...merged,
+      refundedOn: merged.refundAmount > 0 ? merged.refundedOn : null,
+      netAmount: merged.amount - merged.refundAmount,
+    };
+    expenses = expenses.map((expense) => (expense.uuid === saved.uuid ? saved : expense));
+    sendJson(response, 200, { success: true, data: saved });
     return;
   }
   if (method === "GET" && pathname === "/api/v1/families") {
@@ -618,8 +638,8 @@ const server = createServer(async (request, response) => {
     sendJson(response, 200, {
       success: true,
       data: {
-        items: transactionsAreEmpty ? [] : transactions.expenses,
-        totalElements: transactionsAreEmpty ? 0 : transactionTotalElements ?? transactions.expenses.length,
+        items: transactionsAreEmpty ? [] : expenses,
+        totalElements: transactionsAreEmpty ? 0 : transactionTotalElements ?? expenses.length,
         totalPages: 1,
         currentPage: 0,
       },

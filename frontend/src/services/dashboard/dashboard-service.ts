@@ -2,6 +2,7 @@ import { dailyStatsResponseSchema } from "@/lib/schemas/responses/calendar";
 import { categoryBreakdownResponseSchema } from "@/lib/schemas/responses/dashboard";
 import { getExpensesResponseSchema } from "@/lib/schemas/responses/transaction";
 import { getDatePartsInTimezone } from "@/lib/utils/date-timezone";
+import { getNetAmount } from "@/lib/utils/net-amount";
 import { serverApiGet } from "@/lib/server/api/client";
 import {
   getCachedDashboardStats,
@@ -85,7 +86,7 @@ export async function getRecentExpenses(
     return {
       id: expense.uuid,
       uuid: expense.uuid,
-      amount: String(expense.amount),
+      amount: String(getNetAmount(expense)),
       description: expense.description || null,
       date: expense.date,
       category: {

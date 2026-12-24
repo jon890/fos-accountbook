@@ -5,6 +5,7 @@ import type {
   CreateExpenseRequest,
   GetExpensesParams,
   GetExpensesResponse,
+  UpdateExpenseRequest,
 } from "@/types/expense";
 
 export async function createExpense(
@@ -15,6 +16,8 @@ export async function createExpense(
     categoryId: string;
     date?: string;
     excludeFromBudget?: boolean;
+    refundAmount?: number;
+    refundedOn?: string;
   }
 ): Promise<void> {
   // 날짜가 없으면 보내지 않는다. 백엔드가 한국 시간의 지금으로 채운다.
@@ -29,6 +32,8 @@ export async function createExpense(
   if (data.excludeFromBudget !== undefined) {
     requestBody.excludeFromBudget = data.excludeFromBudget;
   }
+  if (data.refundAmount !== undefined) requestBody.refundAmount = data.refundAmount;
+  if (data.refundedOn) requestBody.refundedOn = data.refundedOn;
   await serverApiPost<void>(`/families/${familyUuid}/expenses`, requestBody);
 }
 
@@ -69,21 +74,19 @@ export async function updateExpense(
     categoryId?: string;
     date?: string;
     excludeFromBudget?: boolean;
+    refundAmount?: number;
+    refundedOn?: string;
   }
 ): Promise<void> {
-  const updateData: {
-    categoryUuid?: string;
-    amount?: number;
-    description?: string;
-    date?: string;
-    excludeFromBudget?: boolean;
-  } = {};
+  const updateData: UpdateExpenseRequest = {};
 
   if (data.categoryId) updateData.categoryUuid = data.categoryId;
   if (data.amount !== undefined) updateData.amount = data.amount;
   if (data.description !== undefined) updateData.description = data.description;
   if (data.date) updateData.date = new Date(data.date).toISOString();
   if (data.excludeFromBudget !== undefined) updateData.excludeFromBudget = data.excludeFromBudget;
+  if (data.refundAmount !== undefined) updateData.refundAmount = data.refundAmount;
+  if (data.refundedOn) updateData.refundedOn = data.refundedOn;
 
   await serverApiPut<void>(`/families/${familyUuid}/expenses/${expenseUuid}`, updateData);
 }

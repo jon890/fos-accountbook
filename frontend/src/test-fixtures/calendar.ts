@@ -10,6 +10,9 @@ export function calendarExpense(overrides: Partial<Expense> = {}): Expense {
     categoryUuid: "category-1",
     category: null,
     amount: 32000,
+    refundAmount: 0,
+    refundedOn: null,
+    netAmount: (overrides.amount ?? 32000) - (overrides.refundAmount ?? 0),
     description: "점심",
     date: "2026-09-14T12:00:00",
     excludeFromBudget: false,
@@ -21,13 +24,16 @@ export function calendarExpense(overrides: Partial<Expense> = {}): Expense {
 
 export function calendarIncome(overrides: Partial<Income> = {}): Income {
   return {
-    ...calendarExpense(),
     uuid: "income-1",
+    userUuid: "wife",
+    familyUuid: "family-1",
     categoryUuid: "category-2",
     category: null,
     amount: 50000,
     description: "보너스",
     date: "2026-09-14T09:00:00",
+    createdAt: "2026-09-14T12:00:00",
+    updatedAt: "2026-09-14T12:00:00",
     ...overrides,
   };
 }

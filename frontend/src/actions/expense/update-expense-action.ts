@@ -2,11 +2,13 @@
 
 import { toFormFailure, type WithErrorCode } from "@/actions/_form-state";
 import { ActionError } from "@/lib/errors";
+import { ServerApiError } from "@/lib/server/api/types";
 import { requireAuth } from "@/lib/server/auth/auth-helpers";
 import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { updateExpense } from "@/services/expense/expense-service";
 import type { UpdateExpenseFormState } from "@/types/expense";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
+import { pickRefundFields, readRefundFields, refundFieldsSchema } from "./_schemas";
 import { z } from "zod";
 
 // 지출 수정 스키마 (모든 필드가 선택적)
@@ -18,6 +20,7 @@ const updateExpenseSchema = z.object({
   categoryId: z.string().min(1, "카테고리를 선택해주세요").optional(),
   date: z.string().optional(),
   excludeFromBudget: z.boolean().optional(),
+  ...refundFieldsSchema,
 });
 
 export async function updateExpenseAction(
@@ -38,6 +41,7 @@ export async function updateExpenseAction(
         formData.has("excludeFromBudget")
           ? formData.get("excludeFromBudget") === "true"
           : undefined,
+      ...readRefundFields(formData),
     };
 
     const validatedFields = updateExpenseSchema.safeParse(rawData);
@@ -51,6 +55,7 @@ export async function updateExpenseAction(
 
     const { expenseUuid, familyUuid: screenFamilyUuid, amount, description, categoryId, date, excludeFromBudget } =
       validatedFields.data;
+    const refund = pickRefundFields(validatedFields.data);
 
     const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
@@ -59,7 +64,8 @@ export async function updateExpenseAction(
       amount !== undefined ||
       description !== undefined ||
       Boolean(date) ||
-      excludeFromBudget !== undefined;
+      excludeFromBudget !== undefined ||
+      Object.keys(refund).length > 0;
 
     if (!hasExpenseChanges) {
       return { success: false, message: "수정할 내용이 없습니다", errors: {} };
@@ -71,6 +77,7 @@ export async function updateExpenseAction(
       categoryId,
       date,
       ...(excludeFromBudget === undefined ? {} : { excludeFromBudget }),
+      ...refund,
     };
 
     await updateExpense(familyUuid, expenseUuid, expenseData);
@@ -81,6 +88,10 @@ export async function updateExpenseAction(
   } catch (error) {
     if (error instanceof ActionError) {
       return { ...toFormFailure(error, error.message), errors: {} };
+    }
+    // 백엔드 400 은 사용자에게 보일 이유를 담는다. 창을 연 사이 바뀐 환급액보다 결제 금액이 작을 때가 그렇다
+    if (error instanceof ServerApiError && error.status === 400) {
+      return { success: false, message: error.message, errors: {} };
     }
     return {
       success: false,
