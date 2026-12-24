@@ -97,8 +97,9 @@ export function PaymentMethodNameDialog({
   const description = paymentMethod
     ? "지난 지출에도 새 이름이 보여요"
     : "가족이 함께 쓰는 목록에 더해요";
+  // 저장하는 동안 닫고 다른 창을 열면 늦게 온 응답이 새 창을 닫는다. 응답을 받을 때까지 열어 둔다
   const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
+    if (!open && !isSaving) onClose();
   };
 
   const form = (

@@ -757,6 +757,66 @@ describe("EditTransactionDialog", () => {
     expect(screen.queryByRole("button", { name: /수정/ })).not.toBeInTheDocument();
   });
 
+  describe("응답을 기다리는 동안", () => {
+    const dialog = { open: true, onOpenChange, type: "expense", transaction: mockExpense } as const;
+
+    it("저장 중에는 Esc 와 닫기 버튼으로 닫히지 않아, 실패하면 이유를 알리고 고친 메모가 남는다", async () => {
+      const user = userEvent.setup();
+      const update = createDeferredUpdate();
+      mockUpdateExpense.mockReturnValueOnce(update.promise);
+      render(<EditTransactionDialog {...dialog} />);
+      const memo = await screen.findByLabelText("메모");
+      await user.type(memo, " 회식");
+      await user.click(screen.getByRole("button", { name: "지출 수정" }));
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: /close/i }));
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await act(async () => update.resolve({ success: false, message: "수정 실패", errors: {} }));
+      expect(toast.error).toHaveBeenCalledWith("수정 실패");
+      expect(memo).toHaveValue("점심 회식");
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("삭제 중에는 닫히지 않아, 늦은 응답이 그 사이 연 다른 거래의 창을 닫지 않는다", async () => {
+      const user = userEvent.setup();
+      let finish!: () => void;
+      jest.mocked(deleteExpenseAction).mockReturnValueOnce(
+        new Promise((resolve) => (finish = () => resolve({ success: true, data: undefined }))),
+      );
+      render(<EditTransactionDialog {...dialog} />);
+      await user.click(await screen.findByRole("button", { name: "삭제" }));
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "삭제" }));
+      // 첫 Esc 는 확인창을, 둘째 Esc 는 수정 창을 닫으려 한다
+      await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await act(async () => finish());
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("저장 중에 가족이 달라 닫힌 창을 다시 열어도 Esc 로 닫을 수 있다", async () => {
+      const user = userEvent.setup();
+      const update = createDeferredUpdate();
+      mockUpdateExpense.mockReturnValueOnce(update.promise);
+      const { rerender } = render(<EditTransactionDialog {...dialog} />);
+      onOpenChange.mockImplementationOnce(() => rerender(<EditTransactionDialog {...dialog} open={false} />));
+      await user.click(await screen.findByRole("button", { name: "지출 수정" }));
+      await act(async () =>
+        update.resolve({ success: false, message: "가족이 바뀌었습니다", errors: {}, errorCode: "F003" } as never),
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      rerender(<EditTransactionDialog {...dialog} />);
+      await screen.findByLabelText("메모");
+      onOpenChange.mockClear();
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
   describe("환급", () => {
     // 한국 시간 2026-12-06 00:30. UTC 로는 아직 12월 5일이다
     const now = new Date("2026-12-05T15:30:00Z");

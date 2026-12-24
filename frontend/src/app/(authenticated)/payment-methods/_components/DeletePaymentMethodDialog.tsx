@@ -49,8 +49,13 @@ export function DeletePaymentMethodDialog({
     }
   }
 
+  // 삭제하는 동안 닫고 다른 창을 열면 늦게 온 응답이 새 창을 닫는다. 응답을 받을 때까지 열어 둔다
+  function handleOpenChange(open: boolean) {
+    if (!open && !isDeleting) onClose();
+  }
+
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog open onOpenChange={handleOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>결제수단을 삭제할까요?</AlertDialogTitle>

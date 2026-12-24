@@ -284,6 +284,23 @@ describe("AddTransactionDialog", () => {
     }
   });
 
+  it("저장 중에는 Esc 와 닫기 버튼으로도 닫히지 않는다", async () => {
+    const { useActionState } = jest.requireMock("react");
+    useActionState.mockImplementation((action: unknown, initialState: unknown) => [initialState, action, true]);
+
+    try {
+      const user = userEvent.setup();
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("radio", { name: "식비" });
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: /close/i }));
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+    } finally {
+      useActionState.mockImplementation((action: unknown, initialState: unknown) => [initialState, action, false]);
+    }
+  });
+
   it("정기 등록 토글 클릭 → 정기 지출 추가 버튼 + 이름/납부일 필드 표시", async () => {
     const user = userEvent.setup();
     render(

@@ -31,6 +31,7 @@ import { parseRecurringExpenseForm } from "@/components/transactions/dialogs/rec
 import { DETACHED_FORM } from "@/components/transactions/forms/detached-form";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useDialogBusy, useReportBusy } from "@/hooks/useDialogBusy";
 import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { useRecurringExpenseSchedule } from "@/hooks/useRecurringExpenseSchedule";
 import { useRefundFields } from "@/hooks/useRefundFields";
@@ -144,12 +145,14 @@ export function AddTransactionDialog({
 }: AddTransactionDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const sheetStyle = useTransactionSheetViewport(open, isDesktop);
+  const { onBusyChange, handleOpenChange } = useDialogBusy(onOpenChange);
 
   // open && <Body /> — useActionState / useState 자동 reset 으로 stale state 회피 (PR #233 패턴)
   const body = open ? (
     <AddTransactionDialogBody
       key={defaultDate ?? "today"}
       onOpenChange={onOpenChange}
+      onBusyChange={onBusyChange}
       defaultType={defaultType}
       defaultDate={defaultDate}
     />
@@ -157,7 +160,7 @@ export function AddTransactionDialog({
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[90dvh] max-w-[720px] flex flex-col overflow-hidden bg-bg-elev">
           <DialogHeader>
             <DialogTitle>거래 추가</DialogTitle>
@@ -169,7 +172,7 @@ export function AddTransactionDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="bottom"
         style={sheetStyle}
@@ -186,12 +189,14 @@ export function AddTransactionDialog({
 
 interface AddTransactionDialogBodyProps {
   onOpenChange: (open: boolean) => void;
+  onBusyChange: (isBusy: boolean) => void;
   defaultType: TransactionType;
   defaultDate?: string;
 }
 
 function AddTransactionDialogBody({
   onOpenChange,
+  onBusyChange,
   defaultType,
   defaultDate,
 }: AddTransactionDialogBodyProps) {
@@ -343,6 +348,7 @@ function AddTransactionDialogBody({
 
   const isPending =
     isExpensePending || isIncomePending || isRecurringPending || isRecurringIncomePending;
+  useReportBusy(isPending, onBusyChange);
   const missingField = getMissingField({
     type: activeType,
     amount,

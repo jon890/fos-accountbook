@@ -44,6 +44,7 @@ import { parseRecurringExpenseForm } from "@/components/transactions/dialogs/rec
 import { DETACHED_FORM } from "@/components/transactions/forms/detached-form";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useDialogBusy, useReportBusy } from "@/hooks/useDialogBusy";
 import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { useRecurringExpenseSchedule } from "@/hooks/useRecurringExpenseSchedule";
 import { useRefundFields } from "@/hooks/useRefundFields";
@@ -130,6 +131,7 @@ export function EditTransactionDialog({
 }: EditTransactionDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const sheetStyle = useTransactionSheetViewport(open, isDesktop);
+  const { onBusyChange, handleOpenChange } = useDialogBusy(onOpenChange);
 
   const title =
     type === "expense"
@@ -144,12 +146,13 @@ export function EditTransactionDialog({
       transaction={transaction}
       familyUuid={familyUuid}
       onOpenChange={onOpenChange}
+      onBusyChange={onBusyChange}
     />
   ) : null;
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[90dvh] max-w-[720px] flex flex-col overflow-hidden bg-bg-elev">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -161,7 +164,7 @@ export function EditTransactionDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="bottom"
         style={sheetStyle}
@@ -181,6 +184,7 @@ interface EditTransactionDialogBodyProps {
   transaction: TransactionUnion;
   familyUuid?: string;
   onOpenChange: (open: boolean) => void;
+  onBusyChange: (isBusy: boolean) => void;
 }
 
 function EditTransactionDialogBody({
@@ -188,6 +192,7 @@ function EditTransactionDialogBody({
   transaction,
   familyUuid,
   onOpenChange,
+  onBusyChange,
 }: EditTransactionDialogBodyProps) {
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
@@ -308,6 +313,7 @@ function EditTransactionDialogBody({
 
   const isRecurringTransaction = type === "recurring";
   const isPending = isExpensePending || isIncomePending || isRecurringPending;
+  useReportBusy(isPending || isDeleting, onBusyChange);
   const missingField = getMissingField({
     type,
     amount,
