@@ -7,6 +7,11 @@
 import { createInvitationLinkAction } from "@/actions/invitation/create-invitation-link-action";
 import { deleteInvitationAction } from "@/actions/invitation/delete-invitation-action";
 import { getActiveInvitationsAction } from "@/actions/invitation/get-active-invitations-action";
+import {
+  useFamilyAtOpen,
+  useScreenFamily,
+} from "@/components/families/screen-family";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ErrorCode } from "@/lib/errors/error-code";
 import type { InvitationInfo } from "@/types/invitation";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -26,7 +32,7 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface InviteFamilyDialogProps {
@@ -39,37 +45,55 @@ export function InviteFamilyDialog({
   onOpenChange,
 }: InviteFamilyDialogProps) {
   const [isCreating, setIsCreating] = useState(false);
-  const [invitations, setInvitations] = useState<InvitationInfo[]>([]);
+  const screenFamily = useScreenFamily();
+  const familyAtOpen = useFamilyAtOpen(open);
+  // 복사는 서버를 거치지 않는다. 창을 닫았다 열거나 창 뒤의 화면이 바뀌어도 화면의 가족 링크만 보이게 어느 가족의 목록인지 함께 둔다
+  const [loaded, setLoaded] = useState<{
+    familyUuid: string;
+    invitations: InvitationInfo[];
+  } | null>(null);
+  const invitations =
+    loaded?.familyUuid === screenFamily ? loaded.invitations : [];
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const requestVersion = useRef(0);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(false);
+
+  /** @param afterChange 만들거나 지운 뒤면 true. 이미 끝난 일을 저장하지 않았다고 알리지 않고 창만 닫는다 */
+  const loadInvitations = async (afterChange = false) => {
+    const version = requestVersion.current;
+    try {
+      const result = await getActiveInvitationsAction(familyAtOpen);
+      if (version !== requestVersion.current) {
+        return;
+      }
+      if (result.success) {
+        setLoaded({ familyUuid: familyAtOpen, invitations: result.data });
+      } else if (afterChange && result.error.code === ErrorCode.NOT_FAMILY_MEMBER) {
+        // 닫힌 뒤에 이어질 복사도 멈춘다
+        requestVersion.current += 1;
+        onOpenChange(false);
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
+        toast.error(result.error.message);
+      }
+    } catch {
+      if (version === requestVersion.current) {
+        toast.error("초대 목록을 불러오지 못했습니다");
+      }
+    }
+  };
+  const loadOnOpen = useEffectEvent(loadInvitations);
 
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    const version = ++requestVersion.current;
-    const fetchInvitations = async () => {
-      try {
-        const result = await getActiveInvitationsAction();
-        if (version !== requestVersion.current) {
-          return;
-        }
-        if (result.success) {
-          setInvitations(result.data);
-        } else {
-          toast.error(result.error.message);
-        }
-      } catch {
-        if (version === requestVersion.current) {
-          toast.error("초대 목록을 불러오지 못했습니다");
-        }
-      }
+    requestVersion.current += 1;
+    const load = async () => {
+      await loadOnOpen();
     };
-
-    void fetchInvitations();
+    void load();
     return () => {
       requestVersion.current += 1;
     };
@@ -85,44 +109,25 @@ export function InviteFamilyDialog({
     };
   }, []);
 
-  const loadInvitations = async () => {
-    const version = requestVersion.current;
-    try {
-      const result = await getActiveInvitationsAction();
-      if (version !== requestVersion.current) {
-        return;
-      }
-      if (result.success) {
-        setInvitations(result.data);
-      } else {
-        toast.error(result.error.message);
-      }
-    } catch {
-      if (version === requestVersion.current) {
-        toast.error("초대 목록을 불러오지 못했습니다");
-      }
-    }
-  };
-
   const handleCreateInvitation = async () => {
     const version = requestVersion.current;
     setIsCreating(true);
     try {
-      const result = await createInvitationLinkAction();
+      const result = await createInvitationLinkAction(familyAtOpen);
       if (version !== requestVersion.current) {
         return;
       }
 
       if (result.success) {
         toast.success("초대 링크가 생성되었습니다");
-        await loadInvitations();
+        await loadInvitations(true);
         if (version !== requestVersion.current) {
           return;
         }
 
         // 자동으로 클립보드에 복사
         await copyToClipboard(result.data.inviteUrl, result.data.token);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
       }
     } catch {
@@ -170,7 +175,7 @@ export function InviteFamilyDialog({
 
       if (result.success) {
         toast.success("초대가 삭제되었습니다");
-        await loadInvitations();
+        await loadInvitations(true);
       } else {
         toast.error(result.error.message);
       }

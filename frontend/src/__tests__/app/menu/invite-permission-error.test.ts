@@ -42,8 +42,8 @@ function rejectWith(status: number, code: string) {
 }
 
 const actions = [
-  ["생성", () => createInvitationLinkAction()],
-  ["목록 조회", () => getActiveInvitationsAction()],
+  ["생성", () => createInvitationLinkAction("family-1")],
+  ["목록 조회", () => getActiveInvitationsAction("family-1")],
   ["삭제", () => deleteInvitationAction(INVITATION_UUID)],
 ] as const;
 
@@ -66,7 +66,7 @@ it.each(actions)("%s: 구성원이 아니게 됐으면 F003 으로 알려 준다
 
 it("권한과 무관한 실패는 기본 문구를 쓴다", async () => {
   rejectWith(500, "C006");
-  expect(await createInvitationLinkAction()).toMatchObject({
+  expect(await createInvitationLinkAction("family-1")).toMatchObject({
     success: false,
     error: { code: "C003", message: "초대 링크 생성에 실패했습니다" },
   });
