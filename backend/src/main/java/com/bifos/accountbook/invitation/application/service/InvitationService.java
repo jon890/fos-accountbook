@@ -1,8 +1,6 @@
 package com.bifos.accountbook.invitation.application.service;
 
-import com.bifos.accountbook.family.application.access.FamilyUuid;
-import com.bifos.accountbook.family.application.access.UserUuid;
-import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.entity.FamilyMember;
 import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
@@ -37,6 +35,7 @@ public class InvitationService {
   private final InvitationRepository invitationRepository;
   private final FamilyRepository familyRepository;
   private final FamilyMemberRepository familyMemberRepository;
+  private final FamilyValidationService familyValidationService;
   private final UserService userService;
   private final UserRepository userRepository;
   private final Clock clock;
@@ -46,13 +45,12 @@ public class InvitationService {
   private static final int TOKEN_LENGTH = 32;
   private static final SecureRandom RANDOM = new SecureRandom();
 
-  /** 초대장 생성 */
-  @ValidateFamilyAccess
+  /** 초대장 생성 (가족 owner만 가능) */
   @Transactional
   public InvitationResponse createInvitation(
-      @UserUuid CustomUuid userUuid,
-      @FamilyUuid CustomUuid familyUuid,
-      CreateInvitationRequest request) {
+      CustomUuid userUuid, CustomUuid familyUuid, CreateInvitationRequest request) {
+    familyValidationService.validateFamilyOwner(userUuid, familyUuid);
+
     // 사용자 조회
     User user = userService.getUser(userUuid);
 
@@ -88,10 +86,10 @@ public class InvitationService {
     return InvitationResponse.fromWithFamilyName(invitation, family.getName(), now);
   }
 
-  /** 가족의 활성 초대장 목록 조회 */
-  @ValidateFamilyAccess
-  public List<InvitationResponse> getFamilyInvitations(
-      @UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid) {
+  /** 가족의 활성 초대장 목록 조회. 응답의 토큰으로 누구나 초대할 수 있어 생성과 같이 가족 owner만 볼 수 있다. */
+  public List<InvitationResponse> getFamilyInvitations(CustomUuid userUuid, CustomUuid familyUuid) {
+    familyValidationService.validateFamilyOwner(userUuid, familyUuid);
+
     Family family =
         familyRepository
             .findActiveByUuid(familyUuid)
