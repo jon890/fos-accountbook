@@ -132,6 +132,21 @@ export const expenseWriteOptions: ResponseOptions = {
       : undefined,
 };
 
+// 이미 기록한 달과 지금 확인할 수 없는 달은 입력을 고쳐 풀 수 없어 이유를 알린다.
+export const confirmRecurringExpenseOptions: ResponseOptions = {
+  parse: (text) => JSON.parse(text),
+  errorFrom: (status, body) => {
+    const code = z.object({ code: z.string() }).safeParse(body).data?.code;
+    const message =
+      status === 409 && code === "RE003"
+        ? "이미 기록한 달입니다. 기록한 지출을 지운 달도 다시 기록할 수 없습니다. 새로 등록하지 말고 그 달의 지출을 조회해 주세요."
+        : status === 400 && code === "RE004"
+          ? "지금 확인할 수 없는 달입니다. 반복지출 목록에서 확인 대기를 다시 조회해 주세요."
+          : undefined;
+    return message ? new AccountbookError("ACCOUNTBOOK_BAD_REQUEST", status, message) : undefined;
+  },
+};
+
 export class AccountbookClient {
   // 설정 오류는 서버 시작을 막지 않고 도구 호출에서 돌려준다. 연결 값 없이 띄운 서버도
   // initialize 와 tools/list 에는 답해야 하기 때문이다. 환경 값은 프로세스 동안 바뀌지 않으므로
