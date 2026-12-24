@@ -98,7 +98,7 @@ describe("Header", () => {
     });
   });
 
-  it.each(["/categories", "/categories/new", "/budget", "/notifications", "/settings/profile", "/invite/token"])("하위 화면 %s에 뒤로 가기를 표시한다", (pathname) => {
+  it.each(["/categories", "/categories/new", "/payment-methods", "/budget", "/notifications", "/settings/profile", "/invite/token"])("하위 화면 %s에 뒤로 가기를 표시한다", (pathname) => {
     jest.mocked(usePathname).mockReturnValue(pathname);
     render(<Header session={createMockSession()} selectedFamilyUuid={null} />);
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeInTheDocument();

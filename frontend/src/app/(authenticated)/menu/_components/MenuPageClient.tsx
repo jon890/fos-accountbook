@@ -16,6 +16,7 @@ import {
   Settings,
   UserPlus,
   Wallet,
+  WalletCards,
 } from "lucide-react";
 import Link from "next/link";
 import { useAppRouter } from "@/lib/client/navigation";
@@ -35,6 +36,7 @@ const groups = [
     title: "가계부",
     items: [
       { name: "카테고리", href: "/categories", icon: Folder },
+      { name: "결제수단", href: "/payment-methods", icon: WalletCards },
       { name: "예산", href: "/budget", icon: Wallet },
       { name: "정기 등록", href: "/transactions?tab=recurring", icon: Repeat },
       { name: "할부", href: "/transactions?tab=installments", icon: CreditCard },
