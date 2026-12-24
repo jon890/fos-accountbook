@@ -145,7 +145,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
   날짜, 금액, 설명과 카테고리를 보여 주되 불필요한 개인정보는 가린다.
   지출의 `amount`는 결제 금액, `netAmount`는 환급액을 뺀 실부담액이다. 환급이 있으면 둘 다 보이고, 합계는 `netAmount`로 낸다.
 - 합계와 통계는 `list_expenses` 또는 `list_incomes`에 `output: "file"`, `startDate`, `endDate`를 전달한다.
-  응답에는 JSONL 파일 경로 `file`과 `count`, `from`, `to`, `columns`만 있다.
+  응답에는 JSONL 파일 경로 `file`과 `count`가 있다.
   스크립트로 `file`을 읽어 행 수가 `count`와 같은지 확인한 뒤 계산한다.
   [카테고리별 합계 예시](references/category-totals.md)를 참고한다.
   예산 대상 판정은 `countsTowardBudget`과 `get_budget_summary`로만 한다. 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」고 말하지 않는다.
