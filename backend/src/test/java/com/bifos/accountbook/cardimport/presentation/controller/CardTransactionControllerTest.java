@@ -15,12 +15,16 @@ import com.bifos.accountbook.expense.domain.entity.Expense;
 import com.bifos.accountbook.family.application.dto.CreateFamilyRequest;
 import com.bifos.accountbook.family.application.service.FamilyService;
 import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.family.domain.entity.FamilyMember;
+import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
+import com.bifos.accountbook.family.domain.value.FamilyMemberRole;
 import com.bifos.accountbook.recurring.domain.value.RecurringExpenseRecordMode;
 import com.bifos.accountbook.recurring.domain.value.RecurringExpenseSchedule;
 import com.bifos.accountbook.shared.AbstractControllerTest;
 import com.bifos.accountbook.shared.MutableClock;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import com.bifos.accountbook.user.domain.entity.User;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -56,6 +60,7 @@ class CardTransactionControllerTest extends AbstractControllerTest {
 
   @Autowired private FamilyService familyService;
   @Autowired private FamilyRepository familyRepository;
+  @Autowired private FamilyMemberRepository familyMemberRepository;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private ExpenseService expenseService;
   @Autowired private JdbcTemplate jdbcTemplate;
@@ -195,8 +200,8 @@ class CardTransactionControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  @DisplayName("대조에서 보지 못한 같은 번호가 저장돼 있으면 409 로 거절하고 앞서 저장한 것도 모두 되돌린다")
-  void rollsBackOnConflict() throws Exception {
+  @DisplayName("대조에서 보지 못한 같은 번호가 저장돼 있으면 409 로 거절하고 앞서 저장한 것도 모두 되돌리며 번호를 로그에 남기지 않는다")
+  void rollsBackOnConflict(CapturedOutput output) throws Exception {
     // 번호의 날짜와 다른 날짜로 저장된 행은 대조할 기간 밖이라 유일 키만 막는다
     insertCard("A:lotte:11112222:2026-12-24:-", LocalDate.of(2020, 1, 1));
 
@@ -210,6 +215,8 @@ class CardTransactionControllerTest extends AbstractControllerTest {
     assertThat(count("expenses")).isZero();
     assertThat(count("payment_methods")).isZero();
     assertThat(count("card_transactions")).isEqualTo(1);
+    // SQL 인자를 찍는 p6spy 는 운영에서 꺼져 있다. DB 오류 메시지를 찍는 로거를 본다
+    assertThat(output.getAll()).doesNotContain("Unique index or primary key violation");
   }
 
   // ===== REQ3 =====
@@ -462,7 +469,7 @@ class CardTransactionControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  @DisplayName("원래 구매가 석 달보다 오래됐어도 승인번호가 같으면 찾고, 다시 끝내면 같은 행을 고친다")
+  @DisplayName("원래 구매가 석 달보다 오래됐어도 승인번호가 같으면 찾고, 다른 구성원이 다시 끝내면 같은 행의 기록, 시각, 답한 사람을 고친다")
   void findsOldPurchaseAndClosesAgain() throws Exception {
     data(
         register(
@@ -486,6 +493,14 @@ class CardTransactionControllerTest extends AbstractControllerTest {
     assertThat(reopened.at("/cancellations/0/candidates/0/uuid").asText()).isEqualTo(newExpense);
 
     clock.setTo(LocalDateTime.of(2026, 12, 25, 13, 0));
+    User member = fixtures.users.getOtherUser();
+    familyMemberRepository.save(
+        FamilyMember.builder()
+            .familyUuid(family.getUuid())
+            .userUuid(member.getUuid())
+            .role(FamilyMemberRole.MEMBER)
+            .build());
+    fixtures.users.setSecurityContext(member);
     JsonNode closed =
         data(
             register(
@@ -497,11 +512,13 @@ class CardTransactionControllerTest extends AbstractControllerTest {
 
     assertThat(closed.at("/cancellations/0/status").asText()).isEqualTo("already_handled");
     List<Map<String, Object>> rows =
-        jdbcTemplate.queryForList("SELECT record_uuid, closed_at FROM card_cancellations");
+        jdbcTemplate.queryForList(
+            "SELECT user_uuid, record_uuid, closed_at FROM card_cancellations");
     assertThat(rows)
         .singleElement()
         .satisfies(
             row -> {
+              assertThat(row.get("user_uuid")).isEqualTo(member.getUuid().getValue());
               assertThat(row.get("record_uuid")).isEqualTo(newExpense);
               assertThat(row.get("closed_at").toString()).startsWith("2026-12-25 13:00");
             });
