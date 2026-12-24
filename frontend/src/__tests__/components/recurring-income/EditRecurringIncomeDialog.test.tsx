@@ -11,10 +11,12 @@ import {
   endRecurringIncomeAction,
   updateRecurringIncomeAction,
 } from "@/actions/recurring-income";
+import { publishScreenFamily } from "@/components/families/screen-family";
 import { EditRecurringIncomeDialog } from "@/components/recurring-income/EditRecurringIncomeDialog";
 import type { RecurringIncome } from "@/types/recurring-income";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 class ResizeObserverMock {
   observe() {}
@@ -41,6 +43,7 @@ const onOpenChange = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
+  publishScreenFamily("family-1");
   jest.mocked(getFamilyCategoriesAction).mockResolvedValue({
     success: true,
     data: [
@@ -59,6 +62,8 @@ beforeEach(() => {
   mockEnd.mockResolvedValue({ success: true, data: undefined });
 });
 
+afterEach(() => act(() => publishScreenFamily(null)));
+
 async function openDialog() {
   const user = userEvent.setup();
   render(<EditRecurringIncomeDialog open onOpenChange={onOpenChange} recurringIncome={income} />);
@@ -76,7 +81,7 @@ describe("EditRecurringIncomeDialog", () => {
     await user.click(screen.getByRole("button", { name: "정기 수입 수정" }));
 
     await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith(UUID, { name: "보너스 포함 월급" }),
+      expect(mockUpdate).toHaveBeenCalledWith(UUID, { name: "보너스 포함 월급" }, "family-1"),
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -89,7 +94,7 @@ describe("EditRecurringIncomeDialog", () => {
     await user.click(screen.getByRole("button", { name: "정기 수입 수정" }));
 
     await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith(UUID, { schedule: { kind: "LAST_DAY" } }),
+      expect(mockUpdate).toHaveBeenCalledWith(UUID, { schedule: { kind: "LAST_DAY" } }, "family-1"),
     );
   });
 
@@ -100,6 +105,21 @@ describe("EditRecurringIncomeDialog", () => {
 
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("연 때의 가족을 보내고, 가족이 달라 거절되면 알리고 창을 닫는다", async () => {
+    const message = "다른 곳에서 가족을 바꿔 저장하지 않았습니다";
+    mockUpdate.mockResolvedValue({ success: false, error: { code: "F003", message } });
+    const user = await openDialog();
+
+    await user.type(screen.getByLabelText(/이름/), " 인상");
+    act(() => publishScreenFamily("family-2"));
+    await user.click(screen.getByRole("button", { name: "정기 수입 수정" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mockUpdate).toHaveBeenCalledWith(UUID, { name: "월급 인상" }, "family-1");
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(message);
   });
 
   it("종료는 확인 뒤에만 부른다", async () => {

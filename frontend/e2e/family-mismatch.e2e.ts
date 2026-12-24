@@ -112,6 +112,62 @@ const scenarios: Scenario[] = [
     },
     secondFamilyShows: /두 번째 가족 월세/,
   },
+  {
+    name: "고정 수입 수정",
+    path: "/transactions?tab=recurring&kind=income",
+    firstFamilyShows: /정기 급여/,
+    submit: async (page) => {
+      await page.getByRole("button", { name: /정기 급여/ }).click();
+      await page.getByLabel(/^이름/).fill("보너스");
+      await page.getByRole("button", { name: "정기 수입 수정" }).click();
+    },
+    secondFamilyShows: /두 번째 가족 급여/,
+  },
+  {
+    name: "할부 등록",
+    path: "/transactions?tab=installments",
+    firstFamilyShows: /노트북/,
+    submit: async (page) => {
+      await page.getByRole("button", { name: "할부 추가" }).click();
+      await page.getByLabel("이름").fill("냉장고");
+      await page.getByLabel("총 금액 (원)").fill("1200000");
+      await page.getByLabel("할부 개월").fill("12");
+      await page.getByRole("button", { name: "저장" }).click();
+    },
+    secondFamilyShows: /두 번째 가족 노트북/,
+  },
+  {
+    name: "할부 수정",
+    path: "/transactions?tab=installments",
+    firstFamilyShows: /노트북/,
+    submit: async (page) => {
+      await page.getByRole("button", { name: /노트북/ }).click();
+      await page.getByRole("button", { name: "저장" }).click();
+    },
+    secondFamilyShows: /두 번째 가족 노트북/,
+  },
+  {
+    name: "예산 항목 등록",
+    path: "/budget",
+    firstFamilyShows: /^용돈 수정/,
+    submit: async (page) => {
+      await page.getByRole("button", { name: "항목 추가" }).click();
+      await page.getByLabel("이름").fill("여행");
+      await page.getByRole("dialog").getByRole("button", { name: /생활/ }).click();
+      await page.getByRole("button", { name: "저장" }).click();
+    },
+    secondFamilyShows: /^두 번째 가족 용돈 수정/,
+  },
+  {
+    name: "예산 항목 수정",
+    path: "/budget",
+    firstFamilyShows: /^용돈 수정/,
+    submit: async (page) => {
+      await page.getByRole("button", { name: "용돈 수정" }).click();
+      await page.getByRole("button", { name: "저장" }).click();
+    },
+    secondFamilyShows: /^두 번째 가족 용돈 수정/,
+  },
 ];
 
 test.beforeEach(async ({ page, request }) => {
@@ -147,6 +203,20 @@ test("화면이 이전 가족일 때 카테고리 등록은 어느 가족에도 
   await page.getByRole("button", { name: "추가", exact: true }).click();
 
   await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("main").getByText(SECOND_FAMILY_NAME)).toBeVisible();
+  expect(await getWrites(request)).toEqual([]);
+});
+
+test("화면이 이전 가족일 때 카테고리 수정은 어느 가족에도 저장하지 않고 알린다", async ({ page, context, request }) => {
+  await page.goto("/categories");
+  await page.getByRole("button", { name: "식비 수정" }).click();
+  await page.getByLabel("카테고리 이름 *").fill("간식");
+
+  await switchInOtherTab(context);
+  await page.getByRole("button", { name: "수정", exact: true }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("main").getByText(SECOND_FAMILY_NAME)).toBeVisible();
   expect(await getWrites(request)).toEqual([]);
 });

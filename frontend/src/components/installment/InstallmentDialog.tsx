@@ -3,6 +3,8 @@
 import { createInstallmentAction } from "@/actions/installment/create-installment-action";
 import { deleteInstallmentAction } from "@/actions/installment/delete-installment-action";
 import { updateInstallmentAction } from "@/actions/installment/update-installment-action";
+import { useFamilyAtOpen } from "@/components/families/screen-family";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +56,7 @@ export function InstallmentDialog({
 }: InstallmentDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const router = useAppRouter();
+  const familyAtOpen = useFamilyAtOpen(open);
   const [name, setName] = useState(installment?.name ?? "");
   const [total, setTotal] = useState(
     installment ? String(installment.totalAmount) : "",
@@ -110,12 +113,12 @@ export function InstallmentDialog({
     try {
       setIsSaving(true);
       const result = installment
-        ? await updateInstallmentAction(installment.uuid, input)
-        : await createInstallmentAction(input);
+        ? await updateInstallmentAction(installment.uuid, input, familyAtOpen)
+        : await createInstallmentAction(input, familyAtOpen);
       if (result.success) {
         toast.success(installment ? "할부를 수정했어요" : "할부를 추가했어요");
         onOpenChange(false);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
         router.refresh();
       }

@@ -6,7 +6,10 @@ import {
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import {
+  getSelectedFamilyUuid,
+  requireAuth,
+} from "@/lib/server/auth/auth-helpers";
 import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import {
   createRecurringIncome,
@@ -26,10 +29,14 @@ import {
 } from "@/lib/schemas/recurring-income";
 import { z } from "zod";
 
-// 가족은 세션의 선택 가족만 쓴다 (ADR-F25). 화면의 가족을 받으면 같은지 대조한다
-async function requireFamilyUuid(screenFamilyUuid?: string): Promise<string> {
-  await requireAuth();
-  return requireScreenFamily(screenFamilyUuid);
+/**
+ * 조회와 종료가 쓰는 고른 가족. 화면의 가족과 대조하지 않는다.
+ * 조회는 저장하지 않고, 종료는 UUID 로 고른 설정이 이 가족의 것이 아니면 백엔드가 거절한다 (ADR-F44).
+ */
+async function requireSelectedFamily(): Promise<string> {
+  const familyUuid = await getSelectedFamilyUuid();
+  if (!familyUuid) throw ActionError.familyNotSelected();
+  return familyUuid;
 }
 
 function invalid(field: string, value: unknown, error: z.ZodError) {
@@ -51,7 +58,8 @@ export async function getRecurringIncomesAction(
   month?: string
 ): Promise<ActionResult<GetRecurringIncomesResponse>> {
   try {
-    const familyUuid = await requireFamilyUuid();
+    await requireAuth();
+    const familyUuid = await requireSelectedFamily();
     if (month !== undefined) {
       const parsed = monthSchema.safeParse(month);
       if (!parsed.success) return invalid("month", month, parsed.error);
@@ -67,7 +75,8 @@ export async function createRecurringIncomeAction(
   screenFamilyUuid: string
 ): Promise<ActionResult<RecurringIncome>> {
   try {
-    const familyUuid = await requireFamilyUuid(screenFamilyUuid);
+    await requireAuth();
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
     const parsed = recurringIncomeSchema.safeParse(data);
     if (!parsed.success) return invalid("recurringIncome", data, parsed.error);
 
@@ -82,10 +91,11 @@ export async function createRecurringIncomeAction(
 export async function updateRecurringIncomeAction(
   uuid: string,
   data: unknown,
-  screenFamilyUuid?: string
+  screenFamilyUuid: string
 ): Promise<ActionResult<RecurringIncome>> {
   try {
-    const familyUuid = await requireFamilyUuid(screenFamilyUuid);
+    await requireAuth();
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
     const parsedUuid = recurringIncomeUuidSchema.safeParse(uuid);
     if (!parsedUuid.success) return invalid("uuid", uuid, parsedUuid.error);
     const parsed = updateRecurringIncomeSchema.safeParse(data);
@@ -103,7 +113,8 @@ export async function endRecurringIncomeAction(
   uuid: string
 ): Promise<ActionResult<void>> {
   try {
-    const familyUuid = await requireFamilyUuid();
+    await requireAuth();
+    const familyUuid = await requireSelectedFamily();
     const parsedUuid = recurringIncomeUuidSchema.safeParse(uuid);
     if (!parsedUuid.success) return invalid("uuid", uuid, parsedUuid.error);
 

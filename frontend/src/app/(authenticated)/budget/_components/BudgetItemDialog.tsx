@@ -2,6 +2,8 @@
 
 import { createBudgetItemAction } from "@/actions/budget-item/create-budget-item-action";
 import { updateBudgetItemAction } from "@/actions/budget-item/update-budget-item-action";
+import { useFamilyAtOpen } from "@/components/families/screen-family";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +45,7 @@ export function BudgetItemDialog({
   takenCategoryUuids,
 }: BudgetItemDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const familyAtOpen = useFamilyAtOpen(open);
   const [name, setName] = useState(item?.name ?? "");
   const [limit, setLimit] = useState(item ? String(item.monthlyLimit) : "");
   const [selected, setSelected] = useState<Set<string>>(
@@ -88,14 +91,14 @@ export function BudgetItemDialog({
     try {
       setIsSaving(true);
       const result = item
-        ? await updateBudgetItemAction(item.uuid, input)
-        : await createBudgetItemAction(input);
+        ? await updateBudgetItemAction(item.uuid, input, familyAtOpen)
+        : await createBudgetItemAction(input, familyAtOpen);
       if (result.success) {
         toast.success(
           item ? "예산 항목을 수정했어요" : "예산 항목을 만들었어요",
         );
         onOpenChange(false);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
       }
     } catch {

@@ -23,7 +23,7 @@ import {
 export async function updateBudgetItemAction(
   budgetItemUuid: string,
   data: BudgetItemInput,
-  screenFamilyUuid?: string,
+  screenFamilyUuid: string,
 ): Promise<ActionResult<BudgetItem>> {
   try {
     await requireAuth();

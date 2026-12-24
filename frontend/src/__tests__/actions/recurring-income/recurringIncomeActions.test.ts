@@ -109,7 +109,7 @@ describe("updateRecurringIncomeAction", () => {
   it("보낸 필드만 넘긴다", async () => {
     mockUpdate.mockResolvedValue(income);
 
-    const result = await updateRecurringIncomeAction(UUID, { amount: 3300000 });
+    const result = await updateRecurringIncomeAction(UUID, { amount: 3300000 }, "family-1");
 
     expect(result.success).toBe(true);
     expect(mockUpdate).toHaveBeenCalledWith("family-1", UUID, { amount: 3300000 });
@@ -117,7 +117,7 @@ describe("updateRecurringIncomeAction", () => {
   });
 
   it("UUID 형식이 아니면 API 를 부르지 않는다", async () => {
-    const result = await updateRecurringIncomeAction("../other", { amount: 1 });
+    const result = await updateRecurringIncomeAction("../other", { amount: 1 }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockUpdate).not.toHaveBeenCalled();

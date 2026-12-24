@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { createBudgetItemAction } from "@/actions/budget-item/create-budget-item-action";
 import { deleteBudgetItemAction } from "@/actions/budget-item/delete-budget-item-action";
 import { updateBudgetItemAction } from "@/actions/budget-item/update-budget-item-action";
 import { BudgetItemsSection } from "@/app/(authenticated)/budget/_components/BudgetItemsSection";
+import { publishScreenFamily } from "@/components/families/screen-family";
 import type { BudgetItem } from "@/types/budget-item";
 import type { CategoryResponse } from "@/types/category";
 
@@ -55,7 +56,9 @@ const items = [
 
 beforeEach(() => {
   jest.clearAllMocks();
+  publishScreenFamily("family-1");
 });
+afterEach(() => act(() => publishScreenFamily(null)));
 
 describe("BudgetItemsSection", () => {
   it("항목의 이름, 한도, 카테고리 이름을 보인다", () => {
@@ -116,7 +119,7 @@ describe("BudgetItemsSection", () => {
         name: "여행",
         monthlyLimit: 50000,
         categoryUuids: [uuid(3)],
-      })
+      }, "family-1")
     );
     expect(toast.success).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -154,7 +157,7 @@ describe("BudgetItemsSection", () => {
         name: "남편 용돈",
         monthlyLimit: 400000,
         categoryUuids: [uuid(1)],
-      })
+      }, "family-1")
     );
   });
 
@@ -176,6 +179,28 @@ describe("BudgetItemsSection", () => {
       expect(toast.error).toHaveBeenCalledWith("이미 존재하는 예산 항목입니다")
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["등록", "항목 추가", createBudgetItemAction],
+    ["수정", "남편 용돈 수정", updateBudgetItemAction],
+  ])("%s: 연 때의 가족을 보내고, 가족이 달라 거절되면 알리고 창을 닫는다", async (_name, opener, action) => {
+    const user = userEvent.setup();
+    const message = "다른 곳에서 가족을 바꿔 저장하지 않았습니다";
+    jest.mocked(action).mockResolvedValue({ success: false, error: { code: "F003", message } });
+    render(<BudgetItemsSection monthlyBudget={0} items={items} expenseCategories={categories} failed={false} />);
+
+    await user.click(screen.getByRole("button", { name: opener }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("이름"), "여행");
+    await user.click(within(dialog).getByRole("button", { name: "택시" }));
+    act(() => publishScreenFamily("family-2"));
+    await user.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(jest.mocked(action).mock.calls[0].at(-1)).toBe("family-1");
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(message);
   });
 
   it("이름이 비었거나 카테고리를 고르지 않으면 저장 버튼이 비활성이다", async () => {

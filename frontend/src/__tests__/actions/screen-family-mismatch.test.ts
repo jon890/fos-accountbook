@@ -17,6 +17,7 @@ jest.mock("@/services/expense/expense-service");
 jest.mock("@/services/income/income-service");
 jest.mock("@/services/category/category-service");
 jest.mock("@/services/budget-item/budget-item-service");
+jest.mock("@/services/installment/installment-service");
 jest.mock("@/services/recurring-expense/recurring-expense-service");
 jest.mock("@/services/recurring-income/recurring-income-service");
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -29,6 +30,8 @@ import { createExpenseAction } from "@/actions/expense/create-expense-action";
 import { updateExpenseAction } from "@/actions/expense/update-expense-action";
 import { createIncomeAction } from "@/actions/income/create-income-action";
 import { updateIncomeAction } from "@/actions/income/update-income-action";
+import { createInstallmentAction } from "@/actions/installment/create-installment-action";
+import { updateInstallmentAction } from "@/actions/installment/update-installment-action";
 import {
   createRecurringExpenseAction,
   updateRecurringExpenseAction,
@@ -43,6 +46,7 @@ import * as budgetItemService from "@/services/budget-item/budget-item-service";
 import * as categoryService from "@/services/category/category-service";
 import * as expenseService from "@/services/expense/expense-service";
 import * as incomeService from "@/services/income/income-service";
+import * as installmentService from "@/services/installment/installment-service";
 import * as recurringExpenseService from "@/services/recurring-expense/recurring-expense-service";
 import * as recurringIncomeService from "@/services/recurring-income/recurring-income-service";
 
@@ -63,6 +67,7 @@ function form(uuidField?: string) {
 
 const category = { type: "EXPENSE" as const, name: "간식" };
 const budgetItem = { name: "용돈", monthlyLimit: 10000, categoryUuids: [UUID] };
+const installment = { name: "냉장고", totalAmount: 1200000, installmentMonths: 12, startMonth: "2026-10" };
 const recurringExpense = { name: "구독료", categoryUuid: UUID, amount: 10000, dayOfMonth: 25 };
 const recurringIncome = {
   name: "월급",
@@ -83,6 +88,8 @@ const dataActions = [
   ["카테고리 수정", () => updateCategoryAction(UUID, { name: "간식" }, SCREEN_FAMILY), categoryService.updateCategory],
   ["예산 항목 등록", () => createBudgetItemAction(budgetItem, SCREEN_FAMILY), budgetItemService.createBudgetItem],
   ["예산 항목 수정", () => updateBudgetItemAction(UUID, budgetItem, SCREEN_FAMILY), budgetItemService.updateBudgetItem],
+  ["할부 등록", () => createInstallmentAction(installment, SCREEN_FAMILY), installmentService.createInstallment],
+  ["할부 수정", () => updateInstallmentAction(UUID, installment, SCREEN_FAMILY), installmentService.updateInstallment],
   ["고정 지출 등록", () => createRecurringExpenseAction(recurringExpense, SCREEN_FAMILY), recurringExpenseService.createRecurringExpense],
   ["고정 지출 수정", () => updateRecurringExpenseAction(UUID, recurringExpense, SCREEN_FAMILY), recurringExpenseService.updateRecurringExpense],
   ["고정 수입 등록", () => createRecurringIncomeAction(recurringIncome, SCREEN_FAMILY), recurringIncomeService.createRecurringIncome],
