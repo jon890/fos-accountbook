@@ -19,24 +19,27 @@ describe("getMissingField", () => {
     expect(getMissingField({ ...validExpense, type: "income" })).toBeNull();
   });
 
-  it("고정지출은 금액, 카테고리, 이름, 결제일 순서로 확인한다", () => {
+  it("정기 지출은 금액, 카테고리, 이름, 납부하는 달, 납부일 순서로 확인한다", () => {
     const validRecurring = {
       ...validExpense,
       type: "recurring" as const,
       name: "월세",
-      dayOfMonth: 15,
+      payMonths: [6, 12],
+      dayOfMonth: 31,
     };
 
     expect(getMissingField({ ...validRecurring, amount: 0 })).toBe("amount");
     expect(getMissingField({ ...validRecurring, categoryUuid: null })).toBe("category");
     expect(getMissingField({ ...validRecurring, name: " " })).toBe("name");
+    expect(getMissingField({ ...validRecurring, payMonths: [], dayOfMonth: 0 })).toBe("payMonths");
     expect(getMissingField({ ...validRecurring, dayOfMonth: 0 })).toBe("dayOfMonth");
-    expect(getMissingField({ ...validRecurring, dayOfMonth: 29 })).toBe("dayOfMonth");
+    expect(getMissingField({ ...validRecurring, dayOfMonth: 32 })).toBe("dayOfMonth");
     expect(getMissingField({ ...validRecurring, dayOfMonth: 15.5 })).toBe("dayOfMonth");
+    expect(getMissingField({ ...validRecurring, dayOfMonth: undefined, lastDay: true })).toBeNull();
     expect(getMissingField(validRecurring)).toBeNull();
   });
 
-  it("정기 수입은 1~31일 또는 말일을 받고 정기 지출의 28일 제한은 유지한다", () => {
+  it("정기 수입은 1~31일 또는 말일을 받고 납부하는 달은 묻지 않는다", () => {
     const validIncome = {
       ...validExpense,
       type: "recurring" as const,
@@ -50,9 +53,6 @@ describe("getMissingField", () => {
     expect(getMissingField({ ...validIncome, dayOfMonth: undefined })).toBe("incomeDayOfMonth");
     expect(getMissingField({ ...validIncome, dayOfMonth: undefined, lastDay: true })).toBeNull();
     expect(getMissingField({ ...validIncome, name: " ", lastDay: true })).toBe("name");
-    expect(
-      getMissingField({ ...validIncome, recurringKind: "expense", dayOfMonth: 29 }),
-    ).toBe("dayOfMonth");
   });
 
   it("환급액이 결제 금액보다 크면 막고, 같으면 저장할 수 있다", () => {
@@ -74,7 +74,7 @@ describe("getMissingField", () => {
 
     expect(getMissingField({ ...validExpense, ...refund, type: "income" })).toBeNull();
     expect(
-      getMissingField({ ...validExpense, ...refund, type: "recurring", name: "월세", dayOfMonth: 1 }),
+      getMissingField({ ...validExpense, ...refund, type: "recurring", name: "월세", payMonths: [1], dayOfMonth: 1 }),
     ).toBeNull();
   });
 });

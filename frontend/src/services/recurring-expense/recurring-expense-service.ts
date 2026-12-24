@@ -10,6 +10,7 @@ import {
   recurringExpensesMonthlyTotalSchema,
 } from "@/lib/schemas/responses/recurring-expense";
 import type {
+  ConfirmRecurringExpenseRequest,
   CreateRecurringExpenseRequest,
   GetRecurringExpensesResponse,
   RecurringExpense,
@@ -56,6 +57,18 @@ export async function updateRecurringExpense(
     `/families/${familyUuid}/recurring-expenses/${uuid}`,
     data,
     { schema: recurringExpenseResponseSchema }
+  );
+}
+
+/** 확인 대기 한 건을 지출로 기록한다. 설정 금액은 바뀌지 않는다. */
+export async function confirmRecurringExpense(
+  familyUuid: string,
+  uuid: string,
+  data: ConfirmRecurringExpenseRequest
+): Promise<void> {
+  await serverApiPost<void>(
+    `/families/${familyUuid}/recurring-expenses/${uuid}/confirm`,
+    data
   );
 }
 

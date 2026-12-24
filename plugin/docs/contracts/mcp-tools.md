@@ -3,7 +3,7 @@
 소비자: `accountbook-api` 스킬을 따르는 에이전트, 도구를 직접 부르는 fos-assistant
 
 도구 목록과 정책은 [connector.json](../../connector.json), 입력 스키마의 정본은 [tools.ts](../../src/tools.ts) 다.
-화면 가져오기 도구는 [화면 가져오기 계약](screenshot-import.md)이 따로 갖는다.
+화면 가져오기 도구는 [화면 가져오기 계약](screenshot-import.md), 카드 내역 도구는 [카드 거래 가져오기 계약](card-transactions.md)이 따로 갖는다.
 
 Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사용해 `mcp__accountbook__<도구>` 로 노출한다.
 `list_`, `get_`, `preview_` 로 시작하는 도구는 읽기 전용으로 표시한다. 기록을 바꾸는 도구는 `create_`, `update_`, `delete_`, `submit_`, `confirm_` 이다.
@@ -201,10 +201,11 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `ACCOUNTBOOK_FORBIDDEN` | 403 또는 접근할 수 없는 기본 가족 |
 | `ACCOUNTBOOK_NOT_FOUND` | 404 |
 | `ACCOUNTBOOK_BAD_REQUEST` | 나머지 HTTP 4xx |
-| `ACCOUNTBOOK_UNAVAILABLE` | 조회나 결제수단 추가의 HTTP 5xx |
-| `ACCOUNTBOOK_NETWORK` | 조회나 결제수단 추가의 연결, redirect, timeout 실패 |
-| `ACCOUNTBOOK_OUTCOME_UNKNOWN` | 등록·수정·삭제 요청을 보낸 뒤의 연결 실패, HTTP 5xx, 읽을 수 없는 2xx 응답. 변경 결과 재조회 필요 |
-| `ACCOUNTBOOK_INVALID_RESPONSE` | 조회나 결제수단 추가 응답의 JSON 또는 필수 구조를 확인할 수 없음 |
+| `ACCOUNTBOOK_UNAVAILABLE` | 조회, 카드 거래 미리보기나 결제수단 추가의 HTTP 5xx |
+| `ACCOUNTBOOK_NETWORK` | 조회, 카드 거래 미리보기나 결제수단 추가의 연결, redirect, timeout 실패 |
+| `ACCOUNTBOOK_OUTCOME_UNKNOWN` | 등록·수정·삭제 요청을 보낸 뒤의 연결 실패, HTTP 5xx, 읽을 수 없는 2xx 응답. 변경 결과 재조회 필요. 카드 거래 등록만 같은 입력을 다시 보낸다 |
+| `ACCOUNTBOOK_CARD_TRANSACTION_CONFLICT` | 카드 거래 등록이 다른 요청과 겹쳐 저장되지 않음. 같은 입력을 다시 보낸다 |
+| `ACCOUNTBOOK_INVALID_RESPONSE` | 조회, 카드 거래 미리보기나 결제수단 추가 응답의 JSON 또는 필수 구조를 확인할 수 없음 |
 | `ACCOUNTBOOK_OUTPUT_UNAVAILABLE` | 파일 출력 설정이 비었거나 파일을 쓸 수 없음 |
 | `ACCOUNTBOOK_OUTPUT_LIMIT` | 목록 파일 출력이 10,000건 또는 100페이지를 초과함 |
 | `ACCOUNTBOOK_CONFIG` | 주소, 토큰, 기본 가족 설정 오류 |

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const INCOME_DAY_OF_MONTH_MESSAGE = "기록일을 1~31 중에서 입력해 주세요";
 
-/** 반복 지출(1~28)과 달리 수입은 1~31일과 말일을 받는다. */
+/** 정기 수입의 기록일. 1~31일이나 말일을 받고, 없는 날짜는 백엔드가 그달 말일로 본다. */
 export const recurringIncomeScheduleSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("DAY_OF_MONTH"),

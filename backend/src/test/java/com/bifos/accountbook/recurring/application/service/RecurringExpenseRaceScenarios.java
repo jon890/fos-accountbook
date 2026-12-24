@@ -38,7 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 확인, 자동 기록, 설정 변경이 겹칠 때 가족 잠금을 얻은 뒤의 값으로 판단하는지 본다. H2 와 MySQL 테스트가 같은 시나리오를 물려받는다.
+ * 확인, 자동 기록, 예정 알림, 설정 변경이 겹칠 때 가족 잠금을 얻은 뒤의 값으로 판단하는지 본다. H2 와 MySQL 테스트가 같은 시나리오를 물려받는다.
  *
  * <p>MySQL 의 REPEATABLE READ 에서는 잠금을 기다리기 전에 읽은 스냅샷이 남으므로 H2 만으로는 확인되지 않는다.
  */
@@ -59,6 +59,7 @@ abstract class RecurringExpenseRaceScenarios {
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private RecurringExpenseService service;
   @Autowired private RecurringExpenseGenerator generator;
+  @Autowired private RecurringExpenseDueNotifier dueNotifier;
   @Autowired protected TransactionTemplate transactionTemplate;
   @Autowired protected JdbcTemplate jdbcTemplate;
 
@@ -171,6 +172,51 @@ abstract class RecurringExpenseRaceScenarios {
     assertThat(expenseCount(uuid)).isEqualTo(1);
   }
 
+  @Test
+  @DisplayName("예정 알림을 동시에 실행해도 구성원마다 한 행만 만든다")
+  void notifiesOnceWhenConcurrent() throws Exception {
+    register(RecurringExpenseRecordMode.CONFIRM);
+    clock.setTo(DUE_DATE.minusDays(7).atTime(1, 0));
+
+    List<Throwable> results =
+        whileFamilyLocked(
+            () -> {},
+            () -> dueNotifier.notifyFamily(familyUuid),
+            () -> dueNotifier.notifyFamily(familyUuid));
+
+    assertThat(results).containsOnlyNulls();
+    assertThat(dueNoticeCount()).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("예정 알림이 잠금을 기다리는 동안 확인해서 기록하면 알리지 않는다")
+  void noticeSeesConfirmCommittedWhileWaiting() throws Exception {
+    CustomUuid uuid = register(RecurringExpenseRecordMode.CONFIRM);
+    clock.setTo(DUE_DATE.minusDays(7).atTime(1, 0));
+
+    List<Throwable> results =
+        whileFamilyLocked(
+            () -> confirm(uuid), () -> assertThat(dueNotifier.notifyFamily(familyUuid)).isFalse());
+
+    assertThat(results).containsOnlyNulls();
+    assertThat(dueNoticeCount()).isZero();
+  }
+
+  @Test
+  @DisplayName("예정 알림이 잠금을 기다리는 동안 설정이 종료되면 알리지 않는다")
+  void noticeSeesEndCommittedWhileWaiting() throws Exception {
+    CustomUuid uuid = register(RecurringExpenseRecordMode.CONFIRM);
+    clock.setTo(DUE_DATE.minusDays(7).atTime(1, 0));
+
+    List<Throwable> results =
+        whileFamilyLocked(
+            () -> service.delete(ownerUuid, familyUuid, uuid),
+            () -> assertThat(dueNotifier.notifyFamily(familyUuid)).isFalse());
+
+    assertThat(results).containsOnlyNulls();
+    assertThat(dueNoticeCount()).isZero();
+  }
+
   /** 가족을 잠근 채 다른 스레드에서 쓰기를 시작하고, 잠금을 쥔 쪽의 변경을 커밋한다. 쓰기마다 던진 예외를 돌려주고 성공했으면 null 이다. */
   private List<Throwable> whileFamilyLocked(Runnable change, ThrowingCallable... writes)
       throws Exception {
@@ -240,6 +286,14 @@ abstract class RecurringExpenseRaceScenarios {
     assertThat(error)
         .isInstanceOfSatisfying(
             BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(code));
+  }
+
+  private int dueNoticeCount() {
+    return jdbcTemplate.queryForObject(
+        "SELECT COUNT(*) FROM notifications WHERE family_uuid = ? AND type = ?",
+        Integer.class,
+        familyUuid.getValue(),
+        "RECURRING_EXPENSE_DUE");
   }
 
   protected int expenseCount(CustomUuid uuid) {

@@ -20,7 +20,7 @@ const DESKTOP_ONLY_CHIP = 50000;
 const promptByType: Record<TransactionType, string> = {
   expense: "얼마를 썼나요?",
   income: "얼마를 받았나요?",
-  recurring: "매달 얼마인가요?",
+  recurring: "얼마를 내나요?",
 };
 
 export function AmountInput({

@@ -63,6 +63,8 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 | 놓친 날 | 같은 달 안의 다음 실행에서 만든다. 적용 시작일이 없는 옛 설정은 예정일 새벽 1시에만 만든다 | 같은 달 안의 다음 실행에서 만든다 |
 | 알림 | 거래를 커밋한 뒤 이벤트로 만든다. 알림이 실패해도 지출은 남는다 | 거래와 한 트랜잭션에서 만든다. 알림이 실패하면 거래도 되돌린다 |
 
+반복 지출은 자동 기록이 끝난 뒤 가족마다 납부 예정 알림도 처리한다. 보낸 표시와 알림을 한 트랜잭션에 저장해, 실패하면 예정일 전의 다음 실행이 다시 보낸다.
+
 자세한 규칙은 [반복 지출 설계](features/recurring-expense/design.md) 와 [반복 수입 설계](../../docs/features/recurring-income/design.md) 에 있다.
 
 ### 카테고리를 지울 때
@@ -84,7 +86,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 | --- | --- |
 | 예산 항목, 예산 합계와 생활비 | [예산](features/budget/design.md) |
 | 반복 지출의 기록과 알림 | [반복 지출](features/recurring-expense/design.md) |
-| 반복 지출의 납부 주기, 확인 대기 | [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md) |
+| 반복 지출의 납부 주기, 확인 대기, 예정 알림 대상 | [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md) |
 | 반복 수입 | [반복 수입 설계](../../docs/features/recurring-income/design.md) |
 | 지출 환급액 | [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md) |
 | 결제수단 | [결제수단 설계](../../docs/features/payment-method/design.md) |
@@ -108,7 +110,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 - 카드 거래의 등록
 - 반복 거래의 자동 기록
 - 카테고리 삭제와 가족 삭제
-- 월 목표 저장, 시각 당시 합계 조회, 예산 알림 만들기
+- 월 목표 저장, 시각 당시 합계 조회, 예산 알림과 납부 예정 알림 만들기
 
 수입 삭제는 잠그지 않는다.
 

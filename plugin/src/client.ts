@@ -61,6 +61,8 @@ const messages = {
   ACCOUNTBOOK_GOAL_CATEGORY_CHANGED: "보낸 카테고리가 현재 목록과 다릅니다. 카테고리를 다시 조회해 주세요.",
   ACCOUNTBOOK_GOAL_MONTH_NOT_EDITABLE: "이번 달과 다음 달의 목표만 정할 수 있습니다.",
   ACCOUNTBOOK_GOAL_CATEGORY_EXCLUDED: "예산에서 제외한 카테고리라 목표를 정할 수 없어요.",
+  ACCOUNTBOOK_CARD_TRANSACTION_CONFLICT:
+    "같은 카드 거래를 다른 요청이 먼저 저장해 이번 요청은 저장하지 않았습니다. 같은 입력을 그대로 다시 보내 주세요.",
   ACCOUNTBOOK_UNAVAILABLE: "가계부 서버가 응답하지 않습니다. 잠시 뒤 조회해 주세요.",
   ACCOUNTBOOK_NETWORK: "가계부 서버에 연결하지 못했습니다. 잠시 뒤 다시 조회해 주세요.",
   ACCOUNTBOOK_OUTCOME_UNKNOWN:
@@ -113,6 +115,8 @@ type ResponseOptions = {
   errorFrom?: (status: number, body: unknown) => AccountbookError | undefined;
   /** 다시 보내도 결과가 같은 쓰기. 실패를 결과 불명이 아니라 다시 시도할 수 있는 오류로 알린다. */
   repeatable?: boolean;
+  /** POST 로 보내는 조회. 저장하는 것이 없으므로 실패를 결과 불명으로 알리지 않는다. */
+  readOnly?: boolean;
 };
 export const repeatableWriteOptions: ResponseOptions = {
   parse: (text) => JSON.parse(text),
@@ -165,7 +169,7 @@ export class AccountbookClient {
     // Do not follow redirects: a connector credential belongs to this origin only.
     // A change request that failed after it may have been sent is not a plain failure;
     // fos-assistant records it as outcome_unknown so nobody retries a write that went through.
-    const write = method !== "GET" && !options?.repeatable;
+    const write = method !== "GET" && !options?.repeatable && !options?.readOnly;
     let response: Response;
     try {
       response = await this.fetchImpl(`${baseUrl}${path}`, {

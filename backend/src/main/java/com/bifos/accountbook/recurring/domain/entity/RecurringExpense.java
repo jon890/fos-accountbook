@@ -42,8 +42,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Builder
 public class RecurringExpense {
 
-  /** 확인 대기를 예정일 며칠 전부터 보이는지. */
-  private static final int CONFIRM_LEAD_DAYS = 7;
+  /** 확인 대기를 보이고 예정 알림을 보내기 시작하는 때가 예정일 며칠 전인지. */
+  public static final int NOTICE_LEAD_DAYS = 7;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -92,11 +92,11 @@ public class RecurringExpense {
   @Column(name = "effective_from")
   private LocalDate effectiveFrom;
 
-  /** 마지막으로 예정 알림을 보낸 납부 달(YYYY-MM). 알림을 보내는 코드가 아직 없어 늘 null 이다. */
+  /** 마지막으로 예정 알림을 보낸 납부 달(YYYY-MM). 일정을 고치면 null 로 돌아간다. */
   @Column(name = "due_notified_month", length = 7)
   private String dueNotifiedMonth;
 
-  /** 마지막 예정 알림을 보낸 날짜. 위와 같이 아직 쓰지 않는다. */
+  /** 마지막 예정 알림을 보낸 날짜. 일정을 고치면 null 로 돌아간다. */
   @Column(name = "due_notified_on")
   private LocalDate dueNotifiedOn;
 
@@ -207,7 +207,7 @@ public class RecurringExpense {
   }
 
   /**
-   * 그 달의 예정 건이 사용자의 확인을 기다리는지. 이미 기록했는지는 보지 않는다. 예정일 {@value #CONFIRM_LEAD_DAYS}일 전부터 다음 달 말일까지
+   * 그 달의 예정 건이 사용자의 확인을 기다리는지. 이미 기록했는지는 보지 않는다. 예정일 {@value #NOTICE_LEAD_DAYS}일 전부터 다음 달 말일까지
    * 기다린다.
    */
   public boolean awaitsConfirmation(YearMonth month, LocalDate today) {
@@ -219,13 +219,44 @@ public class RecurringExpense {
     LocalDate dueDate = schedule().dueDateIn(month);
     return dueDate != null
         && !dueDate.isBefore(effectiveFrom)
-        && !dueDate.minusDays(CONFIRM_LEAD_DAYS).isAfter(today);
+        && !dueDate.minusDays(NOTICE_LEAD_DAYS).isAfter(today);
   }
 
   /** 확인 대기가 있을 수 있는 달. 지난달, 이번 달, 다음 달이다. */
   public static List<YearMonth> confirmableMonths(LocalDate today) {
     YearMonth current = YearMonth.from(today);
     return List.of(current.minusMonths(1), current, current.plusMonths(1));
+  }
+
+  /**
+   * 그 달의 예정 건을 지금 구성원에게 미리 알려야 하는지. 이미 기록했는지는 보지 않는다. 매달 자동 기록하는 설정은 미리 할 일이 없어 알리지 않는다.
+   *
+   * <p>예정일 {@value #NOTICE_LEAD_DAYS}일 전부터 예정일까지 한 번 알린다. 그날 실행을 놓치면 예정일이 지나기 전의 다음 실행에서 알린다.
+   */
+  public boolean needsDueNotice(YearMonth month, LocalDate today) {
+    boolean monthlyAuto =
+        recordMode == RecurringExpenseRecordMode.AUTO
+            && payMonths == RecurringExpenseSchedule.EVERY_MONTH;
+    if (monthlyAuto || effectiveFrom == null || month.toString().equals(dueNotifiedMonth)) {
+      return false;
+    }
+    LocalDate dueDate = schedule().dueDateIn(month);
+    return dueDate != null
+        && !dueDate.isBefore(effectiveFrom)
+        && !dueDate.isBefore(today)
+        && !dueDate.minusDays(NOTICE_LEAD_DAYS).isAfter(today);
+  }
+
+  /** 예정 알림을 보낼 수 있는 달. 이번 달과 다음 달이다. */
+  public static List<YearMonth> dueNoticeMonths(LocalDate today) {
+    YearMonth current = YearMonth.from(today);
+    return List.of(current, current.plusMonths(1));
+  }
+
+  /** 그 달의 예정 알림을 보냈다고 남긴다. 알림과 같은 트랜잭션에서 부른다. */
+  public void markDueNotified(YearMonth month, LocalDate notifiedOn) {
+    this.dueNotifiedMonth = month.toString();
+    this.dueNotifiedOn = notifiedOn;
   }
 
   /**

@@ -78,6 +78,8 @@
       <appender-ref ref="CONSOLE"/>
     </root>
     <logger name="com.bifos.accountbook" level="INFO"/>
+    <!-- DB 오류 메시지에는 유일 키의 값(카드 거래 번호 등)이 들어 있다. 처리하지 못한 예외는 GlobalExceptionHandler 가 남긴다 (ADR-B20) -->
+    <logger name="org.hibernate.orm.jdbc.error" level="OFF"/>
     <logger name="org.springframework.web" level="WARN"/>
     <logger name="org.springframework.security" level="WARN"/>
     <!-- p6spy SQL 로깅 -->

@@ -47,3 +47,5 @@ recurring-income:
 recurring-expense:
   scheduler:
     enabled: false
+  due-notice:
+    enabled: false

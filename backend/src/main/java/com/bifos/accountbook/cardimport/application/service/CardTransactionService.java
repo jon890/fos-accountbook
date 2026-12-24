@@ -354,7 +354,7 @@ public class CardTransactionService {
     if (closing.closedId() != null) {
       CardCancellation closed =
           cardCancellationRepository.findById(closing.closedId()).orElseThrow();
-      closed.closeAgain(recordType, recordUuid, closedAt);
+      closed.closeAgain(userUuid, recordType, recordUuid, closedAt);
       if (closing.renumbers()) {
         closed.readAgain(line.number(), line.facts());
       }

@@ -165,17 +165,45 @@ describe("고정지출 목록 응답 스키마", () => {
     userUuid: USER_UUID,
     name: "월세",
     amount: 850000,
-    dayOfMonth: 25,
+    dayOfMonth: 31,
+    lastDay: true,
+    payMonths: [6, 12],
+    recordMode: "CONFIRM",
+    dueDate: "2026-12-31",
+    monthStatus: "PENDING",
     status: "ACTIVE",
-    generatedThisMonth: true,
+    generatedThisMonth: false,
     createdAt,
     updatedAt: createdAt,
   };
+
+  const pending = {
+    recurringExpenseUuid: recurringItem.uuid,
+    name: "자동차세",
+    amount: 150000,
+    categoryUuid: CATEGORY_UUID,
+    category: null,
+    yearMonth: "2026-12",
+    dueDate: "2026-12-31",
+  };
+
+  it("내지 않는 달이라 예정일이 null 인 항목과 확인 대기를 통과시킨다", () => {
+    const result = getRecurringExpensesResponseSchema.safeParse({
+      totalMonthlyAmount: 0,
+      items: [{ ...recurringItem, dueDate: null, monthStatus: "NOT_DUE" }],
+      pendingConfirmations: [pending],
+    });
+
+    expect(failedPaths(result)).toEqual([]);
+    expect(result.data?.items[0]).toMatchObject({ dueDate: null, lastDay: true, payMonths: [6, 12] });
+    expect(result.data?.pendingConfirmations).toEqual([pending]);
+  });
 
   it("가족 카테고리에 없어 category 가 null 인 항목도 통과시킨다", () => {
     const result = getRecurringExpensesResponseSchema.safeParse({
       totalMonthlyAmount: 850000,
       items: [recurringItem, { ...recurringItem, category: null }],
+      pendingConfirmations: [],
     });
 
     expect(failedPaths(result)).toEqual([]);
@@ -186,8 +214,11 @@ describe("고정지출 목록 응답 스키마", () => {
   });
 
   it("totalMonthlyAmount 가 빠지면 실패한다", () => {
-    expect(failedPaths(getRecurringExpensesResponseSchema.safeParse({ items: [recurringItem] }))).toEqual([
-      "totalMonthlyAmount",
-    ]);
+    const result = getRecurringExpensesResponseSchema.safeParse({
+      items: [recurringItem],
+      pendingConfirmations: [],
+    });
+
+    expect(failedPaths(result)).toEqual(["totalMonthlyAmount"]);
   });
 });

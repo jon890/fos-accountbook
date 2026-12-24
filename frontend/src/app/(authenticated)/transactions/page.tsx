@@ -113,12 +113,10 @@ export default async function TransactionsPage({
 
   const limit = parseListLimit(resolvedSearchParams.limit);
 
-  // 현재 월 (YYYY-MM 형식)
-  const currentMonth = startDate.slice(0, 7);
-  // 정기 수입의 처리 여부는 백엔드가 한국 시간 기준으로 판정한다(ADR-B21). 조회 월을 고르지 않았으면 서울 기준 이번 달이다.
-  const recurringIncomeMonth = resolvedSearchParams.startDate
-    ? resolvedSearchParams.startDate.slice(0, 7)
-    : getMonthRange("Asia/Seoul").startDate.slice(0, 7);
+  // 정기 등록의 달 상태는 백엔드가 한국 시간 기준으로 판정한다(ADR-B21). 조회 월을 고르지 않았으면 서울 기준 이번 달이다.
+  const currentRecurringMonth = getMonthRange("Asia/Seoul").startDate.slice(0, 7);
+  const recurringMonth =
+    resolvedSearchParams.startDate?.slice(0, 7) || currentRecurringMonth;
   const recurringKind = resolvedSearchParams.kind === "income" ? "income" : "expense";
 
   return (
@@ -220,9 +218,12 @@ export default async function TransactionsPage({
             <div className="space-y-3 md:space-y-4">
               <RecurringKindTabs activeKind={recurringKind} />
               {recurringKind === "income" ? (
-                <RecurringIncomeListWrapper month={recurringIncomeMonth} />
+                <RecurringIncomeListWrapper month={recurringMonth} />
               ) : (
-                <RecurringExpenseListWrapper month={currentMonth} />
+                <RecurringExpenseListWrapper
+                  month={recurringMonth}
+                  isCurrentMonth={recurringMonth === currentRecurringMonth}
+                />
               )}
             </div>
           </Suspense>
@@ -257,7 +258,13 @@ function redirectIfSessionExpired<T>(result: Extract<ActionResult<T>, { success:
   }
 }
 
-async function RecurringExpenseListWrapper({ month }: { month: string }) {
+async function RecurringExpenseListWrapper({
+  month,
+  isCurrentMonth,
+}: {
+  month: string;
+  isCurrentMonth: boolean;
+}) {
   const result = await getRecurringExpensesAction(month);
 
   if (!result.success) {
@@ -271,7 +278,9 @@ async function RecurringExpenseListWrapper({ month }: { month: string }) {
     );
   }
 
-  return <RecurringExpenseList data={result.data} />;
+  return (
+    <RecurringExpenseList data={result.data} month={month} isCurrentMonth={isCurrentMonth} />
+  );
 }
 
 async function RecurringIncomeListWrapper({ month }: { month: string }) {

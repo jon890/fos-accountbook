@@ -151,6 +151,53 @@ describe("NotificationItem", () => {
     expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
   });
 
+  describe("납부 예정 알림", () => {
+    const due = (overrides: Partial<Notification> = {}) =>
+      createNotification({
+        type: "RECURRING_EXPENSE_DUE",
+        title: "고정비 납부 예정",
+        message: "7일 안에 낼 고정비가 있어요: 자동차세(1월 3일)",
+        referenceUuid: null,
+        referenceType: null,
+        ...overrides,
+      });
+
+    it("누르면 읽음 처리한 뒤 정기 등록 화면으로 이동한다", async () => {
+      const onRead = jest.fn();
+      const onNavigate = jest.fn();
+      const { container } = render(
+        <NotificationItem notification={due()} onRead={onRead} onNavigate={onNavigate} />,
+      );
+      expect(screen.getByText("7일 안에 낼 고정비가 있어요: 자동차세(1월 3일)")).toBeInTheDocument();
+      expect(container.querySelector('[data-icon="recurring-expense-due"]')).not.toBeNull();
+
+      await userEvent.setup().click(screen.getByRole("button"));
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/transactions?tab=recurring"));
+      expect(onRead).toHaveBeenCalledWith("notification-1");
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("이미 읽었으면 읽음 처리 없이 정기 등록 화면으로 이동한다", async () => {
+      render(<NotificationItem notification={due({ isRead: true })} />);
+
+      await userEvent.setup().click(screen.getByRole("button"));
+
+      expect(mockMarkNotificationReadAction).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledWith("/transactions?tab=recurring");
+    });
+
+    it("읽음 처리에 실패해도 정기 등록 화면으로 이동한다", async () => {
+      mockMarkNotificationReadAction.mockRejectedValue(new Error("network"));
+      render(<NotificationItem notification={due()} />);
+
+      await userEvent.setup().click(screen.getByRole("button"));
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/transactions?tab=recurring"));
+      expect(toast.error).toHaveBeenCalled();
+    });
+  });
+
   it("반복 수입 알림은 수입 아이콘으로 보이고 누르면 읽음 처리만 한다", async () => {
     const onRead = jest.fn();
     const { container } = render(

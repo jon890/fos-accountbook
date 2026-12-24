@@ -118,8 +118,10 @@ ALTER TABLE recurring_expenses
 ### 웹
 
 - 정기 지출 입력에 "매달" 과 "달 고르기"(1~12월 여러 개), 납부일과 말일, 기록 방식을 둔다. 말일 선택은 정기 수입의 입력을 함께 쓴다. 달을 하나도 고르지 않으면 저장을 막는다.
+- 수정 창은 납부하는 달, 납부일, 기록 방식 가운데 바꾼 것만 보낸다. 창을 연 사이 다른 구성원이 고친 일정을 되돌리거나 확인 대기를 없애지 않기 위해서다. 하나라도 바꾸면 내일부터 적용된다고 안내한다.
+- 조회할 달을 고르지 않았으면 세션 시간대가 아니라 한국 시간 이번 달을 조회한다. 백엔드의 상태 판정과 달이 어긋나지 않게 하기 위해서다.
 - 정기 등록의 지출 화면 맨 위에 확인 대기를 보인다. "확인하고 기록" 을 누르면 금액과 날짜가 채워진 창이 열린다. 저장하면 `revalidateTransactionPaths()` 로 달력, 내역, 분석, 예산을 새로 읽는다.
-- 409 를 받으면 "이미 기록한 항목이에요" 를 보이고 목록을 새로 읽는다.
+- 409 를 받으면 "이미 기록한 항목이에요" 를 보이고 목록을 새로 읽는다. 그 사이 종료했거나 일정이 바뀐 404 와 400(`RE004`)도 이유를 보이고 새로 읽는다.
 - 목록의 합계 이름은 조회한 달을 넣어 "6월 고정비" 처럼 적는다. 분석 화면의 "이달 고정비" 는 이번 달 합계를 그대로 쓴다.
 - 새 알림 종류를 응답 스키마, 타입, 아이콘에 더하고, 누르면 읽음 처리한 뒤 `/transactions?tab=recurring` 으로 이동한다.
 
@@ -145,7 +147,7 @@ ALTER TABLE recurring_expenses
 
 알림의 `processed_date` 와 `alert_month` 는 보낸 날 기준이다. 제목은 "고정비 납부 예정", 메시지는 "7일 안에 낼 고정비가 있어요: 자동차세(1월 3일), 자동차보험(1월 5일)" 꼴이고 예정일 순서다. 로그에는 이름과 금액을 남기지 않는다.
 
-실행을 끄는 설정은 `recurring-expense.scheduler.enabled` 와 `recurring-expense.due-notice.enabled` 둘이며 기본값은 켜짐이다. 환경 변수 이름은 `RECURRING_EXPENSE_SCHEDULER_ENABLED`, `RECURRING_EXPENSE_DUE_NOTICE_ENABLED` 다.
+실행을 끄는 설정은 `recurring-expense.scheduler.enabled` 와 `recurring-expense.due-notice.enabled` 둘이며 기본값은 켜짐이다. 환경 변수 이름은 `RECURRING_EXPENSE_SCHEDULER_ENABLED`, `RECURRING_EXPENSE_DUE_NOTICE_ENABLED` 다. 앞의 값은 자동 기록만, 뒤의 값은 예정 알림만 멈춘다.
 
 ### 등록, 수정, 확인
 
@@ -216,5 +218,5 @@ PR 1 은 `NotificationType` 에 새 종류를 더하고 읽기만 한다. 연동
 
 - PR 1: 새 마이그레이션, `RecurringExpense`, 새 일정 값 클래스, `RecurringExpenseService`, `RecurringExpenseScheduler`, `RecurringExpenseGenerator`, 저장소 구현, `RecurringExpenseDto` 와 요청, 응답 클래스, `RecurringExpenseController`, `ErrorCode`, `NotificationType`, `BudgetAlertService` 의 알림 종류 분기, `ApiTokenAccessPolicy`, `application.yml` 과 테스트. `INVALID_DAY_OF_MONTH` 의 안내 문구도 1~31일로 고친다. 문서는 [백엔드 스키마](../../../backend/docs/data-schema.md), [백엔드 흐름](../../../backend/docs/flow.md), [ADR-B12](../../../backend/docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](../../../backend/docs/adr/ADR-B13-recurring-expense-update.md), 백엔드 README 의 환경 변수를 고친다.
 - PR 2: `types/recurring-expense.ts`, `lib/schemas/recurring-expense.ts`, `lib/schemas/responses/recurring-expense.ts`, `lib/schemas/responses/notification.ts`, `types/actions/notification`, `actions/recurring-expense/index.ts`(확인 액션 추가), `recurring-expense-service.ts`, 위에 적은 입력 파일, `RecurringExpenseItem.tsx`, `RecurringExpenseList.tsx`, 새 확인 창, `NotificationItem.tsx` 와 테스트. 문서는 웹의 [정기 등록](../../../frontend/docs/features/recurring/design.md), [알림](../../../frontend/docs/features/notifications/design.md), [거래 입력](../../../frontend/docs/features/transaction-entry/design.md)과 용어집을 고친다.
-- PR 3: `RecurringExpenseScheduler`, 새 예정 알림 서비스, `application.yml` 과 테스트. 문서는 [ADR-B08](../../../backend/docs/adr/ADR-B08-event-budget-notifications.md)과 백엔드 흐름, README 의 환경 변수를 고친다.
+- PR 3: `RecurringExpenseScheduler`, 새 예정 알림 서비스, `RecurringExpense` 의 알림 대상 판단, 반복 수입 알림과 함께 쓰는 일별 알림 저장, `application.yml` 과 테스트. 문서는 [ADR-B08](../../../backend/docs/adr/ADR-B08-event-budget-notifications.md)과 백엔드 흐름, 스키마, README 의 환경 변수를 고친다.
 - PR 4: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, `SKILL.md`, 도구 계약, 버전, `CHANGELOG.md`, `dist` 와 테스트.

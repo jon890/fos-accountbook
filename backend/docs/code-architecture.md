@@ -95,7 +95,7 @@ flowchart LR
     cardimport --> paymentmethod
     monthlygoal --> category
     monthlygoal --> dashboard
-    recurring -- 반복 수입 --> notification
+    recurring -- 반복 수입, 납부 예정 --> notification
     expense -. 이벤트 .-> notification
     recurring -. 반복 지출 이벤트 .-> notification
 ```

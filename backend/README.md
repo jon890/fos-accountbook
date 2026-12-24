@@ -47,6 +47,7 @@ docker compose -f docker/compose.yml up -d
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | prod DB 접속 |
 | `PORT` | 서버 포트. 기본 8080 |
 | `RECURRING_EXPENSE_SCHEDULER_ENABLED` | 반복 지출 자동 기록 스위치. 기본 `true`. `false` 면 새벽 실행과 기동 직후 실행이 멈춘다 |
+| `RECURRING_EXPENSE_DUE_NOTICE_ENABLED` | 고정비 납부 예정 알림 스위치. 기본 `true`. `false` 면 자동 기록은 그대로 두고 예정 알림만 멈춘다 |
 | `RECURRING_INCOME_SCHEDULER_ENABLED` | 반복 수입 자동 기록 스위치. 기본 `true`. `false` 면 새벽 실행과 기동 직후 실행이 멈춘다 |
 
 API 는 `/api/v1` 아래에 있고, 실행 중 Swagger UI 로 볼 수 있다.

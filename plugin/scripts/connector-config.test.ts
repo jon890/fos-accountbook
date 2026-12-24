@@ -36,6 +36,7 @@ test("조회와 미리보기는 READ, 등록과 수정은 required 로 선언한
     "get_expense",
     "get_income",
     "preview_screenshot_import",
+    "preview_card_transactions",
     "list_recurring_expenses",
     "list_recurring_incomes",
     "get_budget_summary",
@@ -50,6 +51,7 @@ test("조회와 미리보기는 READ, 등록과 수정은 required 로 선언한
     "update_expense",
     "update_income",
     "submit_screenshot_import",
+    "submit_card_transactions",
     "update_recurring_expense",
     "update_recurring_income",
     "confirm_recurring_expense",
@@ -82,6 +84,74 @@ test("월 목표는 상시 허락 없는 required 와 앞 카드 닫기를 선�
   expect(review).toContain("연결에서 가족을 골라 주세요");
   expect(review).toContain("같은 가족·달의 `get_monthly_goals`를 다시 호출");
   expect(review).toContain("다시 확인받는다");
+});
+
+test("카드 내역 등록은 사람이 있는 실행에서만 부르고 미리 허락해 둘 수 없다", () => {
+  expect(connector.tools.submit_card_transactions).toMatchObject({
+    risk: "WRITE",
+    approval: "required",
+    outbound: false,
+    grant: false,
+    attended_only: true,
+  });
+  expect(connector.tools.preview_card_transactions).not.toHaveProperty("attended_only");
+  expect(connector.tools.submit_card_transactions.description).toContain("같은 입력을 다시 보내도 된다");
+  expect(connector.tools.preview_card_transactions.description).toContain("같은 입력으로 다시 불러도 된다");
+  // 저장되지 않은 것이 확실한 겹침은 결과를 모르는 것과 나눈다.
+  expect(connector.errors.ACCOUNTBOOK_CARD_TRANSACTION_CONFLICT).toEqual({
+    category: "unavailable",
+    recovery: "retry_later",
+  });
+});
+
+test("카드 내역 스킬은 새 거래를 묻지 않고, 애매한 거래와 취소만 결과 뒤에 묻고, 처리한 뒤에 끝낸다", () => {
+  const dir = join(import.meta.dir, "../skills/accountbook-api");
+  const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
+  const section = skill.split("## 카드 내역 가져오기")[1]!.split("\n## ")[0]!;
+  // 스킬 도구가 없는 옛 설치는 본문만 받으므로 지켜야 할 원칙은 본문에도 있어야 한다.
+  expect(section).toContain("references/card-transactions.md");
+  expect(section).toContain("새 거래는 묻지 않고 `submit_card_transactions`로 넣는다");
+  expect(section).toContain("사람이 없는 실행에서는 등록하지 않는다");
+  expect(section).toContain("결과를 보인 뒤 한 번에 묻고, 답한 것만 `resolutions`로 보낸다");
+  expect(section).toContain("삭제나 환급을 마친 뒤에만 `close`를 보낸다");
+  expect(section).toContain("같은 입력을 그대로 다시 보낸다");
+
+  const reference = readFileSync(join(dir, "references/card-transactions.md"), "utf8");
+  const part = (title: string) => reference.split(`\n## ${title}\n`)[1]!.split("\n## ")[0]!;
+  const split = part("나눠 보내기");
+  expect(split).toMatch(/100건, 도구 인자는 16KB[\s\S]*40건을 넘으면 나눈다/);
+  expect(split).toContain("이른 날짜부터 보낸다. 한 날짜의 줄은 한 요청에 모두 담는다");
+  expect(split).toContain("구매일부터 취소일까지 모든 날짜를 한 요청에 담는다");
+  expect(split).toContain("묶지 않고 날짜 순서대로 보낸다");
+  expect(split).toContain("답을 받아 처리한 뒤 다음 요청을 보낸다");
+  for (const reason of [
+    "several_records", "several_transactions", "amount_differs", "merchant_differs", "card_differs",
+    "installment_as_expense", "repeated_row", "recurring_scheduled", "resolution_failed",
+  ])
+    expect(part("애매한 거래")).toContain(`\`${reason}\``);
+  const cancellation = part("취소");
+  for (const status of [
+    "already_handled", "purchase_pending", "not_recorded",
+    "confirm_original", "confirm_delete", "confirm_refund",
+  ])
+    expect(cancellation).toContain(`| \`${status}\` |`);
+  expect(cancellation).toMatch(/`delete_expense`[\s\S]*`update_expense`[\s\S]*성공한 뒤에[\s\S]*`action: "close"`를 보낸다/);
+  expect(cancellation).toContain("`cancelTotal`을 그대로 더하지 않는다");
+  expect(cancellation).toContain("`recordType`과 `recordUuid` 없이 `close`를 보낸다");
+});
+
+test("토스 미리보기의 차단 사유별 안내를 본문에서 따라갈 수 있다", () => {
+  const dir = join(import.meta.dir, "../skills/accountbook-api");
+  const preview = readFileSync(join(dir, "SKILL.md"), "utf8").split("### 미리보기")[1]!.split("### 등록")[0]!;
+  expect(preview).toContain("references/screenshot-blockers.md");
+  const blockers = readFileSync(join(dir, "references/screenshot-blockers.md"), "utf8");
+  // 검증 코드가 내는 사유는 모두 표에 있어야 한다.
+  const sources = ["screenshot-tools.ts", "screenshot-validation.ts"]
+    .map((name) => readFileSync(join(import.meta.dir, "../src", name), "utf8"))
+    .join("\n");
+  const emitted = [...sources.matchAll(/:([a-z]+(?:_[a-z]+)+)`/g)].map((match) => match[1]!);
+  expect(emitted.length).toBeGreaterThan(5);
+  for (const reason of emitted) if (!/_confidence_/.test(reason)) expect(blockers).toContain(`\`${reason}\``);
 });
 
 test("삭제는 WRITE 승인 정책이며 상시 허락을 받지 않는다", () => {
