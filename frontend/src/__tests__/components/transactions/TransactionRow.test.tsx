@@ -85,4 +85,37 @@ describe("TransactionRow", () => {
     expect(detailSegments[2]).not.toHaveClass("md:hidden");
     expect(details[0].querySelectorAll("[aria-hidden='true'].md\\:hidden")).toHaveLength(2);
   });
+
+  it("환급이 있는 지출은 실부담액을 크게 보이고 결제 금액과 환급액을 함께 적는다", () => {
+    render(
+      <TransactionRow
+        variant="compact"
+        tx={{ ...transaction, amount: 69200, refundAmount: 49200, netAmount: 20000 }}
+      />,
+    );
+
+    expect(screen.getByText("₩20,000")).toHaveClass("text-expense", "font-bold");
+    expect(screen.getByText("69,200원 중 49,200원 환급")).toBeInTheDocument();
+  });
+
+  it("전액 환급받은 지출은 0원을 보인다", () => {
+    render(
+      <TransactionRow
+        variant="compact"
+        tx={{ ...transaction, amount: 69200, refundAmount: 69200, netAmount: 0 }}
+      />,
+    );
+
+    expect(screen.getByText("₩0")).toBeInTheDocument();
+    expect(screen.getByText("69,200원 중 69,200원 환급")).toBeInTheDocument();
+  });
+
+  it("환급이 없는 지출은 환급을 모르던 때와 똑같이 그린다", () => {
+    const before = render(<TransactionRow variant="full" tx={transaction} />).container.innerHTML;
+    const after = render(
+      <TransactionRow variant="full" tx={{ ...transaction, refundAmount: 0, netAmount: 12000 }} />,
+    ).container.innerHTML;
+
+    expect(after).toBe(before);
+  });
 });

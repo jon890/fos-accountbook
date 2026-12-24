@@ -2,6 +2,7 @@
 
 import { getCategoryToneStyle } from "@/lib/utils/category-tone";
 import { formatCurrency } from "@/lib/utils/format";
+import { getNetAmount } from "@/lib/utils/net-amount";
 import type { TransactionRowKind } from "@/types/transaction";
 import { format, parseISO } from "date-fns";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -9,6 +10,9 @@ import type { KeyboardEvent, ReactNode } from "react";
 export interface TxBase {
   uuid: string;
   amount: number;
+  /** 지출만 갖는 실부담액과 환급액 */
+  netAmount?: number;
+  refundAmount?: number;
   description: string | null;
   date?: string | null;
   excludeFromBudget?: boolean;
@@ -28,6 +32,10 @@ interface TransactionRowProps {
   metadata?: string;
   trailing?: ReactNode;
   onEdit?: () => void;
+}
+
+function formatWon(amount: number) {
+  return `${amount.toLocaleString("ko-KR")}원`;
 }
 
 export function TransactionRow({
@@ -65,7 +73,11 @@ export function TransactionRow({
       Boolean(item)
   );
   const isIncome = kind === "income";
-  const amount = `${isIncome ? "+" : ""}${formatCurrency(Math.abs(tx.amount))}`;
+  const amount = `${isIncome ? "+" : ""}${formatCurrency(Math.abs(getNetAmount(tx)))}`;
+  const refundNote =
+    kind === "expense" && tx.refundAmount
+      ? `${formatWon(tx.amount)} 중 ${formatWon(tx.refundAmount)} 환급`
+      : null;
   const isClickable = Boolean(onEdit);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -139,6 +151,7 @@ export function TransactionRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-fg">{title}</p>
         {renderDetails()}
+        {refundNote && <p className="text-xs text-fg-muted">{refundNote}</p>}
       </div>
 
       {variant === "full" && (

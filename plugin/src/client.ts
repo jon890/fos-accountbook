@@ -11,14 +11,30 @@ export const transactionSchema = recordIdentitySchema.extend({
   description: z.string().nullable(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/),
 });
-export const transactionPageSchema = z
-  .object({
-    items: z.array(transactionSchema),
-    totalPages: z.number().int().min(0).max(10_000),
-    totalElements: z.number().int().min(0),
-    currentPage: z.number().int().min(0),
+const refundableAmount = z.union([
+  z.number().finite().min(0),
+  z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+]);
+// amount 는 결제 금액, netAmount 는 환급액을 뺀 실부담액이다.
+// 환급 칸이 없던 백엔드로 되돌려도 동작하도록, 없는 칸은 환급이 없는 지출로 채운다.
+export const expenseSchema = transactionSchema
+  .extend({
+    refundAmount: refundableAmount.default(0),
+    refundedOn: z.iso.date().nullable().default(null),
+    netAmount: refundableAmount.optional(),
   })
-  .passthrough();
+  .transform((item) => ({ ...item, netAmount: item.netAmount ?? item.amount }));
+const pageOf = <T extends z.ZodType>(item: T) =>
+  z
+    .object({
+      items: z.array(item),
+      totalPages: z.number().int().min(0).max(10_000),
+      totalElements: z.number().int().min(0),
+      currentPage: z.number().int().min(0),
+    })
+    .passthrough();
+export const transactionPageSchema = pageOf(transactionSchema);
+export const expensePageSchema = pageOf(expenseSchema);
 
 export function responseData<T>(response: unknown, schema: z.ZodType<T>): T {
   const parsed = z.object({ data: schema }).safeParse(response);
@@ -56,8 +72,9 @@ export class AccountbookError extends Error {
   constructor(
     public readonly code: keyof typeof messages,
     public readonly status?: number,
+    message: string = messages[code],
   ) {
-    super(messages[code]);
+    super(message);
   }
 }
 
@@ -92,6 +109,19 @@ function validConfig(config: { apiBaseUrl: string; apiToken: string }) {
 type ResponseOptions = {
   parse: (text: string) => unknown;
   errorFrom?: (status: number, body: unknown) => AccountbookError | undefined;
+};
+
+// 400 의 다른 이유는 입력 설명으로 고칠 수 있지만, 환급액 상한은 저장된 결제 금액이나 환급액을 알아야 고칠 수 있다.
+export const expenseWriteOptions: ResponseOptions = {
+  parse: (text) => JSON.parse(text),
+  errorFrom: (status, body) =>
+    status === 400 && z.object({ code: z.literal("E005") }).safeParse(body).success
+      ? new AccountbookError(
+          "ACCOUNTBOOK_BAD_REQUEST",
+          status,
+          "환급액은 결제 금액보다 클 수 없습니다",
+        )
+      : undefined,
 };
 
 export class AccountbookClient {

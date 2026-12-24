@@ -4,6 +4,8 @@ import type { TransactionType } from "@/types/transaction";
 
 export type MissingTransactionField =
   | "amount"
+  | "refundAmount"
+  | "refundedOn"
   | "category"
   | "date"
   | "name"
@@ -13,6 +15,8 @@ export type MissingTransactionField =
 // 저장 버튼 위 안내 문구. 등록과 수정 창이 함께 쓴다 (ADR-F40).
 export const MISSING_FIELD_MESSAGE: Record<MissingTransactionField, string> = {
   amount: "금액을 입력해 주세요",
+  refundAmount: "환급액은 결제 금액보다 클 수 없어요",
+  refundedOn: "환급받은 날짜를 골라 주세요",
   category: "카테고리를 골라 주세요",
   date: "날짜를 골라 주세요",
   name: "이름을 입력해 주세요",
@@ -31,6 +35,9 @@ interface TransactionFormReadinessInput {
   recurringKind?: "expense" | "income";
   /** 정기 수입의 말일 선택 */
   lastDay?: boolean;
+  /** 지출의 환급액. 환급 칸이 없는 종류에서는 보지 않는다 */
+  refundAmount?: number;
+  refundedOn?: string;
 }
 
 export function getMissingField({
@@ -42,9 +49,16 @@ export function getMissingField({
   dayOfMonth,
   recurringKind = "expense",
   lastDay = false,
+  refundAmount = 0,
+  refundedOn = "",
 }: TransactionFormReadinessInput): MissingTransactionField | null {
   if (!Number.isFinite(amount) || amount <= 0) {
     return "amount";
+  }
+
+  if (type === "expense" && refundAmount > 0) {
+    if (refundAmount > amount) return "refundAmount";
+    if (!refundedOn) return "refundedOn";
   }
 
   if (!categoryUuid) {

@@ -162,6 +162,9 @@ test("지출 파일은 행마다 카테고리 예산 제외와 예산 대상 여
       "excludeFromBudget",
       "categoryExcludeFromBudget",
       "countsTowardBudget",
+      "refundAmount",
+      "refundedOn",
+      "netAmount",
     ]);
     const rows = readFileSync(expense.data.file, "utf8")
       .trim()
@@ -255,6 +258,62 @@ test("지출 파일은 행마다 카테고리 예산 제외와 예산 대상 여
         excludeFromBudget: false,
       },
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("지출 파일은 환급액과 실부담액을 싣고 환급 필드가 없는 응답은 환급 없음으로 채운다", async () => {
+  const root = directory();
+  try {
+    const records = [
+      { ...item("partial"), refundAmount: "40.00", refundedOn: "2026-10-05", netAmount: "60.00" },
+      { ...item("full"), refundAmount: 100, refundedOn: "2026-10-05", netAmount: 0 },
+      { ...item("none"), refundAmount: 0, refundedOn: null, netAmount: 100 },
+      item("old-server"),
+    ];
+    const result = await call(
+      async (input) =>
+        String(input).endsWith("/categories") ? json([]) : json(pageData(records)),
+      root,
+    );
+    expect(result.isError).not.toBe(true);
+    const rows = readFileSync(result.data.file, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(
+      rows.map((row) => [row.uuid, row.amount, row.refundAmount, row.refundedOn, row.netAmount]),
+    ).toEqual([
+      ["partial", 100, 40, "2026-10-05", 60],
+      ["full", 100, 100, "2026-10-05", 0],
+      ["none", 100, 0, null, 100],
+      ["old-server", 100, 0, null, 100],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("환급액이나 실부담액이 원 단위 정수가 아니면 파일 없이 끝난다", async () => {
+  const root = directory();
+  try {
+    for (const broken of [
+      { refundAmount: "0.50", netAmount: "99.50" },
+      { refundAmount: -1, netAmount: 101 },
+      { refundAmount: 10, netAmount: -1 },
+      { refundAmount: 10, netAmount: 90, refundedOn: "어제" },
+    ]) {
+      const result = await call(
+        async (input) =>
+          String(input).endsWith("/categories")
+            ? json([])
+            : json(pageData([{ ...item("broken"), ...broken }])),
+        root,
+      );
+      expect(result.data.error.code).toBe("ACCOUNTBOOK_INVALID_RESPONSE");
+      expect(readdirSync(root)).toEqual([]);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

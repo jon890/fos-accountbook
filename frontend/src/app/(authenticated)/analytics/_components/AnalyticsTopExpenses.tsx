@@ -1,6 +1,7 @@
 "use client";
 
 import { getCategoryToneStyle } from "@/lib/utils/category-tone";
+import { getNetAmount } from "@/lib/utils/net-amount";
 import type { CategoryResponse } from "@/types/category";
 import type { Expense } from "@/types/expense";
 import { useMemo } from "react";
@@ -25,7 +26,7 @@ export function AnalyticsTopExpenses({
     [categories],
   );
   const topExpenses = useMemo(
-    () => [...expenses].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 5),
+    () => [...expenses].sort((a, b) => getNetAmount(b) - getNetAmount(a)).slice(0, 5),
     [expenses],
   );
 
@@ -71,7 +72,7 @@ export function AnalyticsTopExpenses({
                 </p>
               </div>
               <p className="text-sm font-bold text-expense shrink-0">
-                -₩{formatAmount(Number(expense.amount))}
+                -₩{formatAmount(getNetAmount(expense))}
               </p>
             </div>
           );

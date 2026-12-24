@@ -19,7 +19,10 @@ export interface Expense {
     icon: string | null;
     excludeFromBudget?: boolean;
   } | null;
-  amount: number;
+  amount: number; // 결제 금액
+  refundAmount: number; // 돌려받은 금액의 합계. 환급이 없으면 0
+  refundedOn: string | null; // 마지막으로 환급받은 날짜 (YYYY-MM-DD)
+  netAmount: number; // 실부담액. 백엔드가 계산해 준다. 화면에서 다시 빼지 않는다
   description: string | null;
   date: string;
   excludeFromBudget: boolean; // 이 지출만 예산에서 뺀다. 카테고리가 제외면 이 값과 관계없이 빠진다
@@ -60,6 +63,8 @@ export interface CreateExpenseRequest {
   description?: string;
   date: string; // ISO 8601 형식 (YYYY-MM-DDTHH:mm:ss)
   excludeFromBudget?: boolean;
+  refundAmount?: number;
+  refundedOn?: string; // YYYY-MM-DD
 }
 
 /**
@@ -71,6 +76,8 @@ export interface UpdateExpenseRequest {
   description?: string;
   date?: string;
   excludeFromBudget?: boolean; // false 도 바꾸는 값이다. 보내지 않으면 기존 값이 남는다
+  refundAmount?: number; // 0 이면 환급을 지운다. 보내지 않으면 기존 환급이 남는다
+  refundedOn?: string; // YYYY-MM-DD
 }
 
 /**
@@ -99,6 +106,8 @@ export type CreateExpenseFormState = {
     description?: string[];
     categoryId?: string[];
     date?: string[];
+    refundAmount?: string[];
+    refundedOn?: string[];
   };
   message?: string;
   success?: boolean;
@@ -113,6 +122,8 @@ export type UpdateExpenseFormState = {
     description?: string[];
     categoryId?: string[];
     date?: string[];
+    refundAmount?: string[];
+    refundedOn?: string[];
   };
   message?: string;
   success?: boolean;

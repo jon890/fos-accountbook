@@ -25,6 +25,17 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 `output` 은 `inline`(기본) 또는 `file` 이다. `inline` 은 한 페이지의 `items`, `totalElements`, `totalPages`, `currentPage` 를 반환한다.
 거래 응답은 REST API 의 `data` 를 MCP text JSON 으로 전달한다.
 
+지출의 금액은 목록, 단건 조회, 등록과 수정 결과에서 같은 뜻이다.
+
+| 필드 | 의미 |
+| --- | --- |
+| `amount` | 결제 금액. 환급을 적어도 바뀌지 않는다 |
+| `refundAmount` | 돌려받은 금액의 합계. 없으면 0 이다 |
+| `refundedOn` | 마지막으로 환급받은 날짜(`YYYY-MM-DD`). 없으면 `null` 이다 |
+| `netAmount` | 실부담액. 서버가 `amount` 에서 `refundAmount` 를 뺀 값이다 |
+
+환급 필드가 없던 백엔드로 되돌리면 도구가 `0`, `null`, `amount` 로 채운다.
+
 ### 목록 파일
 
 `file` 은 `startDate`, `endDate` 가 필수이며 `limit`, `page` 와 관계없이 기간 전체를 페이지당 100건으로 읽는다.
@@ -44,6 +55,9 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 | `excludeFromBudget` | 거래 자체의 예산 제외 표시. 수입에 값이 없으면 `false` 다 |
 | `categoryExcludeFromBudget` | 지출만. 그 카테고리의 예산 제외 표시이며 카테고리 목록에 없으면 `false` 다 |
 | `countsTowardBudget` | 지출만. 아래 [예산 대상 판정](#예산-대상-판정)의 결과 |
+| `refundAmount`, `refundedOn`, `netAmount` | 지출만. 뜻은 위 [목록](#목록)의 표와 같다. 두 금액은 원 단위 정수이며 0 일 수 있다 |
+
+지출의 합계는 `netAmount`, 수입의 합계는 `amount` 로 낸다. 서버의 예산 합계도 실부담액이다.
 
 응답에 없는 필수 거래 필드는 오류로 처리한다. 토큰과 서비스 오류 원문은 파일에 쓰지 않는다.
 
@@ -66,6 +80,8 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 
 - 등록은 양수 `amount`(정수 최대 10자리, 소수 최대 2자리), `date`(시간대 없는 `LocalDateTime`), 카테고리를 받는다.
 - `description` 은 최대 1000자이며, 지출만 `excludeFromBudget` 을 받는다.
+- 지출은 `refundAmount`(0 이상 정수)와 `refundedOn`(`YYYY-MM-DD`)도 받는다. 수정은 둘 중 하나만 보내도 된다. 생략했을 때와 0 을 보냈을 때의 결과는 [지출 환급액 설계](../../../docs/features/expense-reimbursement/design.md#api)를 따른다.
+- 환급액이 결제 금액보다 크면 `ACCOUNTBOOK_BAD_REQUEST` 이고 `message` 가 그 이유를 알린다. 결제 금액을 환급액보다 작게 고칠 때도 같다.
 - 수정은 바꿀 필드만 받는다. 카테고리는 등록과 같은 규칙으로 고른다.
 - 입력 스키마에서 수정과 삭제는 `confirmed: true` 가 필수다. 스킬은 사용자 확인 뒤 이 값을 전달하며, 도구는 부르면 바로 실행된다.
 - 반복지출에서 생성된 지출을 수정하면 그 기록 하나만 바뀌고 반복지출 설정은 그대로다. 설정은 `update_recurring_expense` 로 고친다.
@@ -74,7 +90,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 
 삭제는 대상 재조회와 사용자 확인 뒤에 한 건씩 부른다. 한 건의 `transactionUuid` 만 받으며 묶음 삭제는 제공하지 않는다.
 
-- `date`, `amount`, `description`, `categoryName` 을 필수로 받아 삭제 직전 대조에 쓴다. 설명과 카테고리가 없으면 `null` 이다. 지출은 `recurringExpenseUuid` 도 필수로 받으며 직접 등록한 지출은 `null` 이다.
+- `date`, `amount`, `description`, `categoryName` 을 필수로 받아 삭제 직전 대조에 쓴다. 설명과 카테고리가 없으면 `null` 이다. 지출은 `recurringExpenseUuid` 도 필수로 받으며 직접 등록한 지출은 `null` 이다. 환급이 있는 지출도 `amount` 는 결제 금액이다.
 - 도구는 DELETE 직전에 같은 대상의 GET 응답을 받은 값과 대조한다. 카테고리 이름은 상세 응답의 `categoryUuid` 로 같은 가족의 현재 목록에서 확인한다.
 - 하나라도 다르면 DELETE 없이 `ACCOUNTBOOK_DELETE_CONFIRMATION_MISMATCH` 를 반환한다. 복구 정책은 `recheck` 이며 재조회 후 다시 확인받는다.
 - 대조용 값은 HTTP DELETE 본문으로 보내지 않는다.

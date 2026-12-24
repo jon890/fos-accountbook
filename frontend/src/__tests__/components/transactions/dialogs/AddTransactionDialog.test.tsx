@@ -523,4 +523,36 @@ describe("AddTransactionDialog", () => {
       expect(mockCreateRecurringIncome).not.toHaveBeenCalled();
     });
   });
+
+  describe("환급", () => {
+    function hiddenValue(name: string) {
+      return document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;
+    }
+
+    it("환급을 적지 않으면 보내지 않고, 적으면 금액과 날짜를 함께 보낸다", async () => {
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      const input = await screen.findByLabelText("환급받은 금액(선택)");
+      expect(hiddenValue("refundAmount")).toBeUndefined();
+
+      fireEvent.change(input, { target: { value: "49200" } });
+      fireEvent.change(screen.getByLabelText("환급받은 날짜"), { target: { value: "2026-12-05" } });
+      expect(hiddenValue("refundAmount")).toBe("49200");
+      expect(hiddenValue("refundedOn")).toBe("2026-12-05");
+
+      fireEvent.change(input, { target: { value: "0" } });
+      expect(hiddenValue("refundAmount")).toBeUndefined();
+      expect(hiddenValue("refundedOn")).toBeUndefined();
+    });
+
+    it("수입과 정기 등록에는 환급 칸이 없고 적던 환급도 보내지 않는다", async () => {
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      fireEvent.change(await screen.findByLabelText("환급받은 금액(선택)"), { target: { value: "49200" } });
+
+      for (const name of ["수입", "정기 등록"]) {
+        fireEvent.click(screen.getByRole("radio", { name }));
+        expect(screen.queryByLabelText("환급받은 금액(선택)")).not.toBeInTheDocument();
+        expect(hiddenValue("refundAmount")).toBeUndefined();
+      }
+    });
+  });
 });

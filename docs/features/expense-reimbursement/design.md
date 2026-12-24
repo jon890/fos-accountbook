@@ -99,19 +99,20 @@ ALTER TABLE expense_revisions
 
 ### 웹
 
-- 지출 등록과 수정 창의 금액 아래에 "환급받은 금액(선택)" 을 둔다. 0보다 크면 "환급받은 날짜" 를 보인다. 환급액을 바꾸면 날짜를 한국 시간 오늘로 채우고 사용자가 고칠 수 있다. 브라우저 시간대로 오늘을 구하지 않는다. 수입과 정기 등록에는 보이지 않는다.
+- 지출 등록과 수정 창의 금액 아래에 "환급받은 금액(선택)" 을 둔다. 0보다 크면 "환급받은 날짜" 를 보인다. 환급액을 바꾸면 날짜를 한국 시간 오늘로 채우고 사용자가 고칠 수 있다. 창을 열 때의 금액으로 되돌리면 날짜도 되돌린다. 브라우저 시간대로 오늘을 구하지 않는다. 수입과 정기 등록에는 보이지 않는다.
 - 수정 창은 환급액이나 환급 날짜가 창을 열 때와 달라진 경우에만 환급 값을 보낸다. 환급액을 비웠으면 `refundAmount: 0` 만, 0보다 크면 두 값을 함께 보낸다. 창을 연 사이 다른 사람이 적은 환급을 지우지 않게 하려는 것이다. 등록 창은 0보다 클 때만 보낸다.
-- 결제한 날짜도 사용자가 바꾼 경우에만 보낸다. 지금은 늘 보내서 환급만 적어도 거래 시각이 0시로 바뀐다.
+- 결제한 날짜도 사용자가 바꾼 경우에만 보낸다. 지금은 늘 보내서 환급만 적어도 거래 시각이 0시로 바뀐다. 수입 수정은 이 기능의 범위가 아니라 그대로 둔다.
 - 응답 스키마는 새 필드를 선택으로 받고, 없으면 `refundAmount` 는 0, `refundedOn` 은 `null`, `netAmount` 는 `amount` 로 채운다.
-- 환급액이 결제 금액보다 크면 저장 버튼을 막고 이유를 보인다. 지금 있는 `getMissingField` 에 이 경우를 더한다.
+- 환급액이 결제 금액보다 크면 저장 버튼을 막고 이유를 보인다. 지금 있는 `getMissingField` 에 이 경우와 환급받은 날짜가 빈 경우를 더한다.
+- 창을 연 사이 저장된 환급액이 늘어 백엔드가 400 으로 거절하면 수정 액션이 그 이유를 그대로 보인다. 지금은 모든 실패를 같은 문구로 바꾼다.
 - `netAmount ?? amount` 를 고르는 함수 하나를 만들어 표의 웹 자리가 함께 쓴다. 수입은 `netAmount` 가 없어 `amount` 를 쓴다.
 
 ### MCP
 
 - `create_expense`, `update_expense` 에 선택 입력 `refundAmount`(0 이상 정수), `refundedOn` 을 더한다. `update_expense` 는 둘 중 하나만 보내도 바꿀 값이 있는 것으로 본다.
-- 목록 파일의 지출 행에 `refundAmount`, `refundedOn`, `netAmount` 를 더한다. 서버 응답에 새 필드가 없으면 0, `null`, `amount` 로 채워 되돌린 백엔드와도 동작하게 한다.
+- 목록 파일의 지출 행에 `refundAmount`, `refundedOn`, `netAmount` 를 더한다. 목록과 단건 조회, 등록과 수정의 응답도 같은 필드를 준다. 서버 응답에 새 필드가 없으면 어디서나 0, `null`, `amount` 로 채워 되돌린 백엔드와도 동작하게 한다.
 - 지금 클라이언트는 400 의 이유를 버리고 같은 안내만 낸다. 오류 응답의 `code` 가 `E005` 면 "환급액은 결제 금액보다 클 수 없습니다" 로 안내한다. 도구의 오류 코드는 `ACCOUNTBOOK_BAD_REQUEST` 그대로다.
-- `SKILL.md` 에 환급은 수입으로 등록하지 않고 원래 지출을 찾아 `update_expense` 로 적으며, 더 받았으면 합계로 고친다는 안내를 쓴다.
+- `SKILL.md` 에 환급은 수입으로 등록하지 않고 원래 지출을 찾아 `update_expense` 로 적으며, 더 받았으면 합계로 고친다는 안내를 쓴다. 화면 가져오기는 일별 합계를 검증하려고 보험금 입금도 수입으로 등록하므로, 환급을 적은 뒤와 화면을 등록한 뒤에 같은 돈이 수입과 환급에 함께 있는지 보고, 있으면 그 수입을 지울지 묻는다.
 
 ## 실패와 일관성
 
@@ -168,5 +169,5 @@ ALTER TABLE expense_revisions
 ### PR 마다 고칠 파일
 
 - PR 1: 새 마이그레이션, `Expense`, `ExpenseRevision`, `CreateExpenseRequest`, `UpdateExpenseRequest`, `ExpenseResponse`(만드는 메서드 둘 다), `ExpenseService`, `ExpenseJpaRepository`, `DashboardRepositoryImpl`, `ErrorCode` 와 테스트. 문서는 [백엔드 스키마](../../../backend/docs/data-schema.md), [ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md), [ADR-B31](../../../backend/docs/adr/ADR-B31-expense-revisions.md), [월말 리뷰 설계](../spending-review/design.md)의 합계와 이력 설명을 고친다.
-- PR 2: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, 스킬의 `SKILL.md`, `category-totals.md`, `monthly-report.md`, `month-end-review.md`, [도구 계약](../../../plugin/docs/contracts/mcp-tools.md), [플러그인 스키마](../../../plugin/docs/data-schema.md), 버전과 `CHANGELOG.md`, `dist` 와 테스트.
+- PR 2: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, 스킬의 `SKILL.md`(본문 상한 8,000자 안에서 겹치는 문장을 줄인다), `category-totals.md`, `monthly-report.md`, `month-end-review.md`, [도구 계약](../../../plugin/docs/contracts/mcp-tools.md), [용어집](../../../plugin/docs/glossary.md), [제품 요구사항](../../../plugin/docs/prd.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md), [흐름](../../../plugin/docs/flow.md)의 링크, `README.md`, 버전과 `CHANGELOG.md`, `dist` 와 테스트. 목록 파일의 칸은 도구 계약이 가지므로 [플러그인 스키마](../../../plugin/docs/data-schema.md)는 바뀌지 않는다.
 - PR 3: `types/expense.ts`, `types/transaction.ts`, `lib/schemas/responses/transaction.ts`, 지출 등록과 수정 액션, `expense-service.ts`, `TransactionFormFields.tsx`, `AddTransactionDialog.tsx`, `EditTransactionDialog.tsx`, `transaction-form-readiness.ts`, 금액 표의 웹 파일과 테스트. 문서는 웹 기능 문서의 [거래 입력](../../../frontend/docs/features/transaction-entry/design.md), [거래 목록](../../../frontend/docs/features/transaction-list/design.md), [분석](../../../frontend/docs/features/analytics/design.md)과 [용어집](../../../frontend/docs/glossary.md)을 고친다.
