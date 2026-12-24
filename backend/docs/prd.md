@@ -77,7 +77,7 @@
 
 - 월 예산(전체 예산) 대비 예산 합계 비율 알림: 50%, 80%, 100% 초과 시. 예산 합계의 정의는 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md)
 - 반복 지출 자동 생성 시 알림
-- ACTIVE 구성원마다 알림 생성, `(familyUuid, userUuid, type, yearMonth)` 기준 중복 방지
+- ACTIVE 구성원마다 알림 생성. 예산 알림은 한 달에 단계별로 하나, 반복 지출 알림은 등록한 날마다 하나
 - 이벤트 기반 ([ADR-B08](adr/ADR-B08-event-budget-notifications.md)): 지출 생성/수정 → 알림 체크
 
 ### F7. 초대

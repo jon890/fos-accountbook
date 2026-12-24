@@ -230,7 +230,7 @@ CREATE TABLE notifications (
     reference_uuid    VARCHAR(36),
     reference_type    VARCHAR(50),                    -- EXPENSE | CATEGORY
     year_month        VARCHAR(7)   NOT NULL,           -- YYYY-MM (중복 방지 키)
-    processed_date    DATE,                           -- 반복 수입 알림의 실제 처리일. 다른 알림은 NULL
+    processed_date    DATE,                           -- 반복 지출·수입 알림의 실제 처리일. 예산 알림은 NULL
     is_read           BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at        DATETIME(3)  NOT NULL,
     INDEX idx_notif_family_uuid        (family_uuid),

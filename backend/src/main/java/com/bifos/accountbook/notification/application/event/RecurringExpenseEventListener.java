@@ -10,7 +10,7 @@ import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.time.YearMonth;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,20 +26,17 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 @RequiredArgsConstructor
 public class RecurringExpenseEventListener {
 
-  private static final DateTimeFormatter YEAR_MONTH_FORMATTER =
-      DateTimeFormatter.ofPattern("yyyy-MM");
-
   private final NotificationRepository notificationRepository;
   private final FamilyMemberRepository familyMemberRepository;
   private final Clock clock;
 
+  /** 활성 구성원마다 등록한 업무 날짜의 알림을 하나 만든다. 같은 날 다시 실행하면 건너뛴다(ADR-B08). */
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void handleRecurringExpenseCreated(RecurringExpenseCreatedEvent event) {
     try {
       CustomUuid familyUuid = CustomUuid.from(event.familyUuid());
-      String yearMonth =
-          LocalDate.now(clock.withZone(BusinessTime.ZONE)).format(YEAR_MONTH_FORMATTER);
+      LocalDate processedDate = LocalDate.now(clock.withZone(BusinessTime.ZONE));
       List<FamilyMember> activeMembers =
           familyMemberRepository.findAllActiveByFamilyUuid(familyUuid);
 
@@ -50,17 +47,15 @@ public class RecurringExpenseEventListener {
         return;
       }
 
-      List<Notification> existingNotifications =
-          notificationRepository.findByFamilyAndType(
-              familyUuid, NotificationType.RECURRING_EXPENSE_CREATED);
-
       for (FamilyMember member : activeMembers) {
         boolean notificationExists =
-            existingNotifications.stream()
-                .anyMatch(
-                    notification ->
-                        member.getUserUuid().equals(notification.getUserUuid())
-                            && yearMonth.equals(notification.getYearMonth()));
+            notificationRepository
+                .findDaily(
+                    familyUuid,
+                    member.getUserUuid(),
+                    NotificationType.RECURRING_EXPENSE_CREATED,
+                    processedDate)
+                .isPresent();
 
         if (notificationExists) {
           continue;
@@ -73,7 +68,8 @@ public class RecurringExpenseEventListener {
                 .type(NotificationType.RECURRING_EXPENSE_CREATED)
                 .title("반복 지출 자동 생성")
                 .message(String.format("오늘 반복 지출 %d건이 자동으로 생성되었습니다.", event.count()))
-                .yearMonth(yearMonth)
+                .yearMonth(Notification.formatYearMonth(YearMonth.from(processedDate)))
+                .processedDate(processedDate)
                 .build();
 
         notificationRepository.save(notification);
