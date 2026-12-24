@@ -10,14 +10,16 @@
 | `README.md` | 실행 준비와 검증 명령 |
 | `docs/prd.md` | 제품 범위와 성공 기준 |
 | `docs/flow.md` | 추출, 미리보기, 등록 흐름 |
-| `docs/data-schema.md` | 추출 입력과 MCP 계약 |
-| `docs/code-architecture.md` | 스킬과 결정적 MCP 도구의 경계 |
+| `docs/contracts/` | 화면 추출 입력, MCP 도구, plugin 설치 계약 |
+| `docs/data-schema.md` | 파일로 남기는 형식의 목차 |
+| `docs/code-architecture.md` | 폴더별 책임, 새 파일의 자리와 의존 방향 |
+| `docs/glossary.md` | 이 플러그인에서만 쓰는 말 |
 | `docs/adr/INDEX.md` | 기술 결정 |
 
 ## 금융 데이터 경계
 
 - 원본 이미지, 추출한 거래 후보와 API 응답 원문을 파일로 저장하지 않는다.
-- 목록의 파일 출력만 사용자별 출력 디렉터리에 검증한 거래 필드를 JSONL로 저장한다. 보관 계약은 `docs/data-schema.md`를 따른다.
+- 목록의 파일 출력만 사용자별 출력 디렉터리에 검증한 거래 필드를 JSONL로 저장한다. 보관 계약은 `docs/contracts/mcp-tools.md`의 「목록 파일」을 따른다.
 - 연동 토큰은 사용자별 환경 변수로 전달하며 MCP 서버가 파일에 저장하지 않는다.
 - 공개 문서와 fixture에는 실제 이름, 계좌, 카드, 가맹점, 금액을 넣지 않는다.
 - 로그에는 인증 값, 화면에서 읽은 원문과 API 응답 본문을 남기지 않는다.
