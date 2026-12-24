@@ -16,7 +16,7 @@
 
 ```bash
 # cwd: frontend
-ls docs/*.md docs/adr/*.md
+ls docs/*.md docs/features/*/*.md docs/adr/*.md
 ```
 
 - 백엔드 ADR(`backend/docs/adr/INDEX.md`)과 루트 ADR(`docs/adr/INDEX.md`)은 이 오버레이의 감사 범위가 아니다.

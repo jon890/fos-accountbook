@@ -12,6 +12,9 @@ import type { Session } from "next-auth";
  * 인증 확인 및 세션 반환
  * 인증되지 않은 경우 ActionError를 throw
  *
+ * Action 은 redirect() 를 부르지 않는다. redirect() 는 예외를 던지므로 Action 의 catch 가 삼켜
+ * 내부 문구가 사용자에게 보이고, 시트에 적던 입력도 사라진다. 이동은 Page 와 proxy.ts 가 맡는다.
+ *
  * @returns 현재 세션
  * @throws ActionError.unauthorized() - 인증되지 않은 경우
  *

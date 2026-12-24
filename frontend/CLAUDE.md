@@ -7,11 +7,13 @@
 
 | 문서                                         | 내용                                 | 언제 읽을까                    |
 | -------------------------------------------- | ------------------------------------ | ------------------------------ |
-| [`docs/prd.md`](docs/prd.md)                 | 제품 목적, 기능 범위, v2 계획        | 새 기능 추가 전                |
+| [`docs/prd.md`](docs/prd.md)                 | 제품 목적, 주요 시나리오, 범위와 성공 기준 | 새 기능 추가 전                |
 | [`docs/adr/INDEX.md`](docs/adr/INDEX.md)                 | 프론트엔드 기술 결정 기록 (ADR-F)    | 기술 결정 시, 아키텍처 질문 시 |
-| [`docs/data-schema.md`](docs/data-schema.md) | DB 스키마, TypeScript 타입, API 구조 | API 연동, 타입 정의 시         |
-| [`docs/flow.md`](docs/flow.md)               | 사용자 플로우, 데이터 흐름           | UI/UX 수정, 플로우 변경 시     |
-| [`docs/code-architecture.md`](docs/code-architecture.md) | 디렉터리 구조, 레이어 분리, API 전략 | 디렉터리 구조 변경, 레이어 경계 검토 |
+| [`docs/data-schema.md`](docs/data-schema.md) | 타입과 검증 스키마를 정의한 코드로 가는 목차, 형식을 바꿀 때의 규칙 | API 연동, 타입 정의 시         |
+| [`docs/flow.md`](docs/flow.md)               | 여러 기능이 함께 지나는 흐름, 기능별 문서 링크 | 기능 사이의 흐름 변경 시       |
+| [`docs/features/`](docs/flow.md#상세-설계)  | 화면과 기능 하나의 동작과 규칙(`<기능>/design.md`) | UI/UX 수정, 그 기능의 동작 변경 시 |
+| [`docs/glossary.md`](docs/glossary.md)       | 이 저장소에서 뜻을 따로 정한 말      | 예산, 생활비, 고정지출 같은 말을 쓸 때 |
+| [`docs/code-architecture.md`](docs/code-architecture.md) | 폴더마다 넣는 것, 의존 방향, 이름 규칙 | 새 파일을 둘 때, 레이어 경계 검토 |
 | [`docs/testing-strategy.md`](docs/testing-strategy.md) | 테스트 범위·전략·우선순위 | 테스트 추가/삭제 시 |
 
 ### 상황별 ADR 필수 참조
@@ -44,7 +46,7 @@
 ## 아키텍처 레이어 규칙
 
 `Page (app/) → Action (actions/) → Service (services/) → lib/server/api`.
-레이어 책임은 [`docs/code-architecture.md`](docs/code-architecture.md) 를 따른다.
+폴더마다 넣는 것과 의존 방향은 [`docs/code-architecture.md`](docs/code-architecture.md) 를 따른다.
 
 ---
 

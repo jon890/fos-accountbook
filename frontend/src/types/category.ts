@@ -16,8 +16,8 @@ export interface CategoryResponse {
   familyUuid: string;
   type: "EXPENSE" | "INCOME";
   name: string;
-  icon: string | null;
-  color?: string;
+  icon: string | null; // 이모지 또는 아이콘 이름. 비어 있을 수 있다
+  color?: string; // #RRGGBB(기본 카테고리와 예전 값) 또는 oklch(L C H)(팔레트에서 고른 값)
   excludeFromBudget?: boolean;
   createdAt: string;
   updatedAt: string;
