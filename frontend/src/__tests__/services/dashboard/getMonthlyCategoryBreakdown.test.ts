@@ -89,15 +89,12 @@ describe("getMonthlyCategoryBreakdown", () => {
       [{ path: "items.0.totalAmount", code: "invalid_type" }],
     ),
   ])(
-    "일반 실패와 응답 계약 위반은 빈 집계로 바꾼다: %s",
+    "일반 실패와 응답 계약 위반을 지출 없음으로 바꾸지 않고 그대로 전파한다: %s",
     async (error) => {
       api.mockRejectedValue(error);
-      expect(await getMonthlyCategoryBreakdown("family", 2026, 3)).toEqual({
-        year: 2026,
-        month: 3,
-        totalExpense: 0,
-        items: [],
-      });
+      await expect(getMonthlyCategoryBreakdown("family", 2026, 3)).rejects.toBe(
+        error,
+      );
     },
   );
   it("401은 전파한다", async () => {

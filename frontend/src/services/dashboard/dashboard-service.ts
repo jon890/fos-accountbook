@@ -3,7 +3,6 @@ import { categoryBreakdownResponseSchema } from "@/lib/schemas/responses/dashboa
 import { getExpensesResponseSchema } from "@/lib/schemas/responses/transaction";
 import { getDatePartsInTimezone } from "@/lib/utils/date-timezone";
 import { serverApiGet } from "@/lib/server/api/client";
-import { ServerApiError } from "@/lib/server/api/types";
 import {
   getCachedDashboardStats,
   getCachedFamilyCategories,
@@ -49,31 +48,23 @@ export async function getMonthlyCategoryBreakdown(
   year: number,
   month: number,
 ): Promise<MonthlyCategoryBreakdown> {
-  try {
-    const result = await serverApiGet(
-      `/families/${familyUuid}/dashboard/stats/category-breakdown?year=${year}&month=${month}&compareWithPrev=false`,
-      { schema: categoryBreakdownResponseSchema },
-    );
-    return {
-      year: result.year,
-      month: result.month,
-      totalExpense: result.totalExpense,
-      items: result.items.map((item) => ({
-        categoryUuid: item.categoryUuid,
-        name: item.name ?? "Unknown",
-        icon: item.icon ?? "💰",
-        color: item.color ?? undefined,
-        totalAmount: item.totalAmount,
-        percentage: Math.round(item.percentage),
-      })),
-    };
-  } catch (error) {
-    if (error instanceof ServerApiError && error.status === 401) {
-      throw error;
-    }
-
-    return { year, month, totalExpense: 0, items: [] };
-  }
+  const result = await serverApiGet(
+    `/families/${familyUuid}/dashboard/stats/category-breakdown?year=${year}&month=${month}&compareWithPrev=false`,
+    { schema: categoryBreakdownResponseSchema },
+  );
+  return {
+    year: result.year,
+    month: result.month,
+    totalExpense: result.totalExpense,
+    items: result.items.map((item) => ({
+      categoryUuid: item.categoryUuid,
+      name: item.name ?? "Unknown",
+      icon: item.icon ?? "💰",
+      color: item.color ?? undefined,
+      totalAmount: item.totalAmount,
+      percentage: Math.round(item.percentage),
+    })),
+  };
 }
 
 export async function getRecentExpenses(
