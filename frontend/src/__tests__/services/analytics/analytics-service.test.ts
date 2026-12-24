@@ -253,16 +253,22 @@ describe("getCategoryBreakdownWithDelta", () => {
     );
   });
 
-  it("카테고리 500에도 성공한 추이의 총액 대비는 유지한다", async () => {
-    mockResponses(new ServerApiError("failed", 500));
-    expect(await getCategoryBreakdownWithDelta("family", 2026, 5)).toEqual({
-      year: 2026,
-      month: 5,
-      totalExpense: 0,
-      totalDelta: 20,
-      items: [],
-    });
-  });
+  it.each([
+    new ServerApiError("failed", 500),
+    new Error("network"),
+    new ResponseValidationError(
+      "/families/:uuid/dashboard/stats/category-breakdown",
+      [{ path: "items.0.deltaPercent", code: "invalid_type" }],
+    ),
+  ])(
+    "카테고리 집계가 실패하면 추이가 성공해도 지출 없음으로 바꾸지 않고 전파한다: %s",
+    async (error) => {
+      mockResponses(error);
+      await expect(
+        getCategoryBreakdownWithDelta("family", 2026, 5),
+      ).rejects.toBe(error);
+    },
+  );
 
   it("추이 500에도 성공한 카테고리는 유지한다", async () => {
     mockResponses(breakdown, new ServerApiError("failed", 500));
@@ -273,34 +279,12 @@ describe("getCategoryBreakdownWithDelta", () => {
     expect(result.totalDelta).toBeNull();
   });
 
-  it("카테고리 응답 계약 위반은 빈 항목으로 바꾸고 추이의 총액 대비는 유지한다", async () => {
-    mockResponses(
-      new ResponseValidationError(
-        "/families/:uuid/dashboard/stats/category-breakdown",
-        [{ path: "items.0.deltaPercent", code: "invalid_type" }],
-      ),
-    );
-    expect(await getCategoryBreakdownWithDelta("family", 2026, 5)).toEqual({
-      year: 2026,
-      month: 5,
-      totalExpense: 0,
-      totalDelta: 20,
-      items: [],
-    });
-  });
-
-  it("두 요청 500은 빈 결과로 바꾼다", async () => {
-    mockResponses(
-      new ServerApiError("failed", 500),
-      new ServerApiError("failed", 500),
-    );
-    expect(await getCategoryBreakdownWithDelta("family", 2026, 5)).toEqual({
-      year: 2026,
-      month: 5,
-      totalExpense: 0,
-      totalDelta: null,
-      items: [],
-    });
+  it("두 요청이 모두 500이면 카테고리 집계의 실패를 전파한다", async () => {
+    const failed = new ServerApiError("failed", 500);
+    mockResponses(failed, new ServerApiError("trend failed", 500));
+    await expect(
+      getCategoryBreakdownWithDelta("family", 2026, 5),
+    ).rejects.toBe(failed);
   });
 
   it.each([true, false])(

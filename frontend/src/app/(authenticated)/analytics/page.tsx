@@ -93,7 +93,8 @@ export default async function AnalyticsPage({
   const daily = getAnalyticsData(dailyResult);
   const expenses = getAnalyticsData(expensesResult);
   const categories = getAnalyticsData(categoriesResult);
-  const breakdown = getAnalyticsData(breakdownResult);
+  // 분포와 추이는 실패하면 그 카드에만 실패 문구를 보인다
+  const breakdown = breakdownResult.success ? breakdownResult.data : null;
   const trend = trendResult.success ? trendResult.data : null;
   const recurringTotal = getAnalyticsData(recurringResult);
   const daysRemaining = Math.max(0, lastDay - day);

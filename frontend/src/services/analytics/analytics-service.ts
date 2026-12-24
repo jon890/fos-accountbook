@@ -1,7 +1,6 @@
 import {
   categoryBreakdownResponseSchema,
   monthlyTrendResponseSchema,
-  type CategoryBreakdownResponse,
   type MonthlyTrendResponse,
 } from "@/lib/schemas/responses/dashboard";
 import { serverApiGet } from "@/lib/server/api/client";
@@ -25,14 +24,26 @@ function monthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
-function emptyOnFailure<T>(fallback: T): (error: unknown) => T {
-  return (error) => {
-    if (error instanceof ServerApiError && error.status === 401) {
-      throw error;
-    }
+function isUnauthorized(error: unknown): boolean {
+  return error instanceof ServerApiError && error.status === 401;
+}
 
-    return fallback;
-  };
+function computeTotalDelta(
+  trend: MonthlyTrendResponse,
+  current: { year: number; month: number },
+  previous: { year: number; month: number },
+): number | null {
+  const amounts = new Map(
+    trend.points.map((point) => [
+      monthKey(point.year, point.month),
+      point.totalExpense,
+    ]),
+  );
+
+  return computeDelta(
+    amounts.get(monthKey(current.year, current.month)) ?? 0,
+    amounts.get(monthKey(previous.year, previous.month)) ?? 0,
+  );
 }
 
 function getPreviousMonth(
@@ -97,32 +108,31 @@ export async function getCategoryBreakdownWithDelta(
   month: number,
 ): Promise<CategoryBreakdownWithDelta> {
   const prev = getPreviousMonth(year, month);
-  const [current, trend] = await Promise.all([
+  const [currentResult, trendResult] = await Promise.allSettled([
     serverApiGet(
       `/families/${familyUuid}/dashboard/stats/category-breakdown?year=${year}&month=${month}&compareWithPrev=true`,
       { schema: categoryBreakdownResponseSchema },
-    ).catch(
-      emptyOnFailure<CategoryBreakdownResponse>({
-        year,
-        month,
-        totalExpense: 0,
-        items: [],
-      }),
     ),
     serverApiGet(
       `/families/${familyUuid}/dashboard/stats/monthly-trend?from=${monthKey(prev.year, prev.month)}&to=${monthKey(year, month)}`,
       { schema: monthlyTrendResponseSchema },
-    ).catch(emptyOnFailure<MonthlyTrendResponse>({ points: [], average: 0 })),
+    ),
   ]);
 
-  const amounts = new Map(
-    trend.points.map((point) => [
-      monthKey(point.year, point.month),
-      point.totalExpense,
-    ]),
-  );
-  const currentTotal = amounts.get(monthKey(year, month)) ?? 0;
-  const previousTotal = amounts.get(monthKey(prev.year, prev.month)) ?? 0;
+  // 인증 실패는 어느 요청에서 왔든 다른 실패보다 먼저 올려 로그인으로 보낸다 (ADR-F26)
+  if (trendResult.status === "rejected" && isUnauthorized(trendResult.reason)) {
+    throw trendResult.reason;
+  }
+  if (currentResult.status === "rejected") {
+    throw currentResult.reason;
+  }
+
+  const current = currentResult.value;
+  // 월별 합계만 실패하면 분포는 살리고 전체 합계의 전월 대비만 비운다
+  const totalDelta =
+    trendResult.status === "fulfilled"
+      ? computeTotalDelta(trendResult.value, { year, month }, prev)
+      : null;
 
   const items: CategoryWithDelta[] = current.items.map((item) => {
     return {
@@ -142,7 +152,7 @@ export async function getCategoryBreakdownWithDelta(
     year: current.year,
     month: current.month,
     totalExpense: current.totalExpense,
-    totalDelta: computeDelta(currentTotal, previousTotal),
+    totalDelta,
     items,
   };
 }
