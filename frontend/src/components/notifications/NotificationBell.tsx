@@ -18,6 +18,7 @@ interface NotificationBellProps {
 
 export function NotificationBell({ familyUuid }: NotificationBellProps) {
   const [unreadCount, setUnreadCount] = useState(0);
+  const [countFailed, setCountFailed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   // 읽지 않은 알림 수 조회
@@ -25,9 +26,14 @@ export function NotificationBell({ familyUuid }: NotificationBellProps) {
     if (!familyUuid) return;
 
     const fetchUnreadCount = async () => {
-      const result = await getUnreadCountAction(familyUuid);
-      if (result.success && result.data !== undefined) {
-        setUnreadCount(result.data);
+      try {
+        const result = await getUnreadCountAction(familyUuid);
+        if (result.success) {
+          setUnreadCount(result.data);
+        }
+        setCountFailed(!result.success);
+      } catch {
+        setCountFailed(true);
       }
     };
 
@@ -51,7 +57,15 @@ export function NotificationBell({ familyUuid }: NotificationBellProps) {
   const handleAllRead = () => {
     // 모든 알림을 읽으면 카운트 0으로
     setUnreadCount(0);
+    setCountFailed(false);
   };
+
+  let label = "알림";
+  if (countFailed) {
+    label = "알림, 읽지 않은 알림 수를 불러오지 못했어요";
+  } else if (unreadCount > 0) {
+    label = `알림, 읽지 않은 알림 ${unreadCount}개`;
+  }
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -59,11 +73,19 @@ export function NotificationBell({ familyUuid }: NotificationBellProps) {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={unreadCount > 0 ? `알림, 읽지 않은 알림 ${unreadCount}개` : "알림"}
+          aria-label={label}
           className="relative text-fg-muted hover:text-fg h-8 w-8 md:h-9 md:w-9 p-0"
         >
           <Bell aria-hidden="true" className="w-4 h-4 md:w-5 md:h-5" />
-          {unreadCount > 0 && (
+          {countFailed && (
+            <Badge
+              variant="secondary"
+              className="absolute -top-1 -right-1 h-4 w-4 md:h-5 md:w-5 p-0 flex items-center justify-center text-[10px] md:text-xs"
+            >
+              ?
+            </Badge>
+          )}
+          {!countFailed && unreadCount > 0 && (
             <Badge
               className="absolute -top-1 -right-1 h-4 w-4 md:h-5 md:w-5 p-0 flex items-center justify-center text-[10px] md:text-xs bg-expense text-expense-fg border-0"
             >

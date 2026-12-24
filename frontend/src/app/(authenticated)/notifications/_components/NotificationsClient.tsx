@@ -12,12 +12,14 @@ import type { Notification } from "@/types/actions/notification";
 interface NotificationsClientProps {
   familyUuid: string;
   notifications: Notification[];
+  failed: boolean;
   filter: "all" | "unread";
 }
 
 export function NotificationsClient({
   familyUuid,
   notifications,
+  failed,
   filter,
 }: NotificationsClientProps) {
   const router = useAppRouter();
@@ -100,7 +102,12 @@ export function NotificationsClient({
       </div>
 
       {/* 알림 목록 */}
-      {visible.length === 0 ? (
+      {failed && (
+        <p className="py-10 text-center text-sm text-fg-muted md:py-16">
+          알림을 불러오지 못했어요
+        </p>
+      )}
+      {!failed && visible.length === 0 && (
         <div className="py-10 text-center md:py-16">
           <p className="text-sm font-semibold text-fg">
             {filter === "unread" ? "안 읽은 알림이 없어요" : "알림이 없어요"}
@@ -109,7 +116,8 @@ export function NotificationsClient({
             예산 80% / 100% 초과 시 알려드릴게요
           </p>
         </div>
-      ) : (
+      )}
+      {visible.length > 0 && (
         <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
           {visible.map((notification) => (
             <NotificationItem
