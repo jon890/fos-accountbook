@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.core.exc.StreamReadException;
 
 /**
  * 전역 예외 처리 핸들러
@@ -108,6 +112,49 @@ public class GlobalExceptionHandler {
                     .code("MISSING_PARAMETER")
                     .field(ex.getParameterName())
                     .build()));
+  }
+
+  /**
+   * 요청 본문이 없거나 읽을 수 없으면 400 으로 응답한다. 처리하지 않으면 일반 예외로 잡혀 500 이 된다.
+   *
+   * <p>예외 메시지에는 보낸 값이 들어 있어 로그와 응답에 싣지 않는다 (ADR-B20).
+   */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadableException(
+      HttpMessageNotReadableException ex) {
+    String field = findUnreadableField(ex);
+    log.warn("Unreadable request body: field={}", field);
+
+    String message =
+        field != null
+            ? String.format("'%s' 필드의 형식이 올바르지 않습니다", field)
+            : "요청 본문이 없거나 JSON 형식이 올바르지 않습니다";
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(
+            ApiErrorResponse.of(
+                message,
+                ApiErrorResponse.ErrorDetails.builder()
+                    .code("INVALID_REQUEST_BODY")
+                    .field(field)
+                    .build()));
+  }
+
+  /** 값의 형식이 맞지 않는 필드의 경로. 예: items[1].amount. JSON 자체가 깨졌거나 본문이 없으면 null 이다. */
+  private static String findUnreadableField(HttpMessageNotReadableException ex) {
+    // 숫자가 int 범위를 넘으면 InputCoercionException 이고, 나머지 StreamReadException 은 JSON 문법 오류다
+    if (!(ex.getCause() instanceof JacksonException cause)
+        || (cause instanceof StreamReadException && !(cause instanceof InputCoercionException))) {
+      return null;
+    }
+    StringBuilder path = new StringBuilder();
+    for (JacksonException.Reference reference : cause.getPath()) {
+      if (reference.getPropertyName() == null) {
+        path.append('[').append(reference.getIndex()).append(']');
+      } else {
+        path.append(path.isEmpty() ? "" : ".").append(reference.getPropertyName());
+      }
+    }
+    return path.isEmpty() ? null : path.toString();
   }
 
   /** Validation 예외 처리 */

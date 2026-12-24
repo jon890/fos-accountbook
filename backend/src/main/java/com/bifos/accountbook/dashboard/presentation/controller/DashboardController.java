@@ -28,6 +28,8 @@ import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
+import java.time.temporal.Temporal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +47,11 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "bearerAuth")
 public class DashboardController {
 
+  /** 조회는 다음 달 1일까지 DB 에 보낸다. DATETIME 은 9999년까지라 9999-12 는 조회할 수 없다. */
+  private static final YearMonth MIN_QUERY_MONTH = YearMonth.of(1, 1);
+
+  private static final YearMonth MAX_QUERY_MONTH = YearMonth.of(9999, 11);
+
   private final DashboardService dashboardService;
   private final Clock clock;
 
@@ -61,6 +68,8 @@ public class DashboardController {
 
     ExpenseSummarySearchRequest searchRequest =
         ExpenseSummarySearchRequest.withDefaults(startDate, endDate, categoryUuid);
+    validateYear("startDate", searchRequest.getStartDate());
+    validateYear("endDate", searchRequest.getEndDate());
 
     CategoryExpenseSummaryResponse response =
         dashboardService.getCategoryExpenseSummary(loginUser.userUuid(), familyUuid, searchRequest);
@@ -109,6 +118,8 @@ public class DashboardController {
     if (fromYearMonth.isAfter(toYearMonth)) {
       throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
     }
+    validateQueryMonth(fromYearMonth);
+    validateQueryMonth(toYearMonth);
 
     MonthlyTrendResponse response =
         dashboardService.getMonthlyTrend(
@@ -127,6 +138,7 @@ public class DashboardController {
       @RequestParam Integer month,
       @RequestParam(defaultValue = "false") boolean compareWithPrev) {
 
+    validateQueryMonth(year, month);
     CategoryBreakdownResponse response =
         dashboardService.getCategoryBreakdown(
             loginUser.userUuid(), familyUuid, year, month, compareWithPrev);
@@ -196,10 +208,44 @@ public class DashboardController {
     if (month == null) {
       return null;
     }
+    YearMonth yearMonth;
     try {
-      return YearMonth.parse(month);
+      yearMonth = YearMonth.parse(month);
     } catch (DateTimeParseException e) {
       throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "month 는 YYYY-MM 형식이어야 합니다");
+    }
+    validateQueryMonth(yearMonth);
+    return yearMonth;
+  }
+
+  private static void validateQueryMonth(int year, int month) {
+    if (month < 1 || month > 12) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "month 는 1~12 사이여야 합니다");
+    }
+    if (year < MIN_QUERY_MONTH.getYear() || year > MAX_QUERY_MONTH.getYear()) {
+      throw outOfRangeMonth();
+    }
+    validateQueryMonth(YearMonth.of(year, month));
+  }
+
+  private static void validateQueryMonth(YearMonth month) {
+    if (month.isBefore(MIN_QUERY_MONTH) || month.isAfter(MAX_QUERY_MONTH)) {
+      throw outOfRangeMonth();
+    }
+  }
+
+  private static BusinessException outOfRangeMonth() {
+    return new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "조회 월은 0001-01부터 9999-11까지여야 합니다");
+  }
+
+  private static void validateYear(String parameter, Temporal value) {
+    if (value == null) {
+      return;
+    }
+    int year = value.get(ChronoField.YEAR);
+    if (year < 1 || year > 9999) {
+      throw new BusinessException(
+          ErrorCode.INVALID_INPUT_VALUE, parameter + " 의 연도는 1~9999 사이여야 합니다");
     }
   }
 
@@ -208,10 +254,13 @@ public class DashboardController {
     if (at == null) {
       return null;
     }
+    OffsetDateTime parsed;
     try {
-      return ZonedDateTime.parse(at, DateTimeFormatter.ISO_ZONED_DATE_TIME).toOffsetDateTime();
+      parsed = ZonedDateTime.parse(at, DateTimeFormatter.ISO_ZONED_DATE_TIME).toOffsetDateTime();
     } catch (DateTimeParseException e) {
       throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "at 은 오프셋이 붙은 ISO 8601 시각이어야 합니다");
     }
+    validateYear("at", parsed);
+    return parsed;
   }
 }

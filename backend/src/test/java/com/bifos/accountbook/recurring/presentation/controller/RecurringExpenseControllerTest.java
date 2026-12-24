@@ -502,4 +502,75 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isForbidden());
   }
+
+  @Test
+  @DisplayName("이름이 100자면 등록하고 101자면 400 과 이유를 돌려준다")
+  void createRecurringExpense_ValidatesNameLength() throws Exception {
+    String path = "/api/v1/families/" + testFamily.getUuid().getValue() + "/recurring-expenses";
+    String longest = "가".repeat(100);
+
+    mockMvc
+        .perform(
+            post(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(requestNamed(longest))))
+        .andExpect(status().isCreated());
+    mockMvc
+        .perform(
+            post(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(requestNamed(longest + "가"))))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("name"))
+        .andExpect(jsonPath("$.errors[0].message").value("이름은 100자 이하여야 합니다"));
+
+    mockMvc
+        .perform(get(path))
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].name").value(longest));
+  }
+
+  @Test
+  @DisplayName("이름을 100자로 수정하면 저장하고 101자면 400 과 이유를 돌려준다")
+  void updateRecurringExpense_ValidatesNameLength() throws Exception {
+    String path = "/api/v1/families/" + testFamily.getUuid().getValue() + "/recurring-expenses";
+    String longest = "가".repeat(100);
+    String created =
+        mockMvc
+            .perform(
+                post(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(requestNamed("넷플릭스"))))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String uuid = objectMapper.readTree(created).path("data").path("uuid").asText();
+
+    mockMvc
+        .perform(
+            put(path + "/" + uuid)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    objectMapper.writeValueAsString(
+                        new UpdateRecurringExpenseRequest(null, longest, null, null))))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            put(path + "/" + uuid)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    objectMapper.writeValueAsString(
+                        new UpdateRecurringExpenseRequest(null, longest + "가", null, null))))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("name"))
+        .andExpect(jsonPath("$.errors[0].message").value("이름은 100자 이하여야 합니다"));
+
+    mockMvc.perform(get(path)).andExpect(jsonPath("$.data.items[0].name").value(longest));
+  }
+
+  private CreateRecurringExpenseRequest requestNamed(String name) {
+    return new CreateRecurringExpenseRequest(
+        testCategory.getUuid().getValue(), name, new BigDecimal("17000"), 15);
+  }
 }

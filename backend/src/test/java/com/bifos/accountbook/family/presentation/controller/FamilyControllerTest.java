@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,13 +16,18 @@ import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.family.domain.value.FamilyMemberRole;
 import com.bifos.accountbook.shared.AbstractControllerTest;
+import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import com.bifos.accountbook.user.domain.entity.UserProfile;
 import com.bifos.accountbook.user.domain.repository.UserProfileRepository;
 import com.bifos.accountbook.user.domain.repository.UserRepository;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
@@ -238,5 +244,72 @@ class FamilyControllerTest extends AbstractControllerTest {
             .role(role)
             .joinedAt(joinedAt)
             .build());
+  }
+
+  @ParameterizedTest(name = "{0} 은 {1} 로 저장한다")
+  @CsvSource({
+    "9999999999999.99, 9999999999999.99",
+    "9999999999999.994, 9999999999999.99",
+    "100.555, 100.56",
+    "0, 0"
+  })
+  @DisplayName("월 예산이 정수 13자리 안이면 생성과 수정 모두 저장하고 소수는 둘째 자리로 반올림한다")
+  void monthlyBudget_savesWithinColumnRange(String budget, BigDecimal stored) throws Exception {
+    fixtures.getDefaultUser();
+    Family family = fixtures.getDefaultFamily();
+
+    String created =
+        mockMvc
+            .perform(
+                post(API_BASE_URL)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(budgetBody(budget)))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    mockMvc
+        .perform(
+            put(API_BASE_URL + "/{familyUuid}", family.getUuid().getValue())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(budgetBody(budget)))
+        .andExpect(status().isOk());
+
+    String createdUuid = objectMapper.readTree(created).path("data").path("uuid").asText();
+    assertThat(storedBudget(CustomUuid.from(createdUuid))).isEqualByComparingTo(stored);
+    assertThat(storedBudget(family.getUuid())).isEqualByComparingTo(stored);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"10000000000000", "9999999999999.995", "1e13", "1e999999999"})
+  @DisplayName("월 예산이 정수 13자리를 넘으면 생성과 수정 모두 400 과 이유를 돌려준다")
+  void monthlyBudget_rejectsOverColumnRange(String budget) throws Exception {
+    fixtures.getDefaultUser();
+    Family family = fixtures.getDefaultFamily();
+    final BigDecimal before = storedBudget(family.getUuid());
+
+    mockMvc
+        .perform(
+            post(API_BASE_URL).contentType(MediaType.APPLICATION_JSON).content(budgetBody(budget)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("monthlyBudget"))
+        .andExpect(jsonPath("$.errors[0].message").value("월 예산은 정수 13자리를 넘을 수 없습니다"));
+    mockMvc
+        .perform(
+            put(API_BASE_URL + "/{familyUuid}", family.getUuid().getValue())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(budgetBody(budget)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].message").value("월 예산은 정수 13자리를 넘을 수 없습니다"));
+
+    assertThat(storedBudget(family.getUuid())).isEqualByComparingTo(before);
+  }
+
+  private String budgetBody(String budget) {
+    return "{\"name\":\"우리 가족\",\"monthlyBudget\":" + budget + "}";
+  }
+
+  private BigDecimal storedBudget(CustomUuid familyUuid) {
+    return familyRepository.findActiveByUuid(familyUuid).orElseThrow().getMonthlyBudget();
   }
 }

@@ -20,10 +20,15 @@ import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * DashboardController 통합 테스트 - 대시보드 통계 API 검증 - 카테고리별 지출 요약 - 실제 API 엔드포인트 테스트 -
@@ -1210,5 +1215,91 @@ class DashboardControllerTest extends AbstractControllerTest {
         .andExpect(jsonPath("$.data.totalExpense").value(1000))
         .andExpect(jsonPath("$.data.categoryStats.length()").value(1))
         .andExpect(jsonPath("$.data.categoryStats[0].totalAmount").value(1000));
+  }
+
+  @ParameterizedTest(name = "{0}년 {1}월")
+  @CsvSource({"2026, 13", "2026, 0", "2026, -1"})
+  @DisplayName("카테고리 분류 통계의 month 가 1~12 를 벗어나면 400 과 이유를 돌려준다")
+  void categoryBreakdown_rejectsInvalidMonth(String year, String month) throws Exception {
+    categoryBreakdown(year, month)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("C001"))
+        .andExpect(jsonPath("$.message").value("month 는 1~12 사이여야 합니다"));
+  }
+
+  @ParameterizedTest(name = "{0}년 {1}월")
+  @CsvSource({"0, 12", "-999999999, 1", "9999, 12", "10000, 1", "999999999, 12", "1000000000, 1"})
+  @DisplayName("카테고리 분류 통계의 달이 DB 날짜 범위를 벗어나면 400 과 이유를 돌려준다")
+  void categoryBreakdown_rejectsOutOfRangeMonth(String year, String month) throws Exception {
+    categoryBreakdown(year, month)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("C001"))
+        .andExpect(jsonPath("$.message").value("조회 월은 0001-01부터 9999-11까지여야 합니다"));
+  }
+
+  @ParameterizedTest(name = "{0}년 {1}월")
+  @CsvSource({"2026, 1", "2026, 12", "1, 1", "9999, 11"})
+  @DisplayName("카테고리 분류 통계는 범위 안의 달을 조회한다")
+  void categoryBreakdown_acceptsBoundaryMonth(String year, String month) throws Exception {
+    categoryBreakdown(year, month)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(0));
+  }
+
+  @Test
+  @DisplayName("월별 트렌드의 달이 DB 날짜 범위를 벗어나면 400, 경계 안이면 200 이다")
+  void monthlyTrend_validatesMonthRange() throws Exception {
+    monthlyTrend("0001-01", "9999-11").andExpect(status().isOk());
+
+    for (String to : List.of("9999-12", "+10000-01", "+999999999-12")) {
+      monthlyTrend("2026-01", to)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.message").value("조회 월은 0001-01부터 9999-11까지여야 합니다"));
+    }
+    for (String from : List.of("0000-12", "-999999999-01")) {
+      monthlyTrend(from, "2026-01")
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.message").value("조회 월은 0001-01부터 9999-11까지여야 합니다"));
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"+999999999-12-31", "+10000-01-01T00:00:00", "-999999999-01-01"})
+  @DisplayName("카테고리별 지출 요약의 날짜가 DB 날짜 범위를 벗어나면 400 과 이유를 돌려준다")
+  void categoryExpenseSummary_rejectsOutOfRangeDate(String date) throws Exception {
+    for (String parameter : List.of("startDate", "endDate")) {
+      categoryExpenseSummary(parameter, date)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.code").value("C001"))
+          .andExpect(jsonPath("$.message").value(parameter + " 의 연도는 1~9999 사이여야 합니다"));
+    }
+  }
+
+  @Test
+  @DisplayName("카테고리별 지출 요약은 경계 안의 날짜를 조회한다")
+  void categoryExpenseSummary_acceptsBoundaryDate() throws Exception {
+    categoryExpenseSummary("startDate", "0001-01-01").andExpect(status().isOk());
+    categoryExpenseSummary("endDate", "9999-12-31").andExpect(status().isOk());
+  }
+
+  private ResultActions categoryBreakdown(String year, String month) throws Exception {
+    return mockMvc.perform(
+        get(dashboardPath() + "/stats/category-breakdown")
+            .param("year", year)
+            .param("month", month)
+            .param("compareWithPrev", "true"));
+  }
+
+  private ResultActions monthlyTrend(String from, String to) throws Exception {
+    return mockMvc.perform(
+        get(dashboardPath() + "/stats/monthly-trend").param("from", from).param("to", to));
+  }
+
+  private ResultActions categoryExpenseSummary(String parameter, String date) throws Exception {
+    return mockMvc.perform(get(dashboardPath() + "/expenses/by-category").param(parameter, date));
+  }
+
+  private String dashboardPath() {
+    return "/api/v1/families/" + fixtures.getDefaultFamily().getUuid().getValue() + "/dashboard";
   }
 }

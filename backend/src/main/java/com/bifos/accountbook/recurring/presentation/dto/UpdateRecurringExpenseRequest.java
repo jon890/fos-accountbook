@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.validator.constraints.CodePointLength;
 
 @Getter
 @NoArgsConstructor
@@ -16,6 +17,8 @@ public class UpdateRecurringExpenseRequest {
 
   private String categoryUuid;
 
+  // MySQL 의 VARCHAR(100) 처럼 이모지도 한 글자로 센다
+  @CodePointLength(max = 100, message = "이름은 100자 이하여야 합니다")
   private String name;
 
   @DecimalMin(value = "0.0", inclusive = false, message = "금액은 0보다 커야 합니다")
