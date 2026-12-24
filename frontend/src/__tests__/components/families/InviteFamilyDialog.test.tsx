@@ -175,3 +175,26 @@ it("다른 가족에서 다시 열면 목록을 받기 전에도 이전 가족�
   expect(getActiveInvitationsAction).toHaveBeenLastCalledWith("family-2");
   expect(screen.queryByText(invitation.inviteUrl)).not.toBeInTheDocument();
 });
+
+it("창을 연 채 화면의 가족이 바뀌면 이전 가족의 링크를 숨긴다", async () => {
+  render(<InviteFamilyDialog open onOpenChange={jest.fn()} />);
+  await screen.findByText(invitation.inviteUrl);
+  act(() => publishScreenFamily("family-2"));
+  expect(screen.queryByText(invitation.inviteUrl)).not.toBeInTheDocument();
+});
+
+it("만든 뒤 목록을 받을 때 가족이 다르면 저장 실패로 알리지 않고, 복사하지 않고 창을 닫는다", async () => {
+  const user = userEvent.setup();
+  jest.mocked(createInvitationLinkAction).mockResolvedValue({ success: true, data: invitation });
+  const clipboard = jest.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  const onOpenChange = jest.fn();
+  render(<InviteFamilyDialog open onOpenChange={onOpenChange} />);
+  await screen.findByText(invitation.inviteUrl);
+  jest.mocked(getActiveInvitationsAction).mockResolvedValue(familyMismatch);
+  await user.click(screen.getByRole("button", { name: "새 초대 링크 생성" }));
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  expect(toast.success).toHaveBeenCalledWith("초대 링크가 생성되었습니다");
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(clipboard).not.toHaveBeenCalled();
+  clipboard.mockRestore();
+});
