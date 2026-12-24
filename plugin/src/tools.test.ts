@@ -562,8 +562,8 @@ describe("예산 요약 도구", () => {
     });
     expect(result(await tools.call("get_budget_summary", { month: "2026-10" }))).toEqual({
       month: "2026-10",
-      total: { spent: 300000, limit: 1000000 },
-      living: { spent: 120000, limit: 400000 },
+      total: { spent: 300000, limit: 1000000, remaining: 700000 },
+      living: { spent: 120000, limit: 400000, remaining: 280000 },
       allocationExceeded: false,
       items: [
         {
@@ -571,6 +571,7 @@ describe("예산 요약 도구", () => {
           name: "예시 항목 하나",
           limit: 600000,
           spent: 180000,
+          remaining: 420000,
           categories: [
             { uuid: INCOME_CATEGORY, name: "예시 수입" },
             { uuid: CATEGORY, name: "예시 분류" },
@@ -581,6 +582,7 @@ describe("예산 요약 도구", () => {
           name: "예시 항목 둘",
           limit: 0,
           spent: 0,
+          remaining: null,
           categories: [{ uuid: UNLISTED, name: null }],
         },
       ],
@@ -590,6 +592,68 @@ describe("예산 요약 도구", () => {
       `${BASE}/families/${FAMILY}/budget-items`,
       `${BASE}/families/${FAMILY}/categories`,
     ]);
+  });
+
+  // 전체, 생활비, 항목에 같은 한도와 쓴 돈을 넣고 세 자리의 남은 돈을 함께 본다.
+  async function remainings(line: { spent: number | string; limit: number | string }) {
+    const { tools } = budgetSetup({
+      summary: json({
+        ...summary([{ budgetItemUuid: ITEM_A, name: "예시", ...line }]),
+        total: line,
+        living: line,
+      }),
+    });
+    const response = result(await tools.call("get_budget_summary", { month: "2026-10" }));
+    return [response.total, response.living, response.items[0]].map((entry) => entry.remaining);
+  }
+
+  test("한도보다 적게 썼으면 남은 돈은 양수다", async () => {
+    expect(await remainings({ spent: 30000, limit: 100000 })).toEqual([70000, 70000, 70000]);
+  });
+
+  test("한도만큼 썼으면 남은 돈은 0 이다", async () => {
+    expect(await remainings({ spent: 100000, limit: 100000 })).toEqual([0, 0, 0]);
+  });
+
+  test("한도를 넘게 썼으면 남은 돈은 음수 그대로다", async () => {
+    expect(await remainings({ spent: 130000, limit: 100000 })).toEqual([-30000, -30000, -30000]);
+  });
+
+  test("한도가 0 이면 쓴 돈이 있든 없든 남은 돈은 null 이다", async () => {
+    expect(await remainings({ spent: 0, limit: 0 })).toEqual([null, null, null]);
+    expect(await remainings({ spent: "30000.00", limit: "0.00" })).toEqual([null, null, null]);
+  });
+
+  test("월 예산이 있는데 생활비 한도가 0 이면 생활비로 쓴 만큼 넘었다고 알려 준다", async () => {
+    const { tools } = budgetSetup({
+      summary: json({ ...summary(), living: { spent: 120000, limit: 0 } }),
+    });
+    const response = result(await tools.call("get_budget_summary", { month: "2026-10" }));
+    expect(response.total.remaining).toBe(700000);
+    expect(response.living).toEqual({ spent: 120000, limit: 0, remaining: -120000 });
+  });
+
+  test("소수 금액의 남은 돈은 부동소수점 오차 없이 둘째 자리까지다", async () => {
+    expect(await remainings({ spent: "0.10", limit: "0.30" })).toEqual([0.2, 0.2, 0.2]);
+  });
+
+  test("가족이 여럿인데 고르지 않으면 예산을 읽지 않고 가족 선택 오류로 끝난다", async () => {
+    const { tools, requests } = setup([
+      { uuid: FAMILY, name: "첫 가족" },
+      { uuid: CATEGORY, name: "둘째 가족" },
+    ]);
+    const response = await tools.call("get_budget_summary", { month: "2026-10" });
+    expect(response).toHaveProperty("isError", true);
+    expect(result(response).error.code).toBe("ACCOUNTBOOK_FAMILY_SELECTION");
+    expect(requests.map((request) => request.url)).toEqual([`${BASE}/families`]);
+  });
+
+  test("가족이 없으면 예산을 읽지 않고 가족 없음 오류로 끝난다", async () => {
+    const { tools, requests } = setup([]);
+    const response = await tools.call("get_budget_summary", { month: "2026-10" });
+    expect(response).toHaveProperty("isError", true);
+    expect(result(response).error.code).toBe("ACCOUNTBOOK_NO_FAMILY");
+    expect(requests.map((request) => request.url)).toEqual([`${BASE}/families`]);
   });
 
   test("한 자리 달은 앞자리 0 없이 요청한다", async () => {

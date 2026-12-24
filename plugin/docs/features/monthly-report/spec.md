@@ -120,8 +120,8 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
 ```json
 {
   "month": "YYYY-MM",
-  "total": { "spent": 0, "limit": 0 },
-  "living": { "spent": 0, "limit": 0 },
+  "total": { "spent": 0, "limit": 0, "remaining": null },
+  "living": { "spent": 0, "limit": 0, "remaining": null },
   "allocationExceeded": false,
   "items": [
     {
@@ -129,13 +129,15 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
       "name": "…",
       "limit": 0,
       "spent": 0,
+      "remaining": null,
       "categories": [{ "uuid": "…", "name": "…" }]
     }
   ]
 }
 ```
 
-- 금액은 숫자다. API 의 숫자나 숫자 문자열을 받아 유한한 0 이상의 수로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
+- `remaining` 의 뜻은 [MCP 도구 계약](../../contracts/mcp-tools.md#예산-요약)이 갖는다.
+- `spent` 와 `limit` 은 숫자다. API 의 숫자나 숫자 문자열을 받아 유한한 0 이상의 수로 바꾸고, 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
 - 한도 판정은 달력 홈 예산 요약 카드(`BudgetSummaryCard.tsx`)와 같게 한다(D15).
   `total` 과 `living` 은 `total.limit > 0` 일 때 한도를 적용한다. 서버가 생활비 한도를 0 으로 자르면(`DashboardService.java` 의 `max(0)`) 「남은 한도 0」 이며 쓴 금액이 있으면 초과다.
   항목은 `limit > 0` 일 때만 한도를 적용하고, 0 이면 한도 없음이다. `allocationExceeded` 가 `true` 면 「항목 한도가 예산을 넘었다」 고 알린다.

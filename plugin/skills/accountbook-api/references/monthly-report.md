@@ -21,6 +21,8 @@
 4. 예산, 생활비, 항목별로 한도 대비를 판정한다(`lines`).
    예산과 생활비는 월 예산(`total.limit`)이 0 보다 클 때 한도를 적용한다. 이때 생활비 한도 0 은 「남은 한도 0」 이고 쓴 금액이 있으면 초과다.
    항목은 한도가 0 보다 클 때만 적용하고, 0 이면 한도 없음이다.
+   리포트 없이 남은 돈만 물으면 스크립트를 돌리지 않고 `get_budget_summary` 의 `remaining` 을 그대로 말한다. 한도에서 쓴 돈을 직접 빼지 않는다.
+   `remaining` 이 음수면 그만큼 넘게 쓴 것이고, `null` 이면 한도를 정하지 않은 것이다.
    `allocationExceeded` 가 `true` 면 「항목 한도 합이 월 예산을 넘었다」 고 알린다.
    항목 사용액은 항목 카테고리의 지출에서 거래 예산 제외만 뺀 금액이라, 반복지출 생성분과 카테고리 제외분도 들어간다.
    그래서 생활비와 항목 사용액의 합이 예산 합계와 다를 수 있다. 다르면 이 이유를 알린다.
@@ -64,7 +66,7 @@
 | 예산 항목이 없음 | `items` 가 빈 배열이고 예산 대상 전체가 생활비다 |
 | 대상 달에 지출이 없음 | 파일 `count` 가 0 이다. 0원으로 보이고 목표치는 내지 않는다 |
 | 대조가 다름 | 두 값을 함께 보이고 어느 쪽이 맞는지 단정하지 않는다. 한도 대비 판정은 서버 값, 카테고리 분배는 파일 값으로 계속한다 |
-| 코드 실행 도구가 없음 | 합계와 통계를 계산할 수 없다고 말한다. `get_budget_summary` 의 서버 값은 보인다 |
+| 코드 실행 도구가 없음 | 합계와 통계를 계산할 수 없다고 말한다. `get_budget_summary` 의 서버 값과 `remaining` 은 보인다 |
 
 ## 계산 스크립트
 
@@ -94,7 +96,7 @@
 | `budgetExcluded` | 예산에서 빠진 금액. `transaction`(거래 제외), `category`(카테고리 제외), `recurring`(반복지출 생성) |
 | `allocationExceeded` | 서버 값. `budget` 이 `null` 이면 `null` |
 | `checks` | 줄마다 `{ line, uuid, name, file, server, match }`. 일회성 제외 전 값으로 대조한다. `budget` 이 `null` 이면 빈 목록 |
-| `lines` | 줄마다 `{ line, uuid, name, spent, limit, limitApplies, over, remaining }`. `line` 은 `budget`, `living`, `item` 이고 `uuid` 는 항목에만 있다. `spent` 는 일회성 제외를 반영하고 0 보다 작아지지 않는다. `budget` 이 `null` 이면 파일로 계산한 예산 줄 하나이고 `limit` 은 `null` 이다 |
+| `lines` | 줄마다 `{ line, uuid, name, spent, limit, limitApplies, over, remaining }`. `line` 은 `budget`, `living`, `item` 이고 `uuid` 는 항목에만 있다. `spent` 는 일회성 제외를 반영하고 0 보다 작아지지 않는다. `budget` 이 `null` 이면 파일로 계산한 예산 줄 하나이고 `limit` 은 `null` 이다. `remaining` 은 이 `spent` 로 다시 낸 남은 한도라 0 보다 작아지지 않고, 도구의 `remaining` 과 다를 수 있다 |
 | `reductions` | 줄일 금액을 낸 줄마다 `{ line, uuid, name, over, base, categories, reason }`. `categories` 의 항목은 `{ categoryUuid, categoryName, amount, reduction, target }` 이다. `base` 가 0 이면 배분 없이 `reason` 을 둔다 |
 | `oneOffRemoved` | 뺀 거래마다 `{ uuid, amount, categoryName, lines }` |
 | `comparison` | 전월 대비. `previous` 가 `null` 이면 `null`. `budgetSource` 는 예산 대상 지출, 생활비, 항목 사용액을 서버 값으로 비교했으면 `server`, 파일 분류 값으로 비교했으면 `file` 이다 |
