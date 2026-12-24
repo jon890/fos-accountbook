@@ -26,7 +26,7 @@ import { getMonthRange } from "@/lib/utils/date-timezone";
 import { parseListLimit } from "@/lib/utils/list-limit";
 import { getCachedSession } from "@/lib/server/cache";
 import { getActionDataOrDefault, handleActionError } from "@/lib/server/action-result-handler";
-import { ErrorCode } from "@/lib/errors";
+import { ErrorCode, type ActionResult } from "@/lib/errors";
 
 // 쿠키를 사용하므로 동적 렌더링 필요
 export const dynamic = "force-dynamic";
@@ -235,10 +235,18 @@ export default async function TransactionsPage({
   );
 }
 
+/** 세션 만료는 목록의 실패 화면으로 숨기지 않고 로그인으로 보낸다 (ADR-F26) */
+function redirectIfSessionExpired<T>(result: Extract<ActionResult<T>, { success: false }>) {
+  if (result.error.code === ErrorCode.UNAUTHORIZED || result.error.code === ErrorCode.SESSION_EXPIRED) {
+    handleActionError(result);
+  }
+}
+
 async function RecurringExpenseListWrapper({ month }: { month: string }) {
   const result = await getRecurringExpensesAction(month);
 
   if (!result.success) {
+    redirectIfSessionExpired(result);
     return (
       <Card className="w-full">
         <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">
@@ -255,10 +263,7 @@ async function RecurringIncomeListWrapper({ month }: { month: string }) {
   const result = await getRecurringIncomesAction(month);
 
   if (!result.success) {
-    // 세션 만료는 실패 화면으로 숨기지 않고 로그인으로 보낸다 (ADR-F26)
-    if (result.error.code === ErrorCode.UNAUTHORIZED || result.error.code === ErrorCode.SESSION_EXPIRED) {
-      handleActionError(result);
-    }
+    redirectIfSessionExpired(result);
     return (
       <Card className="w-full">
         <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">
@@ -279,6 +284,7 @@ async function InstallmentListWrapper({
   const result = await getInstallmentsAction();
 
   if (!result.success) {
+    redirectIfSessionExpired(result);
     return (
       <Card className="w-full">
         <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">

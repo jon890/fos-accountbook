@@ -59,7 +59,8 @@ export const authConfig = {
         console.log(
           "[auth.js callback (JWT)] session update - refetching profile"
         );
-        token.profile = await fetchUserProfile();
+        // 조회가 일시적으로 실패해도 이전 프로필을 지우지 않는다. 지우면 선택한 가족이 세션에서 사라진다
+        token.profile = (await fetchUserProfile()) ?? token.profile;
         return token;
       }
 

@@ -6,7 +6,7 @@
 
 import { ActionError } from "@/lib/errors";
 import {
-  requireAuthOrRedirect,
+  requireAuth,
   getSelectedFamilyUuid,
 } from "@/lib/server/auth/auth-helpers";
 import { createIncome } from "@/services/income/income-service";
@@ -26,7 +26,7 @@ export async function createIncomeAction(
   formData: FormData
 ): Promise<CreateIncomeFormState> {
   try {
-    await requireAuthOrRedirect();
+    await requireAuth();
 
     const familyUuid = await getSelectedFamilyUuid();
     if (!familyUuid) {
