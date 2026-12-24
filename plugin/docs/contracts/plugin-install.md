@@ -16,9 +16,12 @@ fos-assistant 는 이 저장소의 `plugin/` 을 복사하거나 마운트해 ma
 | 조회와 미리보기 | `READ` / `none` | 없음 |
 | 등록과 수정 | `WRITE` / `required` | `outbound: false` |
 | 삭제와 월 목표 저장 | `WRITE` / `required` | `outbound: false`, `grant: false` |
+| 카드 내역 등록 | `WRITE` / `required` | `outbound: false`, `grant: false`, `attended_only: true` |
 
 - `READ` 가 아니고 `required` 인 도구는 `outbound` 를 선언한다. 이 커넥터의 쓰기 도구는 사용자의 가계부 서비스에 쓰므로 `outbound: false` 다.
 - `default_tool_policy: deny` 는 선언되지 않은 도구의 호출을 거절한다. 새 MCP 도구를 추가할 때는 같은 변경에서 `tools` 에 위험도와 승인 방식을 선언해야 한다.
+- `grant: false` 는 미리 허락해 두는 대상에서 그 도구를 뺀다.
+- `attended_only: true` 는 사람이 있는 실행에서만 그 도구를 부르게 한다. 카드 내역 등록은 새 거래를 묻지 않고 넣으므로 예약 실행에서 부르지 못하게 막는다.
 - 확인 도구와 선택지 도구는 `READ/none` 으로 선언해야 한다.
 
 선언은 `required` 지만 비서(fos-assistant)는 돈이 나가는 동작만 사람에게 승인받는다. 그래서 이 커넥터의 쓰기 도구는 부르면 바로 실행되고, 확인은 스킬이 대화에서 받는다.
