@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { InviteFamilyDialog } from "@/components/families/InviteFamilyDialog";
+import { publishScreenFamily } from "@/components/families/screen-family";
 import { getActiveInvitationsAction } from "@/actions/invitation/get-active-invitations-action";
 import { createInvitationLinkAction } from "@/actions/invitation/create-invitation-link-action";
 import { deleteInvitationAction } from "@/actions/invitation/delete-invitation-action";
 import { toast } from "sonner";
 import type { InvitationInfo } from "@/types/invitation";
-import type { ActionResult } from "@/lib/errors";
+import { ErrorCode, type ActionResult } from "@/lib/errors";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("@/actions/invitation/get-active-invitations-action", () => ({ getActiveInvitationsAction: jest.fn() }));
@@ -25,6 +26,7 @@ const invitation: InvitationInfo = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  publishScreenFamily("family-1");
   jest.mocked(getActiveInvitationsAction).mockResolvedValue({ success: true, data: [invitation] });
 });
 
@@ -133,4 +135,43 @@ it("화면을 제거한 뒤 조회 실패가 도착해도 토스트를 표시하
     reject?.(new Error("연결 실패"));
   });
   expect(toast.error).not.toHaveBeenCalled();
+});
+
+const familyMismatch = {
+  success: false as const,
+  error: { code: ErrorCode.NOT_FAMILY_MEMBER, message: "다른 곳에서 가족을 바꿨습니다" },
+};
+
+it("창을 연 뒤 화면의 가족이 바뀌어도 연 때의 가족으로 조회하고 만든다", async () => {
+  jest.mocked(createInvitationLinkAction).mockResolvedValue(familyMismatch);
+  const onOpenChange = jest.fn();
+  render(<InviteFamilyDialog open onOpenChange={onOpenChange} />);
+  await screen.findByText(invitation.inviteUrl);
+  act(() => publishScreenFamily("family-2"));
+  await userEvent.setup().click(screen.getByRole("button", { name: "새 초대 링크 생성" }));
+  expect(jest.mocked(getActiveInvitationsAction).mock.calls).toEqual([["family-1"]]);
+  expect(createInvitationLinkAction).toHaveBeenCalledWith("family-1");
+  expect(toast.error).toHaveBeenCalledWith(familyMismatch.error.message);
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it("목록을 받을 때 가족이 다르면 알리고 창을 닫는다", async () => {
+  jest.mocked(getActiveInvitationsAction).mockResolvedValue(familyMismatch);
+  const onOpenChange = jest.fn();
+  render(<InviteFamilyDialog open onOpenChange={onOpenChange} />);
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  expect(toast.error).toHaveBeenCalledWith(familyMismatch.error.message);
+});
+
+it("다른 가족에서 다시 열면 목록을 받기 전에도 이전 가족의 링크를 보이지 않는다", async () => {
+  const onOpenChange = jest.fn();
+  const { rerender } = render(<InviteFamilyDialog open onOpenChange={onOpenChange} />);
+  await screen.findByText(invitation.inviteUrl);
+  rerender(<InviteFamilyDialog open={false} onOpenChange={onOpenChange} />);
+  act(() => publishScreenFamily("family-2"));
+  jest.mocked(getActiveInvitationsAction).mockReturnValue(new Promise(() => {}));
+  rerender(<InviteFamilyDialog open onOpenChange={onOpenChange} />);
+  expect(getActiveInvitationsAction).toHaveBeenLastCalledWith("family-2");
+  expect(screen.queryByText(invitation.inviteUrl)).not.toBeInTheDocument();
 });

@@ -7,6 +7,8 @@
 import { createInvitationLinkAction } from "@/actions/invitation/create-invitation-link-action";
 import { deleteInvitationAction } from "@/actions/invitation/delete-invitation-action";
 import { getActiveInvitationsAction } from "@/actions/invitation/get-active-invitations-action";
+import { useFamilyAtOpen } from "@/components/families/screen-family";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,7 +28,7 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface InviteFamilyDialogProps {
@@ -39,37 +41,49 @@ export function InviteFamilyDialog({
   onOpenChange,
 }: InviteFamilyDialogProps) {
   const [isCreating, setIsCreating] = useState(false);
-  const [invitations, setInvitations] = useState<InvitationInfo[]>([]);
+  const familyAtOpen = useFamilyAtOpen(open);
+  // 닫아도 목록이 남는다. 다른 가족에서 다시 열면 이전 가족의 링크를 보이지 않게 어느 가족의 목록인지 함께 둔다
+  const [loaded, setLoaded] = useState<{
+    familyUuid: string;
+    invitations: InvitationInfo[];
+  } | null>(null);
+  const invitations =
+    loaded?.familyUuid === familyAtOpen ? loaded.invitations : [];
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const requestVersion = useRef(0);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(false);
+
+  const loadInvitations = async () => {
+    const version = requestVersion.current;
+    try {
+      const result = await getActiveInvitationsAction(familyAtOpen);
+      if (version !== requestVersion.current) {
+        return;
+      }
+      if (result.success) {
+        setLoaded({ familyUuid: familyAtOpen, invitations: result.data });
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
+        toast.error(result.error.message);
+      }
+    } catch {
+      if (version === requestVersion.current) {
+        toast.error("초대 목록을 불러오지 못했습니다");
+      }
+    }
+  };
+  const loadOnOpen = useEffectEvent(loadInvitations);
 
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    const version = ++requestVersion.current;
-    const fetchInvitations = async () => {
-      try {
-        const result = await getActiveInvitationsAction();
-        if (version !== requestVersion.current) {
-          return;
-        }
-        if (result.success) {
-          setInvitations(result.data);
-        } else {
-          toast.error(result.error.message);
-        }
-      } catch {
-        if (version === requestVersion.current) {
-          toast.error("초대 목록을 불러오지 못했습니다");
-        }
-      }
+    requestVersion.current += 1;
+    const load = async () => {
+      await loadOnOpen();
     };
-
-    void fetchInvitations();
+    void load();
     return () => {
       requestVersion.current += 1;
     };
@@ -85,30 +99,11 @@ export function InviteFamilyDialog({
     };
   }, []);
 
-  const loadInvitations = async () => {
-    const version = requestVersion.current;
-    try {
-      const result = await getActiveInvitationsAction();
-      if (version !== requestVersion.current) {
-        return;
-      }
-      if (result.success) {
-        setInvitations(result.data);
-      } else {
-        toast.error(result.error.message);
-      }
-    } catch {
-      if (version === requestVersion.current) {
-        toast.error("초대 목록을 불러오지 못했습니다");
-      }
-    }
-  };
-
   const handleCreateInvitation = async () => {
     const version = requestVersion.current;
     setIsCreating(true);
     try {
-      const result = await createInvitationLinkAction();
+      const result = await createInvitationLinkAction(familyAtOpen);
       if (version !== requestVersion.current) {
         return;
       }
@@ -122,7 +117,7 @@ export function InviteFamilyDialog({
 
         // 자동으로 클립보드에 복사
         await copyToClipboard(result.data.inviteUrl, result.data.token);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
       }
     } catch {
