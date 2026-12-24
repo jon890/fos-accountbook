@@ -3,7 +3,8 @@ package com.bifos.accountbook.invitation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.family.application.dto.CreateFamilyRequest;
+import com.bifos.accountbook.family.application.service.FamilyService;
 import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.invitation.application.dto.CreateInvitationRequest;
 import com.bifos.accountbook.invitation.application.dto.InvitationResponse;
@@ -11,6 +12,7 @@ import com.bifos.accountbook.invitation.domain.entity.Invitation;
 import com.bifos.accountbook.invitation.domain.repository.InvitationRepository;
 import com.bifos.accountbook.shared.TestFixturesSupport;
 import com.bifos.accountbook.shared.exception.BusinessException;
+import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.time.Clock;
 import java.time.Instant;
@@ -58,24 +60,30 @@ class InvitationServiceTest extends TestFixturesSupport {
     }
   }
 
+  @Autowired private FamilyService familyService;
   @Autowired private InvitationService invitationService;
   @Autowired private InvitationRepository invitationRepository;
   @Autowired private FamilyMemberRepository familyMemberRepository;
   @Autowired private TransactionTemplate transactionTemplate;
 
   private User owner;
-  private Family family;
+  private CustomUuid familyUuid;
 
   @BeforeEach
   void setUp() {
     owner = fixtures.getDefaultUser();
-    family = fixtures.families.family().owner(owner).build();
+    // 가족 fixture 는 만든 사람도 MEMBER 로 저장하므로, OWNER 가 되도록 실제 가족 생성을 쓴다
+    familyUuid =
+        CustomUuid.from(
+            familyService
+                .createFamily(owner.getUuid(), CreateFamilyRequest.builder().name("초대 가족").build())
+                .getUuid());
   }
 
   private Invitation saveInvitation(String token, LocalDateTime expiresAt) {
     return invitationRepository.save(
         Invitation.builder()
-            .familyUuid(family.getUuid())
+            .familyUuid(familyUuid)
             .inviterUserUuid(owner.getUuid())
             .token(token)
             .expiresAt(expiresAt)
@@ -88,7 +96,7 @@ class InvitationServiceTest extends TestFixturesSupport {
     CreateInvitationRequest request = new CreateInvitationRequest(24);
 
     InvitationResponse response =
-        invitationService.createInvitation(owner.getUuid(), family.getUuid(), request);
+        invitationService.createInvitation(owner.getUuid(), familyUuid, request);
 
     assertThat(response.getExpiresAt()).isEqualTo(NOW.plusHours(24));
     assertThat(response.isExpired()).isFalse();
@@ -122,7 +130,7 @@ class InvitationServiceTest extends TestFixturesSupport {
     saveInvitation("TOKEN-EXPIRED-000000000000000000000", NOW.minusHours(1));
 
     List<InvitationResponse> invitations =
-        invitationService.getFamilyInvitations(owner.getUuid(), family.getUuid());
+        invitationService.getFamilyInvitations(owner.getUuid(), familyUuid);
 
     assertThat(invitations)
         .extracting(InvitationResponse::getToken)
@@ -168,8 +176,7 @@ class InvitationServiceTest extends TestFixturesSupport {
   }
 
   private boolean isMember(User user) {
-    return familyMemberRepository.existsActiveByFamilyUuidAndUserUuid(
-        family.getUuid(), user.getUuid());
+    return familyMemberRepository.existsActiveByFamilyUuidAndUserUuid(familyUuid, user.getUuid());
   }
 
   /** 잠금에서 기다리면 시간 초과, 기다리지 않으면 그 안에 끝난다. 어느 쪽이든 다음 단계로 간다. */

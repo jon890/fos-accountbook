@@ -15,6 +15,7 @@ import {
 } from "@/lib/server/auth/auth-helpers";
 import { createInvitationLink } from "@/services/invitation/invitation-service";
 import type { InvitationInfo } from "@/types/invitation";
+import { toInvitationError } from "./_errors";
 
 export async function createInvitationLinkAction(): Promise<
   ActionResult<InvitationInfo>
@@ -31,6 +32,6 @@ export async function createInvitationLinkAction(): Promise<
     const invitation = await createInvitationLink(familyUuid);
     return successResult(invitation);
   } catch (error) {
-    return handleActionError(error, "초대 링크 생성에 실패했습니다");
+    return handleActionError(toInvitationError(error), "초대 링크 생성에 실패했습니다");
   }
 }

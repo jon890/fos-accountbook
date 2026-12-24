@@ -26,6 +26,8 @@ interface MenuPageClientProps {
   familyName: string;
   userName: string;
   selectedFamilyUuid: string;
+  /** 가족을 만든 사람만 초대할 수 있다 */
+  canInvite: boolean;
 }
 
 const groups = [
@@ -59,6 +61,7 @@ export function MenuPageClient({
   familyName,
   userName,
   selectedFamilyUuid,
+  canInvite,
 }: MenuPageClientProps) {
   const router = useAppRouter();
   const [familySheetOpen, setFamilySheetOpen] = useState(false);
@@ -113,15 +116,17 @@ export function MenuPageClient({
                   <span className="flex-1 text-left">가족 전환</span>
                   <ChevronRight className="size-4 text-fg-subtle" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => setInviteOpen(true)}
-                  className={`${rowClassName} h-auto justify-start rounded-none`}
-                >
-                  <UserPlus className="size-5 text-fg-muted" />
-                  <span className="flex-1 text-left">구성원 초대</span>
-                  <ChevronRight className="size-4 text-fg-subtle" />
-                </Button>
+                {canInvite && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => setInviteOpen(true)}
+                    className={`${rowClassName} h-auto justify-start rounded-none`}
+                  >
+                    <UserPlus className="size-5 text-fg-muted" />
+                    <span className="flex-1 text-left">구성원 초대</span>
+                    <ChevronRight className="size-4 text-fg-subtle" />
+                  </Button>
+                )}
               </>
             )}
             {items.map(({ name, href, icon: Icon }) => (

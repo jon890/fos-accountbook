@@ -38,9 +38,9 @@ public class InvitationController {
 
   private final InvitationService invitationService;
 
-  @Operation(summary = "초대장 생성", description = "가족 구성원 초대장을 생성합니다.")
+  @Operation(summary = "초대장 생성", description = "가족 구성원 초대장을 생성합니다. 가족을 만든 사람(OWNER)만 가능합니다.")
   @ApiResponse(responseCode = "201", description = "생성 성공")
-  @ApiResponse(responseCode = "403", description = "접근 권한 없음")
+  @ApiResponse(responseCode = "403", description = "가족을 만든 사람이 아님")
   @PostMapping("/families/{familyUuid}")
   public ResponseEntity<ApiSuccessResponse<InvitationResponse>> createInvitation(
       @LoginUser LoginUserDto loginUser,
@@ -62,8 +62,9 @@ public class InvitationController {
         .body(ApiSuccessResponse.of("초대장이 생성되었습니다", response));
   }
 
-  @Operation(summary = "초대장 목록 조회", description = "가족의 활성 초대장 목록을 조회합니다.")
+  @Operation(summary = "초대장 목록 조회", description = "가족의 활성 초대장 목록을 조회합니다. 가족을 만든 사람(OWNER)만 가능합니다.")
   @ApiResponse(responseCode = "200", description = "조회 성공")
+  @ApiResponse(responseCode = "403", description = "가족을 만든 사람이 아님")
   @GetMapping("/families/{familyUuid}")
   public ResponseEntity<ApiSuccessResponse<List<InvitationResponse>>> getFamilyInvitations(
       @LoginUser LoginUserDto loginUser,

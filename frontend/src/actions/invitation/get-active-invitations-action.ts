@@ -15,6 +15,7 @@ import {
 } from "@/lib/server/auth/auth-helpers";
 import { getActiveInvitations } from "@/services/invitation/invitation-service";
 import type { InvitationInfo } from "@/types/invitation";
+import { toInvitationError } from "./_errors";
 
 export async function getActiveInvitationsAction(): Promise<
   ActionResult<InvitationInfo[]>
@@ -31,6 +32,6 @@ export async function getActiveInvitationsAction(): Promise<
     const invitations = await getActiveInvitations(familyUuid);
     return successResult(invitations);
   } catch (error) {
-    return handleActionError(error, "초대 목록을 불러오는데 실패했습니다");
+    return handleActionError(toInvitationError(error), "초대 목록을 불러오는데 실패했습니다");
   }
 }
