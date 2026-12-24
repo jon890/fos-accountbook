@@ -100,6 +100,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), expenseRequest);
 
@@ -149,6 +150,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), expenseRequest);
 
@@ -175,6 +177,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             new BigDecimal("550000.00"),
             "테스트 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -213,6 +216,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             new BigDecimal("550000.00"),
             "테스트 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -269,6 +273,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), expenseRequest);
 
@@ -309,6 +314,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             new BigDecimal("850000.00"),
             "80% 초과 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -357,6 +363,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             LocalDateTime.now(),
             null,
             null,
+            null,
             null);
     expenseService.createExpense(testUser.getUuid(), testFamily.getUuid(), expenseRequest);
 
@@ -398,6 +405,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             new BigDecimal("850000.00"),
             "80% 초과 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null);
@@ -442,6 +450,7 @@ class NotificationControllerTest extends AbstractControllerTest {
             new BigDecimal("850000.00"),
             "80% 초과 지출",
             LocalDateTime.now(),
+            null,
             null,
             null,
             null));

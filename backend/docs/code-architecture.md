@@ -22,6 +22,7 @@ com.bifos.accountbook
 ├── notification/            알림, 예산 알림
 ├── budgetitem/              예산 항목 (이름, 월 한도, 카테고리 묶음. ADR-B25)
 ├── monthlygoal/             카테고리별 월 목표와 목표 대비 진행. 예산과 따로 저장한다 (ADR-B30)
+├── paymentmethod/           가족이 함께 쓰는 결제수단. 다른 도메인을 부르지 않고 family 의 권한 검사와 잠금만 쓴다
 ├── installment/             할부 기록과 진행 상황 계산. 다른 도메인을 부르지 않는다 (ADR-B27)
 ├── dashboard/               대시보드 (read model)
 ├── user/                    사용자, 인증, 프로필
@@ -75,6 +76,7 @@ user ◄── family ──► category
   │                              (반복 지출: event, 반복 수입: 같은 트랜잭션 안의 동기 호출, ADR-B29)
   └── dashboard (read model, 여러 도메인 조회)
 
+expense ──► paymentmethod (활성 확인과 이름 조회)
 monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 ```
 
@@ -82,7 +84,7 @@ monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 
 | 서비스                  | 의존 대상 (서비스)                                                        | 비고                                 |
 | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
-| ExpenseService          | CategoryService, UserService, FamilyValidationService, ExpenseHistoryClock | 쓰기마다 가족 잠금 뒤 고치기 전 값을 남긴다 (ADR-B31) |
+| ExpenseService          | CategoryService, PaymentMethodService, UserService, FamilyValidationService, ExpenseHistoryClock | 쓰기마다 가족 잠금 뒤 고치기 전 값을 남긴다 (ADR-B31) |
 | IncomeService           | CategoryService, UserService, FamilyValidationService                     |                                      |
 | CategoryService         | ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
 | FamilyService           | UserService, CategoryService, UserProfileService, FamilyValidationService | 가족 생성 시 카테고리/프로필         |
@@ -97,6 +99,7 @@ monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 | RecurringExpenseGenerator | RecurringExpenseRecorder                                                | 가족 행 잠금 뒤 오늘 기록할 설정인지 판단 |
 | RecurringExpenseRecorder | ExpenseHistoryClock                                                      | 자동 기록과 확인이 함께 쓴다. 지출을 만들기 전에 만든 시각을 정한다 (ADR-B31) |
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
+| PaymentMethodService    | FamilyValidationService                                                   | FamilyRepository 직접 참조. 가족 행 잠금 뒤 같은 이름을 판단한다 |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
 | AuthService             | UserService                                                               |                                      |
 

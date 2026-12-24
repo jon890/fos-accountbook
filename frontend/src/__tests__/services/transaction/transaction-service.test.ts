@@ -75,6 +75,31 @@ describe("groupTransactionsWithTotal", () => {
   });
 });
 
+describe("환급이 있는 지출", () => {
+  const refunded = { uuid: "refunded", date: "2026-11-10T12:00:00", amount: 69200, netAmount: 20000 };
+  const plain = { uuid: "plain", date: "2026-11-10T18:00:00", amount: 5000, netAmount: 5000 };
+  const income = { uuid: "income", date: "2026-11-10T09:00:00", amount: 30000 };
+
+  it("하루 합계는 결제 금액이 아니라 실부담액을 더한다", () => {
+    expect(groupTransactionsWithTotal([refunded, plain])[0].totalAmount).toBe(25000);
+  });
+
+  it("전액 환급받은 지출은 하루 합계에 0원으로 들어간다", () => {
+    expect(groupTransactionsWithTotal([{ ...refunded, netAmount: 0 }, plain])[0].totalAmount).toBe(5000);
+  });
+
+  it("금액 필터는 실부담액으로 거른다", () => {
+    expect(applyClientFilters([refunded, plain], { amountMin: 20000 })).toEqual([refunded]);
+    expect(applyClientFilters([refunded, plain], { amountMin: 20001 })).toEqual([]);
+    expect(applyClientFilters([refunded, plain], { amountMax: 20000 })).toEqual([refunded, plain]);
+  });
+
+  it("실부담액이 없는 수입은 금액으로 더하고 거른다", () => {
+    expect(groupTransactionsWithTotal([income])[0].totalAmount).toBe(30000);
+    expect(applyClientFilters([income], { amountMin: 30000, amountMax: 30000 })).toEqual([income]);
+  });
+});
+
 describe("applyClientFilters", () => {
   const items: TestItem[] = [
     makeItem("1", "2024-03-01", 5000, "커피"),

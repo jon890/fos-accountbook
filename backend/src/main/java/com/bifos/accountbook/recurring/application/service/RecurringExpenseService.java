@@ -213,8 +213,9 @@ public class RecurringExpenseService {
     }
 
     CategoryInfo category = validateCategory(familyUuid, entity.getCategoryUuid());
+    // 확인으로 만든 지출에는 결제수단이 없다
     return ExpenseResponse.from(
-        recorder.record(family, entity, month, userUuid, dto.amount(), date), category);
+        recorder.record(family, entity, month, userUuid, dto.amount(), date), category, null);
   }
 
   @Transactional

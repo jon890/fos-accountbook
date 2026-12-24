@@ -132,16 +132,39 @@ CREATE TABLE expenses (
     updated_at               DATETIME(3)     NOT NULL,
     refund_amount            DECIMAL(12, 2)  NOT NULL DEFAULT 0,  -- 지금까지 환급받은 총액. 0 = 환급 없음
     refunded_on              DATE,                       -- 마지막으로 환급받은 날짜. 환급이 없으면 NULL
+    payment_method_uuid      VARCHAR(36),                -- NULL = 결제수단 없음. FK 없음
     FOREIGN KEY (family_uuid) REFERENCES families(uuid),
     UNIQUE KEY uq_recurring_month (recurring_expense_uuid, year_month),  -- NULL 허용 (MySQL NULL != NULL)
     INDEX idx_expense_family_date  (family_uuid, date),
     INDEX idx_expense_category_uuid (category_uuid),
-    INDEX idx_expenses_family_updated (family_uuid, updated_at)  -- 시각 당시 합계의 이력 누락 검사 (ADR-B31)
+    INDEX idx_expenses_family_updated (family_uuid, updated_at),  -- 시각 당시 합계의 이력 누락 검사 (ADR-B31)
+    INDEX idx_expenses_family_payment_date (family_uuid, payment_method_uuid, date)
 );
 ```
 
 - `created_at`, `updated_at` 은 `Clock` 빈에서 받는다. 지출 쓰기는 가족 행을 잠근 뒤 정한 시각 하나를 감사 시각과 고치기 전 값의 `changed_at` 에 함께 쓴다 (ADR-B31)
 - `amount` 는 결제 금액이고, 지출 합계는 모두 실부담액 `amount - refund_amount` 를 더한다. 실부담액은 저장하지 않는다. `refund_amount <= amount` 는 DB 제약이 아니라 서비스가 검사한다. 이유와 API 규칙은 [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#인터페이스와-데이터)가 갖는다
+- `payment_method_uuid` 는 삭제한 결제수단도 가리킨다. 합계 쿼리는 이 칸을 보지 않는다. API 규칙은 [결제수단 설계](../../docs/features/payment-method/design.md#지출-api)가 갖는다
+
+### [paymentmethod] payment_methods
+
+가족이 함께 쓰는 결제수단이다. 이름 규칙과 삭제한 이름을 되살리는 규칙은 [결제수단 설계](../../docs/features/payment-method/design.md#저장)가 갖는다.
+
+```sql
+CREATE TABLE payment_methods (
+    id          BIGINT      PRIMARY KEY AUTO_INCREMENT,
+    uuid        VARCHAR(36) NOT NULL,
+    family_uuid VARCHAR(36) NOT NULL,                  -- FK 없음
+    name        VARCHAR(50) NOT NULL,
+    status      VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE | DELETED
+    created_at  DATETIME(3) NOT NULL,
+    updated_at  DATETIME(3) NOT NULL,
+    UNIQUE KEY uq_payment_methods_uuid (uuid),
+    INDEX idx_payment_methods_family_status (family_uuid, status)
+);
+```
+
+- 이름에 유일 키가 없다. 같은 이름은 가족 행 잠금으로 막는다
 
 ### [expense] expense_revisions, expense_history_guarantees
 
@@ -438,7 +461,8 @@ CREATE TABLE installments (
 | V20261202_1200 | families 에 expense_history_cutoff, expense_revisions·expense_history_guarantees 테이블, expenses 의 (family_uuid, updated_at) 색인 추가 ([ADR-B31](adr/ADR-B31-expense-revisions.md)) |
 | V20261202_1300 | monthly_goals, monthly_goal_items 테이블 생성 ([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
 | V20261225_1200 | expenses 에 refund_amount·refunded_on, expense_revisions 에 refund_amount 추가 ([지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#마이그레이션)) |
-| V20261225_1300 | recurring_expenses 에 납부하는 달, 납부일, 기록 방식, 적용 시작일, 예정 알림 표시 추가 ([고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#마이그레이션)) |
+| V20261225_1400 | payment_methods 테이블 생성, expenses 에 payment_method_uuid 와 (family_uuid, payment_method_uuid, date) 색인 추가 ([결제수단 설계](../../docs/features/payment-method/design.md#저장)) |
+| V20261225_1500 | recurring_expenses 에 납부하는 달, 납부일, 기록 방식, 적용 시작일, 예정 알림 표시 추가 ([고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#마이그레이션)) |
 
 ---
 
@@ -486,6 +510,12 @@ POST   /families/{uuid}/installments          등록
 GET    /families/{uuid}/installments          ACTIVE 할부 목록 (첫 결제 월, id 순). 진행 상황을 계산해 담는다
 PUT    /families/{uuid}/installments/{uuid}   수정 (다섯 필드를 통째로 바꾼다)
 DELETE /families/{uuid}/installments/{uuid}   삭제 (Soft Delete)
+
+# [paymentmethod] 결제수단 (요청과 응답: docs/features/payment-method/design.md)
+GET    /families/{uuid}/payment-methods          ACTIVE 결제수단 목록 (이름순)
+POST   /families/{uuid}/payment-methods          추가 (같은 이름이 있으면 그것을 200 으로 준다)
+PUT    /families/{uuid}/payment-methods/{uuid}   이름 변경
+DELETE /families/{uuid}/payment-methods/{uuid}   삭제 (Soft Delete)
 
 # [expense] 지출
 POST   /families/{uuid}/expenses              등록

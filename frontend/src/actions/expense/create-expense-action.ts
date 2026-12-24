@@ -10,6 +10,7 @@ import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { createExpense } from "@/services/expense/expense-service";
 import type { CreateExpenseFormState } from "@/types/expense";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
+import { pickRefundFields, readRefundFields, refundFieldsSchema } from "./_schemas";
 import { z } from "zod";
 
 // 지출 생성 스키마
@@ -19,6 +20,7 @@ const createExpenseSchema = z.object({
   categoryId: z.string().min(1, "카테고리를 선택해주세요"),
   date: z.string().optional(),
   excludeFromBudget: z.boolean().optional(),
+  ...refundFieldsSchema,
 });
 
 export async function createExpenseAction(
@@ -41,6 +43,7 @@ export async function createExpenseAction(
         formData.has("excludeFromBudget")
           ? formData.get("excludeFromBudget") === "true"
           : undefined,
+      ...readRefundFields(formData),
     };
 
     const validatedFields = createExpenseSchema.safeParse(rawData);
@@ -60,6 +63,7 @@ export async function createExpenseAction(
       ...(validatedFields.data.excludeFromBudget === undefined
         ? {}
         : { excludeFromBudget: validatedFields.data.excludeFromBudget }),
+      ...pickRefundFields(validatedFields.data),
     };
 
     await createExpense(familyUuid, expenseData);

@@ -14,6 +14,7 @@
    `ACCOUNTBOOK_FORBIDDEN` 이면 「연동 토큰이 아직 예산을 읽을 수 없다」 고 알린다. 예산 금액을 사용자에게 묻지 않는다.
 3. 아래 계산 스크립트를 코드 실행 도구로 실행한다. 대상 달을 `month` 에 넣고, 목록 응답의 `file`, `count`, `from`, `to` 를 그대로 넘긴다.
    총지출, 총수입, 수지, 카테고리별 합계, `countsTowardBudget` 기준 카테고리별 합계를 계산하고 서버 값과 대조한다(`checks`).
+   지출은 모두 결제 금액(`amount`)에서 환급액을 뺀 실부담액(`netAmount`)으로 더한다. 서버 값도 실부담액이다. 환급은 돌려받은 달이 아니라 결제한 달에서 빠진다.
    대조가 하나라도 다르면 리포트 맨 위에 파일 값과 서버 값을 함께 보이고 어느 쪽이 맞는지 단정하지 않는다.
    한도 대비 판정은 서버 값으로, 카테고리 분배는 파일 값으로 계속한다. 스크립트가 이 기준으로 계산한다.
    예산에서 빠진 금액은 거래 제외, 카테고리 제외, 반복지출 생성으로 나눠 보인다(`budgetExcluded`). 셋이 겹치는 행은 앞의 사유 하나로 센다.
@@ -29,7 +30,7 @@
 5. 초과한 줄은 비례 배분으로 줄일 카테고리별 금액과 다음 달 목표치를 낸다(`reductions`). 줄마다 나눌 카테고리 금액은 아래 분배 기준 표를 따른다.
    카테고리 몫은 초과액 × 카테고리 금액 ÷ 나눌 금액 합이고, 줄일 금액은 몫을 천 원 단위로 올린 값이다. 올림이라 줄일 금액의 합은 초과액보다 조금 크다.
    목표치는 이번 달 카테고리 금액에서 줄일 금액을 뺀 값이고 0 보다 작으면 0 이다.
-6. 큰 지출 가운데 일회성으로 보이는 것은 리포트를 먼저 다 보인 뒤 사용자에게 확인한다. 확인 전에는 포함한 값으로 보이고 그 사실을 알린다.
+6. 실부담액(`netAmount`)이 큰 지출 가운데 일회성으로 보이는 것은 리포트를 먼저 다 보인 뒤 사용자에게 확인한다. 확인 전에는 포함한 값으로 보이고 그 사실을 알린다.
    사용자가 일회성이라고 하면 그 거래의 `uuid` 를 `oneOffUuids` 에 넣어 스크립트를 다시 실행한다.
    스크립트가 그 금액을 사용액과 카테고리 금액에서 빼고 초과액부터 다시 계산한다. 뺀 금액과 이유를 리포트에 보인다(`oneOffRemoved`).
    대조가 달라 뺀 금액이 서버 사용액보다 크면 그 줄의 사용액은 0 으로 두고 남은 한도는 한도 전체다.
@@ -90,7 +91,7 @@
 
 | 키 | 내용 |
 | --- | --- |
-| `totalExpense`, `totalIncome`, `balance` | 총지출, 총수입, 수지(수입 − 지출). 일회성 제외를 반영하지 않는다 |
+| `totalExpense`, `totalIncome`, `balance` | 총지출, 총수입, 수지(수입 − 지출). 지출은 실부담액이며 아래 지출 금액도 모두 같다. 일회성 제외를 반영하지 않는다 |
 | `categories` | 전체 지출의 카테고리별 금액. 일회성 제외를 반영하지 않는다 |
 | `budgetCategories` | 예산 대상(`countsTowardBudget`) 카테고리별 금액. 일회성 제외를 반영한다 |
 | `budgetExcluded` | 예산에서 빠진 금액. `transaction`(거래 제외), `category`(카테고리 제외), `recurring`(반복지출 생성) |
@@ -175,6 +176,8 @@ def read_rows(source, expense, month):
                 raise ValueError("양의 정수 금액이 아닌 행이 있습니다")
             if expense and type(row["countsTowardBudget"]) is not bool:
                 raise ValueError("지출 파일에 countsTowardBudget 칸이 없습니다")
+            if expense and (type(row.get("netAmount")) is not int or not 0 <= row["netAmount"] <= amount):
+                raise ValueError("지출 파일의 netAmount 가 0 이상 결제 금액 이하의 정수가 아닙니다")
             rows.append(row)
     if len(rows) != source["count"]:
         raise ValueError("파일의 행 수가 목록 응답과 다릅니다")
@@ -243,14 +246,19 @@ def server_line(budget, line):
     return None
 
 
+def money(row):
+    # 지출은 환급액을 뺀 실부담액을 더한다. 서버 합계도 같은 값을 더한다. 수입에는 netAmount 칸이 없다.
+    return row["netAmount"] if "netAmount" in row else row["amount"]
+
+
 def amount_of(rows):
-    return sum(row["amount"] for row in rows)
+    return sum(money(row) for row in rows)
 
 
 def by_category(rows):
     totals = defaultdict(int)
     for row in rows:
-        totals[(row["categoryUuid"], row["categoryName"])] += row["amount"]
+        totals[(row["categoryUuid"], row["categoryName"])] += money(row)
     return totals
 
 
@@ -281,7 +289,8 @@ def reductions_for(targets, results, category_amounts):
             "over": result["over"], "base": base, "categories": [],
             "reason": "나눌 카테고리 금액이 없습니다" if base == 0 else None,
         }
-        for key, amount in ordered(amounts):
+        # 전액 환급받은 지출만 있으면 카테고리는 있어도 나눌 금액이 0 이다.
+        for key, amount in ordered(amounts) if base else []:
             reduction = ceil(Fraction(result["over"]) * amount / (base * 1000)) * 1000
             entry["categories"].append({
                 "categoryUuid": key[0], "categoryName": key[1], "amount": amount,
@@ -295,7 +304,7 @@ def review_totals(rows):
     amounts = defaultdict(int)
     for row in rows:
         if row["countsTowardBudget"]:
-            amounts[row["categoryUuid"]] += row["amount"]
+            amounts[row["categoryUuid"]] += money(row)
     return amounts
 
 
@@ -370,11 +379,11 @@ for line in lines:
 budget_excluded = {"transaction": 0, "category": 0, "recurring": 0}
 for row in expenses:
     if row["excludeFromBudget"]:
-        budget_excluded["transaction"] += row["amount"]
+        budget_excluded["transaction"] += money(row)
     elif row["categoryExcludeFromBudget"]:
-        budget_excluded["category"] += row["amount"]
+        budget_excluded["category"] += money(row)
     elif row["recurringExpenseUuid"] is not None:
-        budget_excluded["recurring"] += row["amount"]
+        budget_excluded["recurring"] += money(row)
 
 checks = []
 results = []
@@ -511,7 +520,7 @@ print(json.dumps({
     "lines": results,
     "reductions": reductions,
     "oneOffRemoved": [
-        {"uuid": row["uuid"], "amount": row["amount"], "categoryName": row["categoryName"], "lines": removed_from[row["uuid"]]}
+        {"uuid": row["uuid"], "amount": money(row), "categoryName": row["categoryName"], "lines": removed_from[row["uuid"]]}
         for row in expenses if row["uuid"] in one_off
     ],
     "comparison": comparison,
@@ -519,5 +528,5 @@ print(json.dumps({
 }, ensure_ascii=False, default=str))
 ```
 
-파일이 없거나 행 수가 다르거나 금액이 원 단위 정수가 아니면 스크립트가 멈춘다.
+파일이 없거나 행 수가 다르거나 금액이 원 단위 정수가 아니거나 지출의 `netAmount` 가 없으면 스크립트가 멈춘다.
 `month` 가 없거나, 목록 파일의 기간이 그 달 1일부터 말일까지가 아니거나, 예산 결과의 달이 다르면 역시 멈춘다. 그때는 리포트를 내지 않고 원인을 알린다.

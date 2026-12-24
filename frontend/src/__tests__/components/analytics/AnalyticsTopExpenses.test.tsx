@@ -19,6 +19,9 @@ const expenses = [{
   categoryUuid: "food",
   category: null,
   amount: 30000,
+  refundAmount: 0,
+  refundedOn: null,
+  netAmount: 30000,
   description: "점심",
   date: "2026-10-01T12:00:00.000Z",
   excludeFromBudget: false,
@@ -58,5 +61,22 @@ describe("AnalyticsTopExpenses", () => {
 
     expect(screen.getByText("💸")).toBeInTheDocument();
     expect(screen.getByText("기타")).toBeInTheDocument();
+  });
+
+  it("결제 금액이 커도 환급받아 부담이 작으면 뒤로 가고 실부담액을 보인다", () => {
+    render(
+      <AnalyticsTopExpenses
+        expenses={[
+          { ...expenses[0], uuid: "refunded", description: "병원비", amount: 69200, refundAmount: 49200, refundedOn: "2026-12-05", netAmount: 20000 },
+          expenses[0],
+        ]}
+        categories={categories}
+        totalElements={2}
+      />,
+    );
+
+    expect(screen.getAllByText(/^(점심|병원비)$/).map((element) => element.textContent)).toEqual(["점심", "병원비"]);
+    expect(screen.getByText("-₩20,000")).toBeInTheDocument();
+    expect(screen.queryByText("-₩69,200")).not.toBeInTheDocument();
   });
 });

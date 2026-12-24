@@ -44,6 +44,7 @@ class ExpenseControllerTest extends AbstractControllerTest {
             null,
             false,
             null,
+            null,
             null);
 
     mockMvc
@@ -70,7 +71,7 @@ class ExpenseControllerTest extends AbstractControllerTest {
     Expense expense = fixtures.expenses.expense(family, expenseCategory).build();
     UpdateExpenseRequest request =
         new UpdateExpenseRequest(
-            incomeCategory.getUuid().getValue(), null, null, null, null, null, null);
+            incomeCategory.getUuid().getValue(), null, null, null, null, null, null, null, null);
 
     mockMvc
         .perform(
