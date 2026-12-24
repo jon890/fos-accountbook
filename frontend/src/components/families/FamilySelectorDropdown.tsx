@@ -16,7 +16,10 @@ import { Loader2, Users } from "lucide-react";
 import { useAppRouter } from "@/lib/client/navigation";
 import { refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
 import { toast } from "sonner";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+
+/** 탭끼리 보고 있는 가족을 알리는 채널 */
+const FAMILY_CHANNEL = "selected-family";
 
 interface FamilySelectorDropdownProps {
   /** 세션의 기본 가족. 설정 화면처럼 헤더 밖에서 바뀌면 목록과 선택을 다시 불러온다 */
@@ -33,6 +36,10 @@ export function FamilySelectorDropdown({
   const [loading, setLoading] = useState(true);
   const [isSelecting, startSelectTransition] = useTransition();
   const isPending = isSelecting || router.isPending;
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  });
 
   // effect 에서 부르므로 상태는 Promise 콜백 안에서만 바꾼다. loading 의 초기값은 true 다
   const loadFamilies = (isStale: () => boolean) =>
@@ -59,9 +66,11 @@ export function FamilySelectorDropdown({
 
           // 쿠키에도 저장 (특히 가족이 1개일 때 중요)
           const result = await selectFamilyAction(firstFamilyUuid);
-          if (!result.success || !(await refreshSession(firstFamilyUuid))) {
+          if (!result.success) {
             setSelectedFamily("");
+            return;
           }
+          await refreshSession(firstFamilyUuid);
         }
       })
       .catch((err) => {
@@ -80,6 +89,17 @@ export function FamilySelectorDropdown({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFamilyUuid]);
 
+  // 다른 탭이 가족을 바꾸면 이 탭의 저장도 그 가족으로 간다. 화면을 새 가족으로 맞춘다
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel(FAMILY_CHANNEL);
+    channel.onmessage = (event: MessageEvent<string | null>) => {
+      if (event.data !== selectedFamilyUuid) refreshAfterFamilySwitch(routerRef.current);
+    };
+    channel.postMessage(selectedFamilyUuid);
+    return () => channel.close();
+  }, [selectedFamilyUuid]);
+
   const handleFamilyChange = (familyUuid: string) => {
     const previousFamilyUuid = selectedFamily;
 
@@ -89,12 +109,13 @@ export function FamilySelectorDropdown({
       try {
         // Server Action을 통해 쿠키에 저장
         const result = await selectFamilyAction(familyUuid);
-        // 세션이 이전 가족이면 거래가 이전 가족에 저장된다. 바뀐 것을 확인한 뒤에만 성공으로 본다
-        if (!result.success || !(await refreshSession(familyUuid))) {
+        if (!result.success) {
           setSelectedFamily(previousFamilyUuid);
           toast.error("가족 전환에 실패했습니다.");
           return;
         }
+        // 액션이 성공하면 서버는 이미 새 가족으로 저장한다. 세션 갱신이 실패했다고 이전 가족을 보이면 화면과 저장이 어긋난다
+        await refreshSession(familyUuid).catch(() => false);
 
         // 페이지 새로고침하여 선택된 가족의 데이터 표시
         startSelectTransition(() => {
@@ -103,6 +124,8 @@ export function FamilySelectorDropdown({
       } catch {
         setSelectedFamily(previousFamilyUuid);
         toast.error("가족 전환에 실패했습니다.");
+        // 응답을 못 받았어도 서버는 가족을 바꿨을 수 있다. 화면을 서버의 선택에 맞춘다
+        refreshAfterFamilySwitch(router);
       }
     });
   };

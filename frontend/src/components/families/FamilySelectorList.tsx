@@ -33,11 +33,12 @@ export function FamilySelectorList({
     startSelectTransition(async () => {
       try {
         const result = await selectFamilyAction(familyUuid);
-        // 세션이 이전 가족이면 거래가 이전 가족에 저장된다. 바뀐 것을 확인한 뒤에만 성공으로 본다
-        if (!result.success || !(await refreshSession(familyUuid))) {
+        if (!result.success) {
           toast.error("가족 전환에 실패했습니다.");
           return;
         }
+        // 액션이 성공하면 서버는 이미 새 가족으로 저장한다. 세션 갱신이 실패했다고 이전 가족을 보이면 화면과 저장이 어긋난다
+        await refreshSession(familyUuid).catch(() => false);
 
         startSelectTransition(() => {
           refreshAfterFamilySwitch(router);
@@ -45,6 +46,8 @@ export function FamilySelectorList({
         });
       } catch {
         toast.error("가족 전환에 실패했습니다.");
+        // 응답을 못 받았어도 서버는 가족을 바꿨을 수 있다. 화면을 서버의 선택에 맞춘다
+        refreshAfterFamilySwitch(router);
       }
     });
   };

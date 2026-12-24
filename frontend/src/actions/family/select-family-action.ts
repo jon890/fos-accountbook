@@ -1,6 +1,6 @@
 /**
  * 선택된 가족 설정 Server Action
- * 프로필의 defaultFamilyUuid를 업데이트
+ * 프로필의 defaultFamilyUuid를 업데이트하고 이 브라우저의 선택을 쿠키에 저장
  *
  * ⚠️ 주의: 이 액션 호출 후 클라이언트에서 세션 갱신이 필요합니다.
  * useSessionRefresh 훅의 refreshSession()을 호출하세요.
@@ -15,6 +15,7 @@ import {
   type ActionResult,
 } from "@/lib/errors";
 import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { saveSelectedFamily } from "@/lib/server/auth/selected-family-cookie";
 import { selectFamily } from "@/services/family/family-service";
 import { revalidatePath } from "next/cache";
 
@@ -33,6 +34,7 @@ export async function selectFamilyAction(
     }
 
     await selectFamily(familyUuid);
+    await saveSelectedFamily(familyUuid);
     revalidatePath("/");
     return successResult(undefined);
   } catch (error) {
