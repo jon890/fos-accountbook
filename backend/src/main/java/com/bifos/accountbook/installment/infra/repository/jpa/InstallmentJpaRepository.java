@@ -20,6 +20,8 @@ public interface InstallmentJpaRepository extends JpaRepository<Installment, Lon
       """)
   List<Installment> findAllActiveByFamilyUuid(@Param("familyUuid") CustomUuid familyUuid);
 
+  List<Installment> findAllByFamilyUuidOrderByStartMonthAscIdAsc(CustomUuid familyUuid);
+
   @Query(
       """
       SELECT i
