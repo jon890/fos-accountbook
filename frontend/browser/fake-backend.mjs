@@ -189,7 +189,8 @@ const transactions = {
   }],
 };
 
-const recurringExpenses = [
+const EVERY_MONTH = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const initialRecurringExpenses = [
   {
     uuid: "55555555-5555-4555-9555-555555555553",
     familyUuid: FAMILY_UUID,
@@ -198,12 +199,18 @@ const recurringExpenses = [
     name: "월세",
     amount: 850000,
     dayOfMonth: 25,
+    lastDay: false,
+    payMonths: EVERY_MONTH,
+    recordMode: "AUTO",
+    dueDate: "2026-10-25",
+    monthStatus: "RECORDED",
     status: "ACTIVE",
-    generatedThisMonth: true,
     createdAt,
     updatedAt: createdAt,
   },
 ];
+let recurringExpenses = initialRecurringExpenses;
+let pendingConfirmations = [];
 
 const RECURRING_INCOME_UUID = "66666666-6666-4666-8666-666666666661";
 let recurringIncomes = [];
@@ -211,6 +218,57 @@ let recurringIncomes = [];
 let expenses = transactions.expenses;
 // 삭제한 것도 남긴다. 지난 지출은 삭제한 결제수단의 이름을 계속 보인다
 let paymentMethods = [];
+
+/** 새 정기 지출. 백엔드처럼 말일이면 dayOfMonth 를 31 로 준다. 다음 날부터 적용되므로 이번 달은 적용 전이다 */
+function toRecurringExpense(body, previous = {}) {
+  const { lastDay, dayOfMonth, ...rest } = body;
+  const payDay = lastDay
+    ? { lastDay: true, dayOfMonth: 31 }
+    : dayOfMonth && { lastDay: false, dayOfMonth };
+  const category = categories.find(({ uuid }) => uuid === (body.categoryUuid ?? previous.categoryUuid));
+  return {
+    uuid: "55555555-5555-4555-9555-555555555558",
+    familyUuid: FAMILY_UUID,
+    dueDate: null,
+    monthStatus: "NOT_APPLIED",
+    status: "ACTIVE",
+    createdAt,
+    ...previous,
+    ...rest,
+    ...payDay,
+    category: category ?? null,
+    updatedAt: createdAt,
+  };
+}
+
+/** 확인을 기다리는 자동차세와 그 예정 알림을 더한다. 예정일은 한국 시간으로 사흘 뒤다 */
+function addPendingCarTax() {
+  const due = new Date(Date.now() + (9 + 72) * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const carTax = {
+    ...toRecurringExpense({
+      name: "자동차세",
+      amount: 150000,
+      categoryUuid: livingExpenseCategory.uuid,
+      dayOfMonth: Number(due.slice(8)),
+      payMonths: [Number(due.slice(5, 7))],
+      recordMode: "CONFIRM",
+    }),
+    uuid: "55555555-5555-4555-9555-555555555557",
+    dueDate: due,
+    monthStatus: "PENDING",
+  };
+  recurringExpenses = [...recurringExpenses, carTax];
+  pendingConfirmations = [{
+    recurringExpenseUuid: carTax.uuid,
+    name: carTax.name,
+    amount: carTax.amount,
+    categoryUuid: carTax.categoryUuid,
+    category: carTax.category,
+    yearMonth: due.slice(0, 7),
+    dueDate: due,
+  }];
+  return pendingConfirmations[0];
+}
 
 function toRecurringIncome(body, previous) {
   const categoryUuid = body?.categoryUuid ?? previous?.categoryUuid;
@@ -254,6 +312,21 @@ function withPaymentMethodName(expense) {
   const method = paymentMethods.find(({ uuid }) => uuid === expense.paymentMethodUuid);
   return { ...expense, paymentMethodUuid: method?.uuid ?? null, paymentMethodName: method?.name ?? null };
 }
+
+const recurringExpenseDueNotification = {
+  notificationUuid: "44444444-4444-4444-8444-444444444444",
+  familyUuid: FAMILY_UUID,
+  userUuid: null,
+  type: "RECURRING_EXPENSE_DUE",
+  typeDisplayName: "고정비 납부 예정",
+  title: "고정비 납부 예정",
+  message: "7일 안에 낼 고정비가 있어요: 자동차세",
+  referenceUuid: null,
+  referenceType: null,
+  yearMonth: "2026-10",
+  isRead: true,
+  createdAt,
+};
 
 const recurringIncomeNotification = {
   notificationUuid: "44444444-4444-4444-8444-444444444443",
@@ -350,6 +423,8 @@ const server = createServer(async (request, response) => {
     transactionTotalElements = null;
     categorySummaryIsEmpty = false;
     budgetIsConfigured = true;
+    recurringExpenses = initialRecurringExpenses;
+    pendingConfirmations = [];
     recurringIncomes = [];
     expenses = transactions.expenses;
     paymentMethods = [];
@@ -368,6 +443,10 @@ const server = createServer(async (request, response) => {
   }
   if (method === "GET" && pathname === "/__test/transaction-request-sizes") {
     sendJson(response, 200, transactionRequestSizes);
+    return;
+  }
+  if (method === "POST" && pathname === "/__test/pending-recurring-expense") {
+    sendJson(response, 200, { success: true, data: addPendingCarTax() });
     return;
   }
   if (method === "POST" && pathname === "/__test/recurring-income-notification") {
@@ -704,11 +783,45 @@ const server = createServer(async (request, response) => {
     sendJson(response, 200, { success: true, data: 850000 });
     return;
   }
-  if (method === "GET" && pathname === `/api/v1/families/${FAMILY_UUID}/recurring-expenses`) {
+  const recurringExpensesPath = `/api/v1/families/${FAMILY_UUID}/recurring-expenses`;
+  if (method === "GET" && pathname === recurringExpensesPath) {
     sendJson(response, 200, {
       success: true,
-      data: { items: recurringExpenses, totalMonthlyAmount: 850000 },
+      data: { items: recurringExpenses, totalMonthlyAmount: 850000, pendingConfirmations },
     });
+    return;
+  }
+  if (method === "POST" && pathname === recurringExpensesPath) {
+    const body = await readJson(request);
+    createdTransactions.push({ path: pathname, method, body });
+    const created = toRecurringExpense(body);
+    recurringExpenses = [...recurringExpenses, created];
+    sendJson(response, 201, { success: true, data: created });
+    return;
+  }
+  const savedRecurringExpense = recurringExpenses.find(({ uuid }) =>
+    pathname.startsWith(`${recurringExpensesPath}/${uuid}`));
+  if (method === "PUT" && savedRecurringExpense) {
+    const body = await readJson(request);
+    createdTransactions.push({ path: pathname, method, body });
+    const updated = toRecurringExpense(body, savedRecurringExpense);
+    recurringExpenses = recurringExpenses.map((item) => (item.uuid === updated.uuid ? updated : item));
+    sendJson(response, 200, { success: true, data: updated });
+    return;
+  }
+  if (method === "POST" && savedRecurringExpense && pathname.endsWith("/confirm")) {
+    const body = await readJson(request);
+    const isPending = pendingConfirmations.some(({ recurringExpenseUuid, yearMonth }) =>
+      recurringExpenseUuid === savedRecurringExpense.uuid && yearMonth === body.yearMonth);
+    if (!isPending) {
+      sendJson(response, 409, { success: false, code: "RE003", message: "이미 기록한 달의 반복 지출입니다" });
+      return;
+    }
+    createdTransactions.push({ path: pathname, method, body });
+    pendingConfirmations = [];
+    recurringExpenses = recurringExpenses.map((item) =>
+      item.uuid === savedRecurringExpense.uuid ? { ...item, monthStatus: "RECORDED" } : item);
+    sendJson(response, 201, { success: true, data: null });
     return;
   }
   const paymentMethodsPath = `/api/v1/families/${FAMILY_UUID}/payment-methods`;
@@ -804,6 +917,7 @@ const server = createServer(async (request, response) => {
     await waitForNotifications();
     const items = [
       ...(recurringIncomeNotificationIsShown ? [recurringIncomeNotification] : []),
+      ...(pendingConfirmations.length > 0 ? [recurringExpenseDueNotification] : []),
       ...notifications,
       ...Array.from({ length: extraNotificationCount }, (_, index) => ({
         ...notifications[1],

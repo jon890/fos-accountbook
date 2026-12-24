@@ -80,7 +80,7 @@ const scenarios: Scenario[] = [
       await enterAmount(page);
       await page.getByRole("radio", { name: "식비" }).click();
       await page.getByLabel(/^이름/).fill("구독료");
-      await page.getByLabel(/매월 결제일/).fill("25");
+      await page.getByLabel(/납부일/).fill("25");
       await page.getByRole("button", { name: "정기 지출 추가" }).click();
     },
     secondFamilyShows: /두 번째 가족 월세/,
