@@ -33,6 +33,6 @@ export interface CategoryBreakdownWithDelta {
   year: number;
   month: number;
   totalExpense: number;
-  totalDelta: number | null; // 전체 합계의 전월 대비 %, null = 직전 달 데이터 없음
+  totalDelta: number | null; // 전체 합계의 전월 대비 %, null = 직전 달 지출이 0원이거나 월별 합계 조회 실패
   items: CategoryWithDelta[];
 }
