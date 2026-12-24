@@ -148,6 +148,34 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("button", { name: /점심 식사 회식/ })).toContainText("생활비 카드");
     });
 
+    test("다른 이유로 저장에 실패해도 고른 결제수단이 남아 다시 저장된다", async ({ page, request }) => {
+      const familyPath = `${BACKEND_BASE_URL}/api/v1/families/${FAMILY_UUID}`;
+      await request.post(`${familyPath}/payment-methods`, { data: { name: "생활비 카드" } });
+      await page.goto("/transactions");
+      const row = page.getByRole("button", { name: /점심 식사/ });
+      await row.click();
+      const select = page.getByRole("combobox", { name: "결제수단(선택)" });
+      await select.click();
+      await page.getByRole("option", { name: "생활비 카드" }).click();
+
+      // 창을 연 사이 다른 구성원이 환급을 적어, 줄인 결제 금액이 거절된다
+      const { data } = await (await request.get(`${familyPath}/expenses`)).json();
+      const expense = data.items.find((item: { description: string }) => item.description === "점심 식사");
+      await request.put(`${familyPath}/expenses/${expense.uuid}`, {
+        data: { refundAmount: 99000, refundedOn: "2026-10-01", amount: 99000 },
+      });
+      const save = page.getByRole("button", { name: "지출 수정" });
+      await save.click();
+      await expect(page.getByText("환급액은 결제 금액보다 클 수 없습니다")).toBeVisible();
+      await expect(save).toBeEnabled();
+      await expect(select).toContainText("생활비 카드");
+
+      await request.put(`${familyPath}/expenses/${expense.uuid}`, { data: { refundAmount: 0 } });
+      await save.click();
+      await expect(page.getByRole("heading", { name: "지출 수정" })).toHaveCount(0);
+      await expect(row).toContainText("생활비 카드");
+    });
+
     test("메뉴의 결제수단 화면에서 추가하고 이름을 바꾸고 확인을 거쳐 삭제한다", async ({ page }, testInfo) => {
       const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}-${colorScheme}.png`) });
       await page.goto("/menu");
