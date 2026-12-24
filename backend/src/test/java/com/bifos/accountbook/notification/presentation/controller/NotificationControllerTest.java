@@ -16,10 +16,12 @@ import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.family.domain.value.FamilyMemberStatus;
 import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.repository.NotificationRepository;
+import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.shared.AbstractControllerTest;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.hamcrest.Matchers;
@@ -112,6 +114,27 @@ class NotificationControllerTest extends AbstractControllerTest {
         .andExpect(jsonPath("$.data.notifications").isArray())
         .andExpect(jsonPath("$.data.unreadCount").isNumber())
         .andExpect(jsonPath("$.data.totalCount").isNumber());
+  }
+
+  @Test
+  @DisplayName("고정비 납부 예정 알림이 저장돼 있으면 목록에서 읽을 수 있다")
+  void readsRecurringExpenseDueNotification() throws Exception {
+    notificationRepository.save(
+        Notification.builder()
+            .familyUuid(testFamily.getUuid())
+            .userUuid(testUser.getUuid())
+            .type(NotificationType.RECURRING_EXPENSE_DUE)
+            .title("고정비 납부 예정")
+            .message("7일 안에 낼 고정비가 있어요: 자동차세(1월 3일)")
+            .yearMonth("2026-12")
+            .processedDate(LocalDate.of(2026, 12, 27))
+            .build());
+
+    mockMvc
+        .perform(
+            get("/api/v1/families/{familyUuid}/notifications", testFamily.getUuid().getValue()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.notifications[0].type").value("RECURRING_EXPENSE_DUE"));
   }
 
   @Test

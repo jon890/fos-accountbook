@@ -19,6 +19,9 @@ public enum NotificationType implements CodeEnum {
 
   RECURRING_EXPENSE_CREATED("RECURRING_EXPENSE_CREATED", "반복 지출 자동 생성", "반복 지출이 자동으로 생성되었습니다."),
 
+  /** 고정비 납부 예정. 읽을 수만 있고 아직 보내지 않는다. */
+  RECURRING_EXPENSE_DUE("RECURRING_EXPENSE_DUE", "고정비 납부 예정", "곧 낼 고정비가 있어요."),
+
   /** 반복 수입 자동 기록. 구성원·실제 처리일마다 한 행이며 건수만 담는다. */
   RECURRING_INCOME_CREATED("RECURRING_INCOME_CREATED", "반복 수입 자동 기록", "반복 수입이 자동으로 기록되었습니다.");
 
