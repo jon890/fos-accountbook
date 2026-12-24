@@ -139,7 +139,7 @@ export const confirmRecurringExpenseOptions: ResponseOptions = {
     const code = z.object({ code: z.string() }).safeParse(body).data?.code;
     const message =
       status === 409 && code === "RE003"
-        ? "이미 기록한 달입니다. 그 지출을 조회해 있으면 새로 등록하지 마세요. 기록을 지운 달은 다시 확인할 수 없으니 일반 지출로 적을지 확인해 주세요."
+        ? "이미 기록한 달입니다. 예정한 달의 전달 1일부터 지출을 끝까지 조회해 이번 납부의 기록이 있으면 새로 등록하지 마세요. 기록을 지운 달은 다시 확인할 수 없으니 일반 지출로 적을지 확인해 주세요."
         : status === 400 && code === "RE004"
           ? "지금 확인할 수 없는 달입니다. 반복지출 목록에서 확인 대기를 다시 조회해 주세요."
           : undefined;

@@ -165,7 +165,9 @@ test("고정비를 냈다는 말이면 확인 대기를 먼저 찾고, 이미 �
   );
   // 다음 달 예정 건을 가족이 먼저 확인했으면 이번 달 상태만으로는 알 수 없다.
   expect(section).toContain("지난달·이번 달·다음 달");
-  expect(section).toMatch(/`RECORDED`면 `list_expenses`에서 `recurringExpenseUuid`가 같은 기록을 보여 주고 새로 등록하지 않는다/);
+  // recurringExpenseUuid 는 설정마다 하나라 조회 기간과 날짜로 이번 납부의 기록인지 가려야 한다.
+  expect(section).toMatch(/`RECORDED`면 `list_expenses`로 그 전달 1일부터 `dueDate`와 오늘 중 늦은 날까지 끝 페이지까지 읽는다/);
+  expect(section).toMatch(/`recurringExpenseUuid`가 같은 기록을 날짜와 함께 보여 주고 이번 납부면 새로 등록하지 않는다/);
   // 낸 달은 이미 기록했고 다른 달만 대기로 남았을 때, 기록을 지운 달일 때도 묻는다.
   expect(section).toContain("다른 달 대기가 있으면 그것을 적을지 묻는다");
   expect(section).toContain("지운 달이라고 알리고 일반 지출로 적을지 묻는다");
