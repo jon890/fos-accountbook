@@ -919,6 +919,22 @@ describe("EditTransactionDialog", () => {
       expect(mockUpdateExpense).not.toHaveBeenCalled();
     });
 
+    it("고른 결제수단이 삭제돼 저장이 거절되면 목록을 새로 받아 처음 값으로 되돌린다", async () => {
+      const message = "고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요";
+      mockUpdateExpense.mockResolvedValue({ success: false, message, errors: { paymentMethodUuid: [message] } });
+      const select = await openExpense(withCard);
+      await choose("현금");
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card] });
+
+      expect((await save()).get("paymentMethodUuid")).toBe(cash.uuid);
+
+      await waitFor(() => expect(select).toHaveTextContent("생활비 카드"));
+      expect(screen.getByText(message)).toBeInTheDocument();
+      await userEvent.setup().click(select);
+      await screen.findByRole("option", { name: "생활비 카드" });
+      expect(screen.queryByRole("option", { name: "현금" })).not.toBeInTheDocument();
+    });
+
     it("수입 수정에는 결제수단 칸이 없고 목록도 부르지 않는다", async () => {
       render(<EditTransactionDialog open onOpenChange={onOpenChange} type="income" transaction={mockIncome} />);
       await screen.findByRole("button", { name: "수입 수정" });

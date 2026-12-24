@@ -2,7 +2,7 @@ import { createPaymentMethodAction } from "@/actions/payment-method/create-payme
 import { getPaymentMethodsAction } from "@/actions/payment-method/get-payment-methods-action";
 import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import type { PaymentMethod } from "@/types/payment-method";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface PaymentMethodValue {
@@ -17,6 +17,8 @@ interface UsePaymentMethodFieldOptions {
   value?: PaymentMethodValue;
   /** 결제수단이 없는 종류의 수정 창은 목록을 부르지 않는다 */
   enabled?: boolean;
+  /** 고른 결제수단이 삭제돼 저장을 거절당한 오류. 새로 오면 목록을 다시 받는다 */
+  rejection?: string[];
   onFamilyMismatch: () => void;
 }
 
@@ -42,6 +44,7 @@ export function usePaymentMethodField({
   familyUuid,
   value,
   enabled = true,
+  rejection,
   onFamilyMismatch,
 }: UsePaymentMethodFieldOptions): PaymentMethodField {
   const [initial] = useState<PaymentMethod | null>(() =>
@@ -54,15 +57,30 @@ export function usePaymentMethodField({
   const [isNaming, setIsNaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  // 고르거나 추가할 때마다 올린다. 먼저 보낸 요청의 늦은 응답이 그 뒤의 선택을 덮지 않게 한다
+  const selectionVersion = useRef(0);
+
+  const initialUuid = initial?.uuid ?? null;
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    const requestedVersion = selectionVersion.current;
     getPaymentMethodsAction()
       .then((result) => {
         if (cancelled) return;
         if (result.success) {
-          setMethods(result.data);
+          const listed = result.data;
+          const isListed = ({ uuid }: PaymentMethod) => listed.some((method) => method.uuid === uuid);
+          if (selectionVersion.current !== requestedVersion) {
+            // 받는 사이 추가한 것은 이 목록에 없을 수 있다
+            setMethods((current) => [...listed, ...current.filter((method) => !isListed(method))]);
+            return;
+          }
+          setMethods(listed);
+          setSelectedUuid((current) =>
+            listed.some((method) => method.uuid === current) ? current : initialUuid,
+          );
         } else {
           toast.error(result.error.message);
         }
@@ -73,12 +91,13 @@ export function usePaymentMethodField({
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [enabled, initialUuid, rejection]);
 
-  const isInitialListed = methods.some((method) => method.uuid === initial?.uuid);
+  const isInitialListed = methods.some((method) => method.uuid === initialUuid);
   const options = initial && !isInitialListed ? [...methods, initial] : methods;
 
   function select(uuid: string | null) {
+    selectionVersion.current += 1;
     setSelectedUuid(uuid);
     setIsNaming(false);
     setNewName("");
@@ -87,6 +106,7 @@ export function usePaymentMethodField({
   async function add() {
     if (isAdding || !newName.trim()) return;
 
+    const requestedVersion = selectionVersion.current;
     setIsAdding(true);
     try {
       const result = await createPaymentMethodAction(newName, familyUuid);
@@ -96,7 +116,11 @@ export function usePaymentMethodField({
           ...current.filter((method) => method.uuid !== uuid),
           { uuid, name },
         ]);
-        select(uuid);
+        if (selectionVersion.current === requestedVersion) {
+          select(uuid);
+        } else {
+          selectionVersion.current += 1;
+        }
       } else if (!closeIfFamilyMismatch(result.error, onFamilyMismatch)) {
         toast.error(result.error.message);
       }
@@ -110,7 +134,7 @@ export function usePaymentMethodField({
   return {
     options,
     selectedUuid,
-    changed: selectedUuid !== (initial?.uuid ?? null),
+    changed: selectedUuid !== initialUuid,
     isNaming,
     newName,
     isAdding,
@@ -118,6 +142,6 @@ export function usePaymentMethodField({
     onStartNaming: () => setIsNaming(true),
     onNewNameChange: setNewName,
     onAdd: add,
-    reset: () => select(initial?.uuid ?? null),
+    reset: () => select(initialUuid),
   };
 }

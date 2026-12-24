@@ -124,6 +124,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(row).not.toContainText(LONG_NAME);
     });
 
+    test("창을 연 사이 고른 결제수단이 삭제되면 저장하지 않고, 적은 메모를 남긴 채 다시 고르게 한다", async ({ page, request }) => {
+      const path = `${BACKEND_BASE_URL}/api/v1/families/${FAMILY_UUID}/payment-methods`;
+      const { data: cash } = await (await request.post(path, { data: { name: "현금" } })).json();
+      await request.post(path, { data: { name: "생활비 카드" } });
+      await page.goto("/transactions");
+      await page.getByRole("button", { name: /점심 식사/ }).click();
+      const select = page.getByRole("combobox", { name: "결제수단(선택)" });
+      await select.click();
+      await page.getByRole("option", { name: "현금" }).click();
+      await page.getByLabel("메모").fill("점심 식사 회식");
+      await request.delete(`${path}/${cash.uuid}`);
+      await page.getByRole("button", { name: "지출 수정" }).click();
+
+      await expect(page.getByRole("dialog").getByText("고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요")).toBeVisible();
+      await expect(select).toContainText("선택 안 함");
+      await expect(page.getByLabel("메모")).toHaveValue("점심 식사 회식");
+      await select.click();
+      await expect(page.getByRole("option", { name: "현금" })).toHaveCount(0);
+      await page.getByRole("option", { name: "생활비 카드" }).click();
+      await page.getByRole("button", { name: "지출 수정" }).click();
+      await expect(page.getByRole("heading", { name: "지출 수정" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /점심 식사 회식/ })).toContainText("생활비 카드");
+    });
+
     test("메뉴의 결제수단 화면에서 추가하고 이름을 바꾸고 확인을 거쳐 삭제한다", async ({ page }, testInfo) => {
       const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}-${colorScheme}.png`) });
       await page.goto("/menu");

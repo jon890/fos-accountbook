@@ -228,7 +228,6 @@ function AddTransactionDialogBody({
   const [description, setDescription] = useState("");
   const [excludeFromBudget, setExcludeFromBudget] = useState(false);
   const refund = useRefundFields();
-  const paymentMethod = usePaymentMethodField({ familyUuid, onFamilyMismatch: closeDialog });
 
   // expense/income 전용
   const [date, setDate] = useState(() => defaultDate ?? toLocalDateInput());
@@ -243,6 +242,11 @@ function AddTransactionDialogBody({
     closeOnFamilyMismatch(createExpenseAction, closeDialog),
     initialExpenseState,
   );
+  const paymentMethod = usePaymentMethodField({
+    familyUuid,
+    rejection: expenseState.errors?.paymentMethodUuid,
+    onFamilyMismatch: closeDialog,
+  });
   const [incomeState, incomeFormAction, isIncomePending] = useActionState(
     closeOnFamilyMismatch(createIncomeAction, closeDialog),
     initialIncomeState,

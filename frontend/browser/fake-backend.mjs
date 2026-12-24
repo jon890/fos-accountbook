@@ -505,6 +505,11 @@ const server = createServer(async (request, response) => {
     createdTransactions.push({ path: pathname, method, body });
     // 백엔드처럼 보내지 않은 값은 남기고, 환급액이 0 이면 날짜를 지우고, 실부담액을 계산해 준다
     const { clearPaymentMethod, ...changes } = body;
+    const chosen = paymentMethods.find(({ uuid }) => uuid === body.paymentMethodUuid);
+    if (body.paymentMethodUuid && body.paymentMethodUuid !== updatedExpense.paymentMethodUuid && (!chosen || chosen.deleted)) {
+      sendJson(response, 404, { success: false, code: "PM001", message: "결제수단을 찾을 수 없습니다" });
+      return;
+    }
     const merged = { refundAmount: 0, refundedOn: null, ...updatedExpense, ...changes };
     const saved = {
       ...merged,

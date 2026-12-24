@@ -237,16 +237,17 @@ function EditTransactionDialogBody({
   );
 
   const closeDialog = () => onOpenChange(false);
-  const paymentMethod = usePaymentMethodField({
-    familyUuid: transaction.familyUuid,
-    value: "paymentMethodUuid" in transaction ? transaction : undefined,
-    enabled: type === "expense",
-    onFamilyMismatch: closeDialog,
-  });
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
     closeOnFamilyMismatch(updateExpenseAction, closeDialog),
     initialExpenseState,
   );
+  const paymentMethod = usePaymentMethodField({
+    familyUuid: transaction.familyUuid,
+    value: "paymentMethodUuid" in transaction ? transaction : undefined,
+    enabled: type === "expense",
+    rejection: expenseState.errors?.paymentMethodUuid,
+    onFamilyMismatch: closeDialog,
+  });
   const [incomeState, incomeFormAction, isIncomePending] = useActionState(
     closeOnFamilyMismatch(updateIncomeAction, closeDialog),
     initialIncomeState,

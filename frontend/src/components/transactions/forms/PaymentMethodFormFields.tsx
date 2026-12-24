@@ -33,6 +33,8 @@ export function PaymentMethodFormFields({
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   function handleValueChange(value: string) {
+    // 저장이 거절되면 React 가 폼을 초기화하고, 그때 Radix 가 빈 값을 알린다. 고른 값을 지우지 않는다
+    if (!value) return;
     if (value === NEW) {
       paymentMethod.onStartNaming();
     } else {

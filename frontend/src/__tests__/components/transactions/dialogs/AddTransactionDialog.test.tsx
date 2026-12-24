@@ -461,6 +461,74 @@ describe("AddTransactionDialog", () => {
       expect(mockCreateExpense).not.toHaveBeenCalled();
     });
 
+    it("먼저 보낸 목록 응답이 추가보다 늦게 와도 추가한 결제수단과 선택을 남긴다", async () => {
+      const added = { uuid: "99999999-9999-4999-8999-000000000009", name: "체크카드", created: true };
+      let finishLoading = () => {};
+      jest.mocked(getPaymentMethodsAction).mockReturnValue(
+        new Promise((resolve) => {
+          finishLoading = () => resolve({ success: true, data: [card] });
+        }),
+      );
+      jest.mocked(createPaymentMethodAction).mockResolvedValue({ success: true, data: added });
+      await openDialog();
+      await choose("새 결제수단");
+      await userEvent.setup().type(screen.getByLabelText("새 결제수단 이름"), "체크카드{Enter}");
+      await waitFor(() => expect(select()).toHaveTextContent("체크카드"));
+
+      await act(async () => finishLoading());
+
+      expect(select()).toHaveTextContent("체크카드");
+      expect(sent("paymentMethodUuid")).toBe(added.uuid);
+      await userEvent.setup().click(select());
+      expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+        "선택 안 함",
+        "생활비 카드",
+        "체크카드",
+        "새 결제수단",
+      ]);
+    });
+
+    describe("추가하는 중에", () => {
+      const cash = { uuid: "99999999-9999-4999-8999-000000000002", name: "현금" };
+      const added = { uuid: "99999999-9999-4999-8999-000000000009", name: "체크카드", created: true };
+
+      async function startAdding() {
+        jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card, cash] });
+        let finish = () => {};
+        jest.mocked(createPaymentMethodAction).mockReturnValue(
+          new Promise((resolve) => {
+            finish = () => resolve({ success: true, data: added });
+          }),
+        );
+        await openDialog();
+        await choose("새 결제수단");
+        await userEvent.setup().type(screen.getByLabelText("새 결제수단 이름"), "체크카드{Enter}");
+        return () => act(async () => finish());
+      }
+
+      it("다른 결제수단을 고르면 늦게 온 응답이 선택을 덮지 않고 목록에만 더한다", async () => {
+        const finishAdding = await startAdding();
+        await choose("현금");
+        await finishAdding();
+
+        expect(select()).toHaveTextContent("현금");
+        expect(sent("paymentMethodUuid")).toBe(cash.uuid);
+        await userEvent.setup().click(select());
+        expect(await screen.findByRole("option", { name: "체크카드" })).toBeInTheDocument();
+      });
+
+      it("종류를 바꿨다가 돌아오면 선택이 비어 있다", async () => {
+        const user = userEvent.setup();
+        const finishAdding = await startAdding();
+        await user.click(screen.getByRole("radio", { name: "수입" }));
+        await finishAdding();
+        await user.click(screen.getByRole("radio", { name: "지출" }));
+
+        expect(select()).toHaveTextContent("선택 안 함");
+        expect(sent("paymentMethodUuid")).toBeUndefined();
+      });
+    });
+
     it("추가에 실패하면 이유를 알리고 적은 이름과 창을 남긴다", async () => {
       const { toast } = jest.requireMock("sonner");
       jest.mocked(createPaymentMethodAction).mockResolvedValue({
