@@ -25,7 +25,7 @@
 
 ### 저장
 
-마이그레이션 하나로 아래를 더한다. 버전은 구현할 때 `main` 의 마지막 버전보다 뒤로 정한다.
+마이그레이션 `V20261225_1400` 하나로 아래를 더한다.
 
 - `payment_methods`: `id`, `uuid`(유일), `family_uuid`, `name VARCHAR(50)`, `status VARCHAR(20)`(`ACTIVE`, `DELETED`), `created_at`, `updated_at`. 인덱스는 `(family_uuid, status)`, 문자 집합은 `utf8mb4_unicode_ci` 다.
 - `expenses.payment_method_uuid VARCHAR(36) NULL` 과 인덱스 `(family_uuid, payment_method_uuid, date)`. 기존 행은 NULL 로 둔다.
@@ -40,10 +40,10 @@
 | --- | --- |
 | `GET` | 활성 결제수단을 이름순으로 준다 |
 | `POST { name }` | 같은 이름의 활성 결제수단이 있으면 그것을 200 으로, 삭제한 것만 있으면 가장 최근 것을 되살려 200 으로 준다. 없으면 만들어 201 로 준다. 되살리면 이름은 새로 받은 표기를 쓴다 |
-| `PUT /{uuid} { name }` | 이름을 바꾼다. 다른 활성 결제수단과 같은 이름이면 409 `PAYMENT_METHOD_NAME_DUPLICATED` |
+| `PUT /{uuid} { name }` | 이름을 바꾼다. 다른 활성 결제수단과 같은 이름이면 409 `PAYMENT_METHOD_NAME_DUPLICATED`(`PM002`) |
 | `DELETE /{uuid}` | 상태를 `DELETED` 로 바꾼다. 지출은 고치지 않는다 |
 
-다른 가족의 UUID 나 삭제한 UUID 는 404 `PAYMENT_METHOD_NOT_FOUND` 다.
+다른 가족의 UUID 나 삭제한 UUID 는 404 `PAYMENT_METHOD_NOT_FOUND`(`PM001`)다. 공백을 정리한 이름이 1~50자가 아니면 400 이다.
 
 ### 지출 API
 
@@ -57,6 +57,7 @@
 
 ### 웹
 
+- 응답 타입과 스키마의 `paymentMethodUuid`, `paymentMethodName` 은 `null` 과 칸 없음을 모두 받는다. 백엔드를 이전 버전으로 되돌려도 내역 화면이 응답 검증에서 멈추지 않는다.
 - 거래 창의 지출에만 메모 위에 결제수단 선택 칸을 둔다. 첫 항목은 `선택 안 함`, 마지막 항목은 `새 결제수단` 이다. `새 결제수단` 을 고르면 이름 칸과 추가 버튼이 나오고, 추가하면 바로 저장해 선택한다. 수정하는 지출의 결제수단이 삭제됐으면 그 이름을 목록에 함께 보인다.
 - 수정 창은 결제수단이 창을 열 때와 달라진 경우에만 값을 보낸다. 환급액 기능(#571)의 환급과 날짜도 같은 방식이다. 다른 사람이 그 사이 고친 값을 덮지 않는다.
 - 종류를 수입이나 정기 등록으로 바꾸면 결제수단 선택을 비운다.
@@ -87,6 +88,7 @@
 ## 실패와 일관성
 
 - 추가, 되살리기, 이름 변경, 삭제는 가족 행을 먼저 잠근다([FamilyRepository](../../../backend/src/main/java/com/bifos/accountbook/family/domain/repository/FamilyRepository.java)의 `lockActiveByUuid`). 잠근 뒤 같은 이름을 잠금 조회로 읽는다. 일반 조회는 잠금 전의 값을 볼 수 있다. 그래서 동시에 같은 이름을 추가해도 하나만 생긴다.
+- 결제수단을 쓰는 트랜잭션은 격리 수준을 `READ COMMITTED` 로 둔다. MySQL 기본값인 `REPEATABLE READ` 의 잠금 조회는 인덱스의 빈 구간까지 잠근다. 그러면 서로 다른 가족이 첫 결제수단을 동시에 추가할 때 서로의 삽입을 막아 교착이 난다.
 - 지출을 등록하거나 고칠 때도 가족을 잠근 뒤 결제수단의 활성 상태를 잠금 조회로 확인한다. 삭제와 겹치면 먼저 커밋한 쪽을 따른다.
 - 화면 가져오기에서 결제수단을 만든 뒤 지출 등록이 실패하면 결제수단은 남는다. 다시 가져오면 같은 이름을 쓴다.
 - 배포는 백엔드, 웹, 플러그인 순서다. 새 칸은 모두 선택이라 이전 웹과 플러그인이 그대로 동작한다.

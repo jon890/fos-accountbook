@@ -3,6 +3,9 @@ import { z } from "zod";
 import {
   AccountbookClient,
   AccountbookError,
+  expensePageSchema,
+  expenseSchema,
+  expenseWriteOptions,
   responseData,
   transactionSchema,
   transactionPageSchema,
@@ -59,6 +62,12 @@ const fields = {
   amount: amount.optional(),
   description: z.string().max(1000).optional(),
   date: date.optional(),
+};
+// 지출에만 있는 칸이다. 결제 금액과 오늘 날짜로 정해지는 상한은 가계부 서버가 검사한다.
+const expenseFields = {
+  excludeFromBudget: z.boolean().optional(),
+  refundAmount: z.number().int().min(0).max(9_999_999_999).optional(),
+  refundedOn: day.optional(),
 };
 
 export const toolDefinitions = {
@@ -228,7 +237,7 @@ function createSchema(expense: boolean) {
       ...fields,
       amount,
       date,
-      ...(expense ? { excludeFromBudget: z.boolean().optional() } : {}),
+      ...(expense ? expenseFields : {}),
     })
     .refine((v) => Boolean(v.categoryUuid || v.categoryName));
 }
@@ -239,7 +248,7 @@ function updateSchema(expense: boolean) {
       ...recordShape,
       ...fields,
       confirmed: z.literal(true),
-      ...(expense ? { excludeFromBudget: z.boolean().optional() } : {}),
+      ...(expense ? expenseFields : {}),
     })
     .refine((v) =>
       Object.keys(v).some((key) => !["familyUuid", "transactionUuid", "confirmed"].includes(key)),
@@ -380,12 +389,20 @@ export class AccountbookTools {
         for (const key of ["startDate", "endDate"])
           if (args[key]) params.set(key, String(args[key]));
         return this.success(
-          responseData(await this.client.request(`${collection}?${params}`), transactionPageSchema),
+          responseData(
+            await this.client.request(`${collection}?${params}`),
+            expense ? expensePageSchema : transactionPageSchema,
+          ),
         );
       }
       const target = args.transactionUuid ? `${collection}/${args.transactionUuid}` : collection;
       if (name.startsWith("get_"))
-        return this.success(responseData(await this.client.request(target), transactionSchema));
+        return this.success(
+          responseData(
+            await this.client.request(target),
+            expense ? expenseSchema : transactionSchema,
+          ),
+        );
       if (name.startsWith("delete_")) {
         await this.confirmDeletion(root, target, args, expense);
         const response = await this.client.request(target, "DELETE");
@@ -399,8 +416,13 @@ export class AccountbookTools {
         body.categoryUuid = await this.category(root, expense ? "EXPENSE" : "INCOME", args);
       return this.success(
         written(
-          await this.client.request(target, name.startsWith("create_") ? "POST" : "PUT", body),
-          transactionSchema,
+          await this.client.request(
+            target,
+            name.startsWith("create_") ? "POST" : "PUT",
+            body,
+            expense ? expenseWriteOptions : undefined,
+          ),
+          expense ? expenseSchema : transactionSchema,
         ),
       );
     } catch (error) {
@@ -598,23 +620,36 @@ export class AccountbookTools {
       "description",
       ...(expense ? ["recurringExpenseUuid"] : []),
       "excludeFromBudget",
-      ...(expense ? ["categoryExcludeFromBudget", "countsTowardBudget"] : []),
+      ...(expense
+        ? [
+            "categoryExcludeFromBudget",
+            "countsTowardBudget",
+            "refundAmount",
+            "refundedOn",
+            "netAmount",
+          ]
+        : []),
     ];
     const rows: Record<string, unknown>[] = [];
     const seen = new Set<string>();
     let expectedCount: number | undefined;
     let expectedPages: number | undefined;
+    const wholeWon = z
+      .union([z.number(), z.string().regex(/^\d+(?:\.0{1,2})?$/)])
+      .transform(Number)
+      .pipe(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER));
     const itemSchema = transactionSchema.extend({
-      amount: z
-        .union([z.number(), z.string().regex(/^\d+(?:\.0{1,2})?$/)])
-        .transform(Number)
-        .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)),
+      amount: wholeWon.pipe(z.number().positive()),
       categoryUuid: z.string().min(1).nullable(),
       userUuid: z.string().min(1),
       ...(expense
         ? {
             excludeFromBudget: z.boolean(),
             recurringExpenseUuid: z.string().min(1).nullable(),
+            refundAmount: wholeWon,
+            refundedOn: day.nullable(),
+            // 전액 환급받은 지출의 실부담액은 0 이다.
+            netAmount: wholeWon,
           }
         : { excludeFromBudget: z.boolean().default(false) }),
     });
@@ -627,7 +662,7 @@ export class AccountbookTools {
       });
       const data = responseData(
         await this.client.request(`${collection}?${params}`),
-        transactionPageSchema,
+        expense ? expensePageSchema : transactionPageSchema,
       );
       if (data.totalPages > 100 || data.totalElements > 10_000)
         throw new SelectionError(
@@ -676,6 +711,9 @@ export class AccountbookTools {
                   !item.excludeFromBudget &&
                   !categoryExcludeFromBudget &&
                   item.recurringExpenseUuid === null,
+                refundAmount: item.refundAmount,
+                refundedOn: item.refundedOn,
+                netAmount: item.netAmount,
               }
             : {}),
         });

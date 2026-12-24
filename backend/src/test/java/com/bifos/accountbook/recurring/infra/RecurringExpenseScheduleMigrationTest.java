@@ -42,8 +42,8 @@ class RecurringExpenseScheduleMigrationTest {
         .dataSource(dataSource)
         .locations("classpath:db/migration")
         .baselineOnMigrate(true)
-        .baselineVersion("20261225.1200")
-        .target("20261225.1300")
+        .baselineVersion("20261225.1400")
+        .target("20261225.1500")
         .load()
         .migrate();
 

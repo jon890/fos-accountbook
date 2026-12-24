@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { CategoryInfo } from "@/types/common";
 import type { Expense, GetExpensesResponse } from "@/types/expense";
 import type { GetIncomesResponse, Income } from "@/types/income";
+import { getNetAmount } from "@/lib/utils/net-amount";
 import { isoDateString, paginationSchema, uuidString } from "./common";
 
 /**
@@ -35,10 +36,22 @@ const transactionFields = {
   updatedAt: isoDateString,
 };
 
-export const expenseSchema = z.object({
-  ...transactionFields,
-  excludeFromBudget: z.boolean(),
-}) satisfies z.ZodType<Expense>;
+/** 환급 필드가 없는 이전 백엔드의 응답은 환급이 없는 지출로 채운다. */
+export const expenseSchema = z
+  .object({
+    ...transactionFields,
+    excludeFromBudget: z.boolean(),
+    refundAmount: z.number().default(0),
+    refundedOn: isoDateString.nullable().default(null),
+    netAmount: z.number().optional(),
+    // 이전 백엔드는 두 칸을 보내지 않는다.
+    paymentMethodUuid: uuidString.nullable().optional(),
+    paymentMethodName: z.string().nullable().optional(),
+  })
+  .transform((expense) => ({
+    ...expense,
+    netAmount: getNetAmount(expense),
+  })) satisfies z.ZodType<Expense>;
 
 export const incomeSchema = z.object(transactionFields) satisfies z.ZodType<Income>;
 

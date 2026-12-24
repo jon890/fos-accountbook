@@ -51,6 +51,128 @@ function setup(families = [{ uuid: FAMILY, name: "예시 가족" }], defaultFami
   return { tools, requests };
 }
 
+describe("지출 환급액", () => {
+  const record = {
+    uuid: RECORD,
+    amount: 69200,
+    date: "2026-11-10T12:00:00",
+    description: "예시 진료",
+    categoryUuid: CATEGORY,
+    recurringExpenseUuid: null,
+  };
+  const refunded = {
+    ...record,
+    refundAmount: 49200,
+    refundedOn: "2026-12-05",
+    netAmount: 20000,
+  };
+  const answering = (respond: () => Response) => {
+    const bodies: unknown[] = [];
+    const tools = new AccountbookTools(
+      new AccountbookClient({ apiBaseUrl: BASE, apiToken: TOKEN }, async (_input, init) => {
+        if (init?.body) bodies.push(JSON.parse(String(init.body)));
+        return respond();
+      }),
+      FAMILY,
+    );
+    return { tools, bodies };
+  };
+  const update = { transactionUuid: RECORD, confirmed: true };
+  const create = { amount: 69200, date: record.date, categoryName: "예시 분류" };
+
+  test("등록할 때 환급액과 날짜를 함께 적으면 그대로 보낸다", async () => {
+    const { tools, requests } = setup(undefined, FAMILY);
+    const response = await tools.call("create_expense", {
+      ...create,
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+    expect(response).not.toHaveProperty("isError");
+    expect(requests.at(-1)?.method).toBe("POST");
+    expect(requests.at(-1)?.body).toEqual({
+      amount: 69200,
+      date: record.date,
+      categoryUuid: CATEGORY,
+      refundAmount: 49200,
+      refundedOn: "2026-12-05",
+    });
+  });
+
+  test("수정은 환급액과 날짜 가운데 하나만 보내도 그 칸만 보낸다", async () => {
+    for (const change of [
+      { refundAmount: 49200 },
+      { refundedOn: "2026-12-05" },
+      { refundAmount: 0 },
+      { refundAmount: 49200, refundedOn: "2026-12-05" },
+    ]) {
+      const { tools, bodies } = answering(() => json(refunded));
+      const response = await tools.call("update_expense", { ...update, ...change });
+      expect(bodies).toEqual([change]);
+      expect(result(response)).toEqual(refunded);
+    }
+  });
+
+  test("음수나 소수 환급액, 날짜가 아닌 값, 수입의 환급은 요청 없이 거절한다", async () => {
+    const { tools, requests } = setup(undefined, FAMILY);
+    for (const [name, args] of [
+      ["update_expense", { ...update, refundAmount: -1 }],
+      ["update_expense", { ...update, refundAmount: 0.5 }],
+      ["update_expense", { ...update, refundAmount: 10_000_000_000 }],
+      ["update_expense", { ...update, refundedOn: "2026-02-30" }],
+      ["update_expense", { ...update, refundedOn: "2026-12-05T12:00:00" }],
+      ["update_expense", update],
+      ["create_expense", { ...create, refundAmount: -1 }],
+      ["create_income", { ...create, refundAmount: 100 }],
+      ["update_income", { ...update, refundAmount: 100 }],
+    ] as const)
+      expect(result(await tools.call(name, args)).error.code).toBe("ACCOUNTBOOK_INVALID_INPUT");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("환급액이 결제 금액보다 크다는 400 은 이유를 알리고 다른 400 은 같은 안내를 유지한다", async () => {
+    const refusal = (code: string) =>
+      new Response(JSON.stringify({ success: false, status: 400, code, message: TOKEN }), {
+        status: 400,
+      });
+    for (const change of [{ refundAmount: 70000 }, { amount: 40000 }]) {
+      const { tools } = answering(() => refusal("E005"));
+      expect(result(await tools.call("update_expense", { ...update, ...change })).error).toEqual({
+        code: "ACCOUNTBOOK_BAD_REQUEST",
+        message: "환급액은 결제 금액보다 클 수 없습니다",
+      });
+    }
+    for (const response of [refusal("E003"), new Response("not json", { status: 400 })]) {
+      const { tools } = answering(() => response);
+      expect(
+        result(await tools.call("update_expense", { ...update, refundAmount: 1 })).error,
+      ).toEqual({ code: "ACCOUNTBOOK_BAD_REQUEST", message: "요청 값을 확인해 주세요." });
+    }
+  });
+
+  test("목록과 단건 조회는 결제 금액, 환급액, 환급받은 날짜, 실부담액을 돌려준다", async () => {
+    const page = { items: [refunded], totalPages: 1, totalElements: 1, currentPage: 0 };
+    expect(
+      result(await answering(() => json(refunded)).tools.call("get_expense", { transactionUuid: RECORD })),
+    ).toEqual(refunded);
+    expect(result(await answering(() => json(page)).tools.call("list_expenses", {}))).toEqual(page);
+  });
+
+  test("환급 필드가 없는 서버 응답은 환급이 없는 지출로 채우고 수입에는 넣지 않는다", async () => {
+    const filled = { ...record, refundAmount: 0, refundedOn: null, netAmount: 69200 };
+    const page = { items: [record], totalPages: 1, totalElements: 1, currentPage: 0 };
+    const one = { transactionUuid: RECORD };
+    const single = () => answering(() => json(record)).tools;
+    const list = () => answering(() => json(page)).tools;
+    expect(result(await single().call("get_expense", one))).toEqual(filled);
+    expect(result(await list().call("list_expenses", {})).items).toEqual([filled]);
+    expect(
+      result(await single().call("update_expense", { ...update, description: "예시" })),
+    ).toEqual(filled);
+    expect(result(await single().call("get_income", one))).toEqual(record);
+    expect(result(await list().call("list_incomes", {})).items).toEqual([record]);
+  });
+});
+
 describe("MCP 가계부 도구", () => {
   test("삭제는 확인한 대상 필드를 모두 받고 한 건의 DELETE만 보낸다", async () => {
     const preview = {

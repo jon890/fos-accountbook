@@ -65,11 +65,13 @@ public class ExpenseController {
       @RequestParam(defaultValue = "0") Integer page,
       @RequestParam(defaultValue = "20") Integer size,
       @RequestParam(required = false) String categoryId,
+      @RequestParam(required = false) String paymentMethodId,
       @RequestParam(required = false) String startDate,
       @RequestParam(required = false) String endDate) {
 
     ExpenseSearchRequest searchRequest =
-        ExpenseSearchRequest.withDefaults(page, size, categoryId, startDate, endDate);
+        ExpenseSearchRequest.withDefaults(
+            page, size, categoryId, paymentMethodId, startDate, endDate);
 
     Page<ExpenseResponse> expensesPage =
         expenseService.getFamilyExpenses(loginUser.userUuid(), familyUuid, searchRequest);

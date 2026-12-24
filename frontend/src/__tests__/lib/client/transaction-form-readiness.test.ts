@@ -54,4 +54,27 @@ describe("getMissingField", () => {
       getMissingField({ ...validIncome, recurringKind: "expense", dayOfMonth: 29 }),
     ).toBe("dayOfMonth");
   });
+
+  it("환급액이 결제 금액보다 크면 막고, 같으면 저장할 수 있다", () => {
+    const refunded = { ...validExpense, amount: 69200, refundedOn: "2026-12-05" };
+
+    expect(getMissingField({ ...refunded, refundAmount: 70000 })).toBe("refundAmount");
+    expect(getMissingField({ ...refunded, refundAmount: 69200 })).toBeNull();
+    expect(getMissingField({ ...refunded, refundAmount: 49200, amount: 40000 })).toBe("refundAmount");
+    expect(getMissingField({ ...refunded, refundAmount: 100.55, amount: 100.55 })).toBeNull();
+  });
+
+  it("환급액이 있으면 환급받은 날짜가 있어야 하고, 없으면 묻지 않는다", () => {
+    expect(getMissingField({ ...validExpense, refundAmount: 500, refundedOn: "" })).toBe("refundedOn");
+    expect(getMissingField({ ...validExpense, refundAmount: 0, refundedOn: "" })).toBeNull();
+  });
+
+  it("지출에 적다 만 환급은 수입과 정기 등록을 막지 않는다", () => {
+    const refund = { refundAmount: 70000, refundedOn: "" };
+
+    expect(getMissingField({ ...validExpense, ...refund, type: "income" })).toBeNull();
+    expect(
+      getMissingField({ ...validExpense, ...refund, type: "recurring", name: "월세", dayOfMonth: 1 }),
+    ).toBeNull();
+  });
 });

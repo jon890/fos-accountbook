@@ -20,6 +20,7 @@ import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
 import com.bifos.accountbook.family.application.service.ExpenseHistoryClock;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
+import com.bifos.accountbook.paymentmethod.application.service.PaymentMethodService;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.utils.BusinessTime;
@@ -32,6 +33,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -51,6 +55,7 @@ public class ExpenseService {
   private final ExpenseRepository expenseRepository;
   private final CategoryRepository categoryRepository;
   private final CategoryService categoryService; // 카테고리 검증
+  private final PaymentMethodService paymentMethodService; // 결제수단 확인과 이름 조회
   private final FamilyRepository familyRepository; // 가족 행 잠금
   private final UserService userService; // 사용자 조회
   private final FamilyValidationService familyValidationService; // 가족 검증 로직
@@ -90,8 +95,9 @@ public class ExpenseService {
   public ExpenseResponse createExpense(
       CustomUuid userUuid, CustomUuid familyUuid, CreateExpenseRequest request) {
     CustomUuid categoryCustomUuid = CustomUuid.from(request.getCategoryUuid());
+    final CustomUuid requestedPaymentMethod = toUuidOrNull(request.getPaymentMethodUuid());
 
-    // 카테고리 삭제와 줄을 서도록 다른 조회보다 먼저 가족을 잠근다. 가족이 없을 때의 오류는 아래 검증이 정한다
+    // 카테고리와 결제수단 삭제와 줄을 서도록 다른 조회보다 먼저 가족을 잠근다. 가족이 없을 때의 오류는 아래 검증이 정한다
     familyRepository.lockActiveByUuid(familyUuid);
 
     // 사용자 확인
@@ -104,6 +110,11 @@ public class ExpenseService {
     categoryService.validateAndFindAfterFamilyLock(
         familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
 
+    CustomUuid paymentMethodUuid =
+        requestedPaymentMethod != null
+            ? paymentMethodService.requireActiveAfterFamilyLock(familyUuid, requestedPaymentMethod)
+            : null;
+
     // 만든 시각을 정한다 (ADR-B31)
     expenseHistoryClock.beginWrite(familyUuid);
 
@@ -112,6 +123,7 @@ public class ExpenseService {
             .family(family)
             .categoryUuid(categoryCustomUuid)
             .userUuid(user.getUuid())
+            .paymentMethodUuid(paymentMethodUuid)
             .amount(request.getAmount())
             .description(request.getDescription())
             .date(
@@ -138,7 +150,7 @@ public class ExpenseService {
             expense.getAmount(),
             expense.getDate()));
 
-    return ExpenseResponse.fromWithoutCategory(expense);
+    return toResponse(expense);
   }
 
   /** 가족의 지출 목록 조회 (페이징) */
@@ -164,6 +176,12 @@ public class ExpenseService {
     CustomUuid categoryUuid = null;
     if (searchRequest.getCategoryId() != null && !searchRequest.getCategoryId().isEmpty()) {
       categoryUuid = CustomUuid.from(searchRequest.getCategoryId());
+    }
+
+    CustomUuid paymentMethodUuid = null;
+    if (searchRequest.getPaymentMethodId() != null
+        && !searchRequest.getPaymentMethodId().isEmpty()) {
+      paymentMethodUuid = CustomUuid.from(searchRequest.getPaymentMethodId());
     }
 
     LocalDateTime startDateTime = null;
@@ -195,9 +213,18 @@ public class ExpenseService {
     // QueryDSL이 null 조건을 자동으로 처리하므로 단일 메서드 호출
     Page<Expense> expenses =
         expenseRepository.findByFamilyUuidWithFilters(
-            familyUuid, categoryUuid, startDateTime, endDateExclusive, pageable);
+            familyUuid, categoryUuid, paymentMethodUuid, startDateTime, endDateExclusive, pageable);
 
-    return expenses.map(ExpenseResponse::fromWithoutCategory);
+    // 결제수단 이름은 한 페이지의 UUID 를 모아 한 번에 읽는다
+    Map<CustomUuid, String> paymentMethodNames =
+        paymentMethodService.findNames(
+            familyUuid,
+            expenses.stream()
+                .map(Expense::getPaymentMethodUuid)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
+
+    return expenses.map(expense -> toResponse(expense, paymentMethodNames));
   }
 
   /** 지출 상세 조회 */
@@ -219,7 +246,7 @@ public class ExpenseService {
     // 권한 확인
     familyValidationService.validateFamilyAccess(userUuid, expense.getFamilyUuid());
 
-    return ExpenseResponse.fromWithoutCategory(expense);
+    return toResponse(expense);
   }
 
   /** 지출 수정 */
@@ -229,6 +256,11 @@ public class ExpenseService {
       CustomUuid familyUuid,
       CustomUuid expenseUuid,
       UpdateExpenseRequest request) {
+    final CustomUuid requestedPaymentMethod = toUuidOrNull(request.getPaymentMethodUuid());
+    if (requestedPaymentMethod != null && Boolean.TRUE.equals(request.getClearPaymentMethod())) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "결제수단을 고르면서 비울 수 없습니다");
+    }
+
     Expense expense = lockExpenseForWrite(userUuid, familyUuid, expenseUuid);
 
     // 카테고리 변경 검증 + 가족 소속 검증 (가족을 잠근 뒤 DB 에서 확인)
@@ -239,7 +271,10 @@ public class ExpenseService {
           expense.getFamilyUuid(), categoryCustomUuid, CategoryType.EXPENSE);
     }
 
-    // 바꾸기 직전 값을 남긴다. 설명만 고쳐도 남긴다 (ADR-B31)
+    final CustomUuid paymentMethodUuid =
+        resolvePaymentMethod(expense, requestedPaymentMethod, request.getClearPaymentMethod());
+
+    // 바꾸기 직전 값을 남긴다. 설명이나 결제수단만 고쳐도 남긴다 (ADR-B31)
     saveRevision(expense);
 
     // 예산 합계가 바뀌는 수정인지 판단하려고 바꾸기 전 값을 둔다
@@ -250,6 +285,7 @@ public class ExpenseService {
     boolean oldExcludeFromBudget = expense.isExcludeFromBudget();
 
     applyChanges(expense, categoryCustomUuid, request);
+    expense.changePaymentMethod(paymentMethodUuid);
 
     // 이벤트 발행 - 금액, 거래 연월, 카테고리, 예산 제외가 바뀌거나 환급액이 줄면 예산 알림 체크를 트리거.
     // 환급액이 늘면 합계가 줄어든다. 이때 검사하면 이미 지나온 낮은 단계의 초과 알림이 새로 생기므로 검사하지 않는다.
@@ -271,7 +307,19 @@ public class ExpenseService {
               expense.getDate()));
     }
 
-    return ExpenseResponse.fromWithoutCategory(expense);
+    return toResponse(expense);
+  }
+
+  /** 수정한 뒤의 결제수단을 정한다. 지금 값과 다른 것을 새로 고를 때만 활성인지 확인해, 지운 결제수단이 달린 지출도 고칠 수 있게 한다. */
+  private CustomUuid resolvePaymentMethod(Expense expense, CustomUuid requested, Boolean clear) {
+    if (Boolean.TRUE.equals(clear)) {
+      return null;
+    }
+    CustomUuid current = expense.getPaymentMethodUuid();
+    if (requested == null || requested.equals(current)) {
+      return current;
+    }
+    return paymentMethodService.requireActiveAfterFamilyLock(expense.getFamilyUuid(), requested);
   }
 
   /** 요청의 값을 모두 적용한다. 환급액은 바뀐 결제 금액으로 상한을 검사하고, 어긋나면 먼저 남긴 이력까지 함께 되돌린다. */
@@ -320,6 +368,27 @@ public class ExpenseService {
       throw new BusinessException(ErrorCode.ACCESS_DENIED);
     }
     return expense;
+  }
+
+  private ExpenseResponse toResponse(Expense expense) {
+    CustomUuid paymentMethodUuid = expense.getPaymentMethodUuid();
+    Map<CustomUuid, String> names =
+        paymentMethodUuid != null
+            ? paymentMethodService.findNames(expense.getFamilyUuid(), List.of(paymentMethodUuid))
+            : Map.of();
+    return toResponse(expense, names);
+  }
+
+  private static ExpenseResponse toResponse(
+      Expense expense, Map<CustomUuid, String> paymentMethodNames) {
+    CustomUuid paymentMethodUuid = expense.getPaymentMethodUuid();
+    // 불변 Map 은 null 키로 찾으면 예외를 던진다
+    String name = paymentMethodUuid != null ? paymentMethodNames.get(paymentMethodUuid) : null;
+    return ExpenseResponse.fromWithoutCategory(expense, name);
+  }
+
+  private static CustomUuid toUuidOrNull(String value) {
+    return value != null ? CustomUuid.from(value) : null;
   }
 
   /** 한국 시간 오늘 (ADR-B21). */

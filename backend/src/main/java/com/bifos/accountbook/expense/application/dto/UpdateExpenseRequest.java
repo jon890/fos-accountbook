@@ -38,4 +38,10 @@ public class UpdateExpenseRequest {
 
   /** 환급받은 날짜. 한국 시간 오늘까지 적는다. 환급액만 바꿔 보내면 오늘이 된다 */
   private LocalDate refundedOn;
+
+  /** 결제수단 UUID. 보내지 않으면 저장된 값을 유지한다. 지금 값과 같으면 삭제한 결제수단이어도 받는다 */
+  private String paymentMethodUuid;
+
+  /** true 면 결제수단을 비운다. paymentMethodUuid 와 함께 보낼 수 없다 */
+  private Boolean clearPaymentMethod;
 }

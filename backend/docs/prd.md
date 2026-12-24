@@ -28,6 +28,7 @@
 | **invitation**   | 가족 초대 링크 생성/수락                     | Invitation           |
 | **notification** | 예산 알림, 반복 지출 알림, 반복 수입 일별 알림 | Notification         |
 | **budgetitem**   | 예산 항목(이름, 월 한도, 카테고리 묶음) 관리 | BudgetItem, BudgetItemCategory |
+| **paymentmethod** | 가족이 함께 쓰는 결제수단의 이름과 상태 관리 | PaymentMethod |
 | **installment**  | 할부 기록과 진행 상황 계산. 예산과 집계에 넣지 않는다 | Installment |
 | **dashboard**    | 월별/일별 통계, 카테고리별 집계, 예산 요약 (read model) | —         |
 | **apitoken**     | 외부 에이전트용 연동 토큰 발급/폐기, 토큰 인증 | ApiToken           |

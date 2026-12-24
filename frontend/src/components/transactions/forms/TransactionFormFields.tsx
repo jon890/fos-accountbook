@@ -5,12 +5,14 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AmountInput } from "@/components/expenses/forms/AmountInput";
 import { CategoryGrid } from "@/components/expenses/forms/CategoryGrid";
+import { RefundFormFields } from "@/components/transactions/forms/RefundFormFields";
 import { toLocalDateInput } from "@/lib/utils/format";
 import { Switch } from "@/components/ui/switch";
 import type { CategoryResponse } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
 import type { FocusEvent } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import type { RefundFields } from "@/hooks/useRefundFields";
 
 interface TransactionFormFieldsProps {
   type: TransactionType;
@@ -27,6 +29,10 @@ interface TransactionFormFieldsProps {
   // expense/income 만
   date?: string;
   onDateChange?: (s: string) => void;
+  // 고치지 않은 날짜를 보내면 거래 시각이 0시로 바뀐다. 수정 창은 바꾼 경우에만 보낸다
+  submitDate?: boolean;
+  // expense 만
+  refund?: RefundFields;
   // recurring 만
   name?: string;
   onNameChange?: (s: string) => void;
@@ -54,6 +60,8 @@ export function TransactionFormFields({
   onExcludeFromBudgetChange,
   date,
   onDateChange,
+  submitDate = true,
+  refund,
   name,
   onNameChange,
   dayOfMonth,
@@ -99,6 +107,8 @@ export function TransactionFormFields({
         <input type="hidden" name="amount" value={amount} />
         {errors?.amount && <p className="text-sm text-expense">{errors.amount[0]}</p>}
       </div>
+
+      {isExpense && refund && <RefundFormFields refund={refund} errors={errors} />}
 
       {/* 카테고리 (공용) */}
       <div className="space-y-2">
@@ -255,7 +265,7 @@ export function TransactionFormFields({
           <Label htmlFor="date">날짜 *</Label>
           <Input
             id="date"
-            name="date"
+            name={submitDate ? "date" : undefined}
             type="date"
             value={date ?? ""}
             onChange={(e) => onDateChange?.(e.target.value)}

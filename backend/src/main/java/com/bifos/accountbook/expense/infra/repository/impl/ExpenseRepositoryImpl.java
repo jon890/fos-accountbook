@@ -64,6 +64,7 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
   public Page<Expense> findByFamilyUuidWithFilters(
       CustomUuid familyUuid,
       CustomUuid categoryUuid,
+      CustomUuid paymentMethodUuid,
       LocalDateTime startDate,
       LocalDateTime endDateExclusive,
       Pageable pageable) {
@@ -78,6 +79,7 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
                 expense.family.uuid.eq(familyUuid),
                 expense.status.eq(ExpenseStatus.ACTIVE),
                 categoryUuidEq(expense, categoryUuid),
+                paymentMethodUuidEq(expense, paymentMethodUuid),
                 dateGoe(expense, startDate),
                 dateLt(expense, endDateExclusive))
             .orderBy(expense.date.desc(), expense.id.desc())
@@ -94,6 +96,7 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
                 expense.family.uuid.eq(familyUuid),
                 expense.status.eq(ExpenseStatus.ACTIVE),
                 categoryUuidEq(expense, categoryUuid),
+                paymentMethodUuidEq(expense, paymentMethodUuid),
                 dateGoe(expense, startDate),
                 dateLt(expense, endDateExclusive))
             .fetchOne();
@@ -106,6 +109,11 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
   /** 카테고리 UUID 동적 조건 null이면 조건 미적용 (전체 카테고리) */
   private BooleanExpression categoryUuidEq(QExpense expense, CustomUuid categoryUuid) {
     return categoryUuid != null ? expense.categoryUuid.eq(categoryUuid) : null;
+  }
+
+  /** 결제수단 UUID 동적 조건 null이면 조건 미적용 (결제수단이 없는 지출도 포함) */
+  private BooleanExpression paymentMethodUuidEq(QExpense expense, CustomUuid paymentMethodUuid) {
+    return paymentMethodUuid != null ? expense.paymentMethodUuid.eq(paymentMethodUuid) : null;
   }
 
   /** 시작 날짜 동적 조건 (>= startDate) null이면 조건 미적용 */
