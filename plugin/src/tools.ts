@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   AccountbookClient,
   AccountbookError,
+  confirmRecurringExpenseOptions,
   expensePageSchema,
   expenseSchema,
   expenseWriteOptions,
@@ -55,11 +56,14 @@ const amount = z
   .max(9_999_999_999.99)
   .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001);
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const incomeScheduleDay = z.number().int().min(1).max(31);
+const scheduleDay = z.number().int().min(1).max(31);
+const payMonths = z.array(z.number().int().min(1).max(12)).min(1).max(12);
+const recordMode = z.enum(["AUTO", "CONFIRM"]);
 const incomeScheduleInput = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: incomeScheduleDay }),
+  z.strictObject({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: scheduleDay }),
   z.strictObject({ kind: z.literal("LAST_DAY") }),
 ]);
+const recurringFields = ["name", "amount", "dayOfMonth", "lastDay", "payMonths", "recordMode"];
 const familyShape = { familyUuid: uuid.optional() };
 const recordShape = { ...familyShape, transactionUuid: uuid };
 const fields = {
@@ -133,16 +137,31 @@ export const toolDefinitions = {
         recurringExpenseUuid: uuid,
         name: z.string().trim().min(1).max(100).optional(),
         amount: amount.optional(),
-        dayOfMonth: z.number().int().min(1).max(28).optional(),
+        dayOfMonth: scheduleDay.optional(),
+        lastDay: z.boolean().optional(),
+        payMonths: payMonths.refine((v) => new Set(v).size === v.length).optional(),
+        recordMode: recordMode.optional(),
         categoryUuid: fields.categoryUuid,
         categoryName: fields.categoryName,
         confirmed: z.literal(true),
       })
+      .refine((v) => !(v.lastDay && v.dayOfMonth !== undefined))
       .refine((v) =>
-        ["name", "amount", "dayOfMonth", "categoryUuid", "categoryName"].some(
+        [...recurringFields, "categoryUuid", "categoryName"].some(
           (key) => v[key as keyof typeof v] !== undefined,
         ),
       ),
+  },
+  confirm_recurring_expense: {
+    description: toolDescription("confirm_recurring_expense"),
+    schema: z.strictObject({
+      ...familyShape,
+      recurringExpenseUuid: uuid,
+      yearMonth: month,
+      amount,
+      date: day.optional(),
+      confirmed: z.literal(true),
+    }),
   },
   list_recurring_incomes: {
     description: toolDescription("list_recurring_incomes"),
@@ -201,16 +220,34 @@ const budgetItemsSchema = z.array(z.object({ uuid, categoryUuids: z.array(uuid) 
 const recurringAmount = z
   .union([z.number().finite(), z.string().regex(/^\d+(?:\.\d{1,2})?$/)])
   .refine((value) => Number(value) > 0);
+// 일정 칸이 없던 백엔드로 되돌려도 목록을 읽도록 없는 칸은 null(모름)로 채운다.
+// 그 백엔드는 매달 자동 기록이 아닌 설정의 납부일을 0 으로 준다.
 const recurringItemSchema = z
   .object({
     uuid,
     name: z.string(),
     amount: recurringAmount,
-    dayOfMonth: z.number().int().min(1).max(31),
+    dayOfMonth: z.number().int().min(0).max(31),
+    lastDay: z.boolean().nullable().default(null),
+    payMonths: payMonths.nullable().default(null),
+    recordMode: recordMode.nullable().default(null),
+    dueDate: day.nullable().default(null),
+    monthStatus: z
+      .enum(["NOT_DUE", "RECORDED", "NOT_APPLIED", "PENDING", "SCHEDULED", "MISSED"])
+      .nullable()
+      .default(null),
     categoryUuid: z.string().min(1).nullable(),
     generatedThisMonth: z.boolean(),
   })
   .passthrough();
+const pendingConfirmationSchema = z.object({
+  recurringExpenseUuid: uuid,
+  name: z.string(),
+  amount: recurringAmount,
+  categoryUuid: z.string().min(1).nullable(),
+  yearMonth: month,
+  dueDate: day,
+});
 
 const recurringIncomeItemSchema = z
   .object({
@@ -218,7 +255,7 @@ const recurringIncomeItemSchema = z
     name: z.string(),
     amount: recurringAmount,
     schedule: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: incomeScheduleDay }),
+      z.object({ kind: z.literal("DAY_OF_MONTH"), dayOfMonth: scheduleDay }),
       z.object({ kind: z.literal("LAST_DAY"), dayOfMonth: z.null() }),
     ]),
     categoryUuid: uuid,
@@ -542,27 +579,53 @@ export class AccountbookTools {
   // 반복지출 설정은 지출 기록과 다른 자원이다. 사용자 식별자는 이름과 이어지지 않아 내보내지 않는다.
   private async recurring(root: string, name: string, args: Record<string, unknown>) {
     const collection = `${root}/recurring-expenses`;
-    const view = (item: z.infer<typeof recurringItemSchema>, names: Map<string, string>) => ({
+    if (name === "confirm_recurring_expense")
+      return written(
+        await this.client.request(
+          `${collection}/${args.recurringExpenseUuid}/confirm`,
+          "POST",
+          { yearMonth: args.yearMonth, amount: args.amount, date: args.date },
+          confirmRecurringExpenseOptions,
+        ),
+        expenseSchema,
+      );
+    const categories = await this.categories(root);
+    const names = new Map(categories.map((item) => [item.uuid, item.name]));
+    const categoryName = (uuid: string | null) => (uuid ? (names.get(uuid) ?? null) : null);
+    const view = (item: z.infer<typeof recurringItemSchema>) => ({
       uuid: item.uuid,
       name: item.name,
       amount: item.amount,
       dayOfMonth: item.dayOfMonth,
+      lastDay: item.lastDay,
+      payMonths: item.payMonths,
+      recordMode: item.recordMode,
+      dueDate: item.dueDate,
+      monthStatus: item.monthStatus,
       categoryUuid: item.categoryUuid,
-      categoryName: item.categoryUuid ? (names.get(item.categoryUuid) ?? null) : null,
+      categoryName: categoryName(item.categoryUuid),
       generatedThisMonth: item.generatedThisMonth,
     });
-    const categories = await this.categories(root);
-    const names = new Map(categories.map((item) => [item.uuid, item.name]));
     if (name === "list_recurring_expenses") {
       const query = args.month ? `?${new URLSearchParams({ month: String(args.month) })}` : "";
       const data = responseData(
         await this.client.request(`${collection}${query}`),
-        z.object({ items: z.array(recurringItemSchema) }).passthrough(),
+        z.object({
+          items: z.array(recurringItemSchema),
+          pendingConfirmations: z.array(pendingConfirmationSchema).default([]),
+        }),
       );
-      return { month: args.month ?? null, items: data.items.map((item) => view(item, names)) };
+      return {
+        month: args.month ?? null,
+        items: data.items.map(view),
+        pendingConfirmations: data.pendingConfirmations.map((item) => ({
+          ...item,
+          categoryName: categoryName(item.categoryUuid),
+        })),
+      };
     }
     const body: Record<string, unknown> = {};
-    for (const key of ["name", "amount", "dayOfMonth"])
+    for (const key of recurringFields)
       if (args[key] !== undefined) body[key] = args[key];
     if (args.categoryName || args.categoryUuid)
       body.categoryUuid = await this.category(root, "EXPENSE", args, categories);
@@ -570,7 +633,7 @@ export class AccountbookTools {
       await this.client.request(`${collection}/${args.recurringExpenseUuid}`, "PUT", body),
       recurringItemSchema,
     );
-    return view(updated, names);
+    return view(updated);
   }
 
   private async recurringIncome(

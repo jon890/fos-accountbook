@@ -13,6 +13,7 @@ interface ExpenseListProps {
   categories: CategoryResponse[];
   members: FamilyMemberSummary[];
   categoryId?: string;
+  paymentMethodId?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
@@ -26,6 +27,7 @@ export async function ExpenseList({
   categories,
   members,
   categoryId,
+  paymentMethodId,
   startDate,
   endDate,
   limit = 300,
@@ -36,11 +38,12 @@ export async function ExpenseList({
   const amountMinValue = parseAmountFilter(amountMin);
   const amountMaxValue = parseAmountFilter(amountMax);
   const hasClientFilter = Boolean(q?.trim()) || amountMinValue !== undefined || amountMaxValue !== undefined;
-  const hasFilter = Boolean(categoryId) || hasClientFilter;
+  const hasFilter = Boolean(categoryId) || Boolean(paymentMethodId) || hasClientFilter;
   // Server Action으로 지출 목록 조회
   const result = await getExpensesAction({
     familyUuid: familyId,
     categoryId,
+    paymentMethodId,
     startDate,
     endDate,
     page: 1,

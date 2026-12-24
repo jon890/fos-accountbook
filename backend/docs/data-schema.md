@@ -46,6 +46,7 @@
 | 예산 항목과 카테고리 묶음 | [BudgetItem](../src/main/java/com/bifos/accountbook/budgetitem/domain/entity/BudgetItem.java), [BudgetItemCategory](../src/main/java/com/bifos/accountbook/budgetitem/domain/entity/BudgetItemCategory.java) |
 | 월 목표와 카테고리별 금액 | [MonthlyGoal](../src/main/java/com/bifos/accountbook/monthlygoal/domain/entity/MonthlyGoal.java), [MonthlyGoalItem](../src/main/java/com/bifos/accountbook/monthlygoal/domain/entity/MonthlyGoalItem.java) |
 | 할부 | [Installment](../src/main/java/com/bifos/accountbook/installment/domain/entity/Installment.java) |
+| 가져온 카드 거래와 처리를 마친 취소 | [CardTransaction](../src/main/java/com/bifos/accountbook/cardimport/domain/entity/CardTransaction.java), [CardCancellation](../src/main/java/com/bifos/accountbook/cardimport/domain/entity/CardCancellation.java) |
 | 알림과 알림 종류 | [Notification](../src/main/java/com/bifos/accountbook/notification/domain/entity/Notification.java), [NotificationType](../src/main/java/com/bifos/accountbook/notification/domain/value/NotificationType.java) |
 | 연동 토큰 | [ApiToken](../src/main/java/com/bifos/accountbook/apitoken/domain/entity/ApiToken.java) |
 
@@ -68,6 +69,7 @@
 | 예산 항목 | [컨트롤러](../src/main/java/com/bifos/accountbook/budgetitem/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/budgetitem/application/dto) |
 | 월 목표와 진행 | [컨트롤러](../src/main/java/com/bifos/accountbook/monthlygoal/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/monthlygoal/application/dto) |
 | 할부 | [컨트롤러](../src/main/java/com/bifos/accountbook/installment/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/installment/application/dto) |
+| 카드 거래 가져오기 | [컨트롤러](../src/main/java/com/bifos/accountbook/cardimport/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/cardimport/application/dto) |
 | 통계와 예산 요약 | [컨트롤러](../src/main/java/com/bifos/accountbook/dashboard/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/dashboard/application/dto) |
 | 알림 | [컨트롤러](../src/main/java/com/bifos/accountbook/notification/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/notification/application/dto) |
 | 연동 토큰 | [컨트롤러](../src/main/java/com/bifos/accountbook/apitoken/presentation/controller), [DTO](../src/main/java/com/bifos/accountbook/apitoken/application/dto) |

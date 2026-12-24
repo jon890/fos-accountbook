@@ -71,6 +71,8 @@ class RequestResponseLoggingFilterTest {
     String refreshResponseBody = "{\"accessToken\":\"secret-access\"}";
     String apiTokenRequestBody = "{\"name\":\"bank-link\"}";
     String apiTokenResponseBody = "{\"token\":\"secret-api-token\"}";
+    String cardRequestBody = "{\"cardRef\":\"9999888877776666\"}";
+    String cardResponseBody = "{\"transactionNumber\":\"A:lotte:11112222\"}";
     String apiTokenListResponseBody = "{\"items\":[\"visible-at-debug\"]}";
     FilterLogCapture capture = new FilterLogCapture(Level.DEBUG);
 
@@ -98,6 +100,13 @@ class RequestResponseLoggingFilterTest {
           apiTokenResponseBody);
       runFilter(
           capture.filter(),
+          "POST",
+          "/api/v1/families/11111111-1111-1111-1111-111111111111/card-transactions",
+          null,
+          cardRequestBody,
+          cardResponseBody);
+      runFilter(
+          capture.filter(),
           "GET",
           "/api/v1/users/me/api-tokens",
           null,
@@ -117,13 +126,15 @@ class RequestResponseLoggingFilterTest {
       assertThat(messages).anyMatch(message -> message.contains(generalResponseBody));
       assertThat(messages).noneMatch(message -> message.contains(refreshRequestBody));
       assertThat(messages).noneMatch(message -> message.contains(refreshResponseBody));
+      assertThat(messages).noneMatch(message -> message.contains(cardRequestBody));
+      assertThat(messages).noneMatch(message -> message.contains(cardResponseBody));
       assertThat(messages).noneMatch(message -> message.contains(apiTokenRequestBody));
       assertThat(messages).noneMatch(message -> message.contains(apiTokenResponseBody));
       assertThat(messages).anyMatch(message -> message.contains(apiTokenListResponseBody));
       assertThat(messages).noneMatch(message -> message.contains("secret-invitation"));
       assertThat(messages).noneMatch(message -> message.contains("user@example.com"));
       assertThat(messages).noneMatch(message -> message.contains("session-token-value-1234567890"));
-      assertThat(messages).anyMatch(message -> message.contains("인증 경로라 생략"));
+      assertThat(messages).anyMatch(message -> message.contains("비밀값이 담기는 경로라 생략"));
       assertThat(messages).anyMatch(message -> message.contains("[REQ] Auth: ***"));
       assertThat(messages)
           .anyMatch(message -> message.contains("[REQ] Session: session-to***1234567890"));

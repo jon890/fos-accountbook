@@ -194,6 +194,18 @@ public class RecurringExpense {
     return due ? dueDate : null;
   }
 
+  /** 오늘이나 그 뒤에 자동으로 기록할 그 달의 예정일. 이번 달에 놓쳐 다음 실행이 보충할 날도 준다. 없으면 null 이고, 이미 기록했는지는 보지 않는다. */
+  public LocalDate upcomingAutoRecordDate(YearMonth month, LocalDate today) {
+    LocalDate dueDate = schedule().dueDateIn(month);
+    if (recordMode != RecurringExpenseRecordMode.AUTO || dueDate == null) {
+      return null;
+    }
+    if (dueDate.isBefore(today)) {
+      return month.equals(YearMonth.from(today)) ? autoRecordDate(today) : null;
+    }
+    return effectiveFrom == null || !dueDate.isBefore(effectiveFrom) ? dueDate : null;
+  }
+
   /**
    * 그 달의 예정 건이 사용자의 확인을 기다리는지. 이미 기록했는지는 보지 않는다. 예정일 {@value #CONFIRM_LEAD_DAYS}일 전부터 다음 달 말일까지
    * 기다린다.

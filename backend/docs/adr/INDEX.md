@@ -36,3 +36,4 @@
 | [ADR-B29](ADR-B29-recurring-income-notification.md) | 반복 수입과 일별 앱 알림을 한 트랜잭션에서 저장한다 | accepted |
 | [ADR-B30](ADR-B30-monthly-goals.md) | 월 목표는 예산과 따로 가족과 달 단위로 저장하고 달 버전으로 덮어쓰기를 막는다 | accepted |
 | [ADR-B31](ADR-B31-expense-revisions.md) | 지출의 고치기 전 값을 남겨 시각 당시 예산 합계를 낸다 | accepted |
+| [ADR-B32](ADR-B32-card-transaction-number.md) | 카드 거래 번호를 지출과 따로 저장해 같은 거래를 한 번만 넣는다 | accepted |

@@ -8,14 +8,18 @@ import { FilterChips } from "@/app/(authenticated)/transactions/_components/Filt
 import { FilterSheet } from "@/app/(authenticated)/transactions/_components/FilterSheet";
 import { SearchBar } from "@/app/(authenticated)/transactions/_components/SearchBar";
 import type { CategoryResponse } from "@/types/category";
+import type { PaymentMethod } from "@/types/payment-method";
 import { useNavigationPending } from "@/lib/client/navigation";
 import { ReactNode } from "react";
 
 interface TransactionsPageClientProps {
   categories: CategoryResponse[];
+  /** 지출 탭에서만 온다 */
+  paymentMethods?: PaymentMethod[];
   activeTab: TabType;
   searchParams: {
     categoryId?: string;
+    paymentMethodId?: string;
     startDate?: string;
     endDate?: string;
     page?: string;
@@ -32,6 +36,7 @@ interface TransactionsPageClientProps {
 
 export function TransactionsPageClient({
   categories,
+  paymentMethods,
   activeTab,
   searchParams,
   expenseListContent,
@@ -56,6 +61,7 @@ export function TransactionsPageClient({
             <div className="hidden md:block">
               <FilterChips
                 categories={categories}
+                paymentMethods={paymentMethods}
                 defaultStartDate={searchParams.startDate}
                 defaultEndDate={searchParams.endDate}
               />
@@ -63,6 +69,7 @@ export function TransactionsPageClient({
             <div className="md:hidden">
               <FilterSheet
                 categories={categories}
+                paymentMethods={paymentMethods}
                 categoryType={activeTab === "incomes" ? "INCOME" : "EXPENSE"}
                 defaultStartDate={searchParams.startDate}
                 defaultEndDate={searchParams.endDate}

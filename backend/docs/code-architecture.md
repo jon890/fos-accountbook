@@ -43,6 +43,7 @@
 | `budgetitem/` | 예산 항목 |
 | `monthlygoal/` | 카테고리별 월 목표와 진행. 예산과 따로 저장한다([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
 | `installment/` | 할부 기록과 진행 계산. 다른 업무 도메인의 서비스를 부르지 않는다 |
+| `cardimport/` | 카드사 화면에서 읽은 거래의 대조와 등록. `application/classification/` 은 DB 를 모르는 순수한 분류다([ADR-B32](adr/ADR-B32-card-transaction-number.md)) |
 | `notification/` | 앱 알림, 예산 알림 |
 | `dashboard/` | 여러 도메인을 읽어 내는 통계와 예산 요약. 자기 테이블은 없다 |
 | `apitoken/` | 외부 에이전트가 쓰는 연동 토큰 |
@@ -87,6 +88,11 @@ flowchart LR
     recurring --> category
     recurring --> income
     budgetitem --> category
+    cardimport --> category
+    cardimport --> expense
+    cardimport --> installment
+    cardimport --> recurring
+    cardimport --> paymentmethod
     monthlygoal --> category
     monthlygoal --> dashboard
     recurring -- 반복 수입 --> notification
@@ -95,7 +101,7 @@ flowchart LR
 ```
 
 - 가족의 기록을 다루는 도메인은 모두 `family` 의 권한 검사를 쓴다. 그림에는 그리지 않았다.
-- `dashboard` 와 예산 알림은 여러 도메인의 저장소를 직접 읽는다.
+- `dashboard` 와 예산 알림은 여러 도메인의 저장소를 직접 읽는다. `cardimport` 는 카테고리 저장소만 직접 읽고 나머지는 서비스를 부른다.
 - 카테고리를 지울 때는 반대로 `category` 가 지출, 수입, 반복 거래, 예산 항목의 서비스를 부른다. 서로 가리키게 되므로 `ObjectProvider` 로 늦게 얻는다.
 - 지출과 수입은 가족을 JPA 관계로 잇고 카테고리와 사용자는 UUID 로만 잇는다. 가족은 거래 컬렉션을 갖지 않는다([ADR-B24](adr/ADR-B24-family-without-transaction-collections.md)).
 

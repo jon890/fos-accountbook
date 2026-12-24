@@ -3,11 +3,13 @@
 import { cn } from "@/lib/client/utils";
 import { useTimeZone } from "@/lib/client/timezone-context";
 import type { CategoryResponse } from "@/types/category";
+import type { PaymentMethod } from "@/types/payment-method";
 import { useSearchParams } from "next/navigation";
 import { useAppRouter, useNavigationPending } from "@/lib/client/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
+  ALL_PAYMENT_METHODS,
   readFilterDraft,
   resolveQuickRange,
   validateDateRange,
@@ -26,6 +28,8 @@ import {
 
 interface FilterChipsProps {
   categories: CategoryResponse[];
+  /** 지출 탭에서만 넘긴다. 없으면 결제수단 필터를 보이지 않는다 */
+  paymentMethods?: PaymentMethod[];
   defaultStartDate?: string;
   defaultEndDate?: string;
 }
@@ -38,6 +42,7 @@ const chipActive = "border-brand-300 bg-brand-50 text-brand-700";
 
 export function FilterChips({
   categories,
+  paymentMethods,
   defaultStartDate,
   defaultEndDate,
 }: FilterChipsProps) {
@@ -64,6 +69,13 @@ export function FilterChips({
   const selectedCategory = searchParams.get("categoryId") || "all";
   const hasActiveCategory = selectedCategory !== "all";
   const selectedCategoryObj = categories.find((c) => c.uuid === selectedCategory);
+
+  const selectedPaymentMethod = current.paymentMethodId;
+  const hasActivePaymentMethod = selectedPaymentMethod !== ALL_PAYMENT_METHODS;
+  // 고른 뒤에 삭제한 결제수단은 목록에 없다. 주소에는 남아 있으므로 해제할 수 있게 보인다
+  const selectedPaymentMethodName =
+    paymentMethods?.find((method) => method.uuid === selectedPaymentMethod)?.name ??
+    "선택한 결제수단";
 
   const navigate = (overrides: Record<string, string | null>) => {
     if (isNavigationPending) {
@@ -198,6 +210,47 @@ export function FilterChips({
                     <span>{cat.icon}</span>
                     <span>{cat.name}</span>
                   </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {/* 결제수단 chip */}
+        {paymentMethods && hasActivePaymentMethod && (
+          <button
+            onClick={() => navigate({ paymentMethodId: null })}
+            disabled={isNavigationPending}
+            aria-label={`${selectedPaymentMethodName} 결제수단 필터 해제`}
+            className={cn(chipBase, chipActive)}
+          >
+            <span className="max-w-40 truncate">{selectedPaymentMethodName}</span>
+            <X size={13} aria-hidden="true" />
+          </button>
+        )}
+        {paymentMethods && !hasActivePaymentMethod && (
+          <Select
+            value={selectedPaymentMethod}
+            onValueChange={(value) =>
+              navigate({ paymentMethodId: value === ALL_PAYMENT_METHODS ? null : value })
+            }
+          >
+            <SelectTrigger
+              disabled={isNavigationPending}
+              className={cn(
+                "h-auto text-xs shadow-none shrink-0 min-w-[120px]",
+                "border-border bg-bg-elev text-fg-muted",
+                "rounded-full md:rounded-md px-3 py-1.5 gap-1"
+              )}
+              aria-label="결제수단 필터 선택"
+            >
+              <SelectValue placeholder="결제수단" />
+            </SelectTrigger>
+            <SelectContent className="max-w-(--radix-select-content-available-width) wrap-anywhere">
+              <SelectItem value={ALL_PAYMENT_METHODS}>전체 결제수단</SelectItem>
+              {paymentMethods.map((method) => (
+                <SelectItem key={method.uuid} value={method.uuid}>
+                  {method.name}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -75,6 +75,7 @@ sequenceDiagram
 | 월 리포트의 절차, 실패 대응과 계산 규칙 | [월 소비 리포트 스펙](features/monthly-report/spec.md) |
 | 월말 리뷰와 월 목표 | [월말 지출 리뷰 설계](../../docs/features/spending-review/design.md) |
 | 반복 수입 | [반복 수입 설계](../../docs/features/recurring-income/design.md) |
+| 고정비의 납부 주기와 확인 기록 | [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md) |
 | 지출 환급액 | [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md) |
 | 지출의 결제수단 | [결제수단 설계](../../docs/features/payment-method/design.md) |
 

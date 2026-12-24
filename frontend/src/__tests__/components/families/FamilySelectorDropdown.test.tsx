@@ -129,8 +129,12 @@ describe("FamilySelectorDropdown", () => {
     expect(selectFamilyAction).not.toHaveBeenCalled();
   });
 
-  it("이전 가족의 카테고리로 거른 내역을 보다가 전환하면 카테고리 필터를 지운다", async () => {
-    window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+  it.each([
+    ["카테고리", "categoryId=old-category"],
+    ["결제수단", "paymentMethodId=old-card"],
+    ["카테고리와 결제수단", "categoryId=old-category&paymentMethodId=old-card"],
+  ])("이전 가족의 %s로 거른 내역을 보다가 전환하면 그 필터를 지운다", async (_, filters) => {
+    window.history.replaceState(null, "", `/transactions?tab=expenses&${filters}`);
     const router = createRouter();
     jest.mocked(useAppRouter).mockReturnValue(router);
     jest.mocked(selectFamilyAction).mockResolvedValue({ success: true, data: undefined });
@@ -144,8 +148,11 @@ describe("FamilySelectorDropdown", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("화면을 그린 가족을 알리고, 다른 탭이 바꾼 가족의 화면을 받으면 이전 가족의 카테고리 필터를 지운다", async () => {
-    window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+  it.each([
+    ["카테고리", "categoryId=old-category"],
+    ["결제수단", "paymentMethodId=old-card"],
+  ])("화면을 그린 가족을 알리고, 다른 탭이 바꾼 가족의 화면을 받으면 이전 가족의 %s 필터를 지운다", async (_, filter) => {
+    window.history.replaceState(null, "", `/transactions?tab=expenses&${filter}`);
     const router = createRouter();
     jest.mocked(useAppRouter).mockReturnValue(router);
     const { result: screenFamily } = renderHook(() => useScreenFamily());

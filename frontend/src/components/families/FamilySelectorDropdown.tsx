@@ -15,7 +15,7 @@ import { useSessionRefresh } from "@/lib/client/use-session-refresh";
 import type { Family } from "@/types/family";
 import { Loader2, Users } from "lucide-react";
 import { useAppRouter } from "@/lib/client/navigation";
-import { refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
+import { hasFamilyFilter, refreshAfterFamilySwitch } from "@/lib/client/refresh-after-family-switch";
 import { toast } from "sonner";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -90,13 +90,13 @@ export function FamilySelectorDropdown({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFamilyUuid]);
 
-  // 서버가 가족이 달라 저장을 거절하면 응답에 새 가족의 화면을 실어 보낸다. 주소에 남은 이전 가족의 카테고리 필터는 여기서 지운다
+  // 서버가 가족이 달라 저장을 거절하면 응답에 새 가족의 화면을 실어 보낸다. 주소에 남은 이전 가족의 필터는 여기서 지운다
   const shownFamilyUuid = useRef(selectedFamilyUuid);
   useEffect(() => {
     publishScreenFamily(selectedFamilyUuid);
     if (shownFamilyUuid.current === selectedFamilyUuid) return;
     shownFamilyUuid.current = selectedFamilyUuid;
-    if (new URLSearchParams(window.location.search).has("categoryId")) {
+    if (hasFamilyFilter(window.location.search)) {
       refreshAfterFamilySwitch(routerRef.current);
     }
   }, [selectedFamilyUuid]);

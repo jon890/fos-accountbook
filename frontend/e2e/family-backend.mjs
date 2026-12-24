@@ -2,7 +2,7 @@
  * 가족마다 자료가 다른 가짜 백엔드.
  *
  * browser/fake-backend.mjs 는 두 번째 가족에 첫 가족과 같은 자료를 주고 어느 가족에 썼는지 남기지 않는다.
- * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리, 예산 항목, 할부, 초대 링크 쓰기를 가족과 함께 기록한다.
+ * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리, 예산 항목, 할부, 결제수단, 초대 링크 쓰기를 가족과 함께 기록한다.
  * 백엔드처럼 다른 가족의 카테고리로 쓰는 요청은 거절한다. 나머지는 그대로 넘긴다.
  * 예산 항목과 고정 수입은 browser/fake-backend.mjs 가 빈 목록을 주므로 고칠 항목을 여기서 하나씩 준다.
  * 초대 링크는 browser/fake-backend.mjs 에 목록과 생성이 없어 여기서 준다. 토큰으로 어느 가족의 링크인지 구분한다.
@@ -14,7 +14,7 @@ import { FAMILY_BACKEND_PORT, FAMILY_INVITATION_TOKEN, SECOND_FAMILY_INVITATION_
 const CATEGORY_PREFIX = "33333333-3333-4333-8333-";
 const SECOND_CATEGORY_PREFIX = "33333333-3333-4333-9333-";
 const createdAt = "2026-01-01T00:00:00.000Z";
-const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes|budget-items|installments)(?:\/[^/]+)?$/;
+const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes|budget-items|installments|payment-methods)(?:\/[^/]+)?$/;
 
 const LIST_PATH = /^\/api\/v1\/families\/[^/]+\/(budget-items|recurring-incomes)$/;
 const INVITATION_PATH = /^\/api\/v1\/invitations\/families\/([^/]+)$/;

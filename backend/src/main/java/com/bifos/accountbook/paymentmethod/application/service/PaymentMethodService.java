@@ -8,6 +8,7 @@ import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.paymentmethod.application.dto.AddPaymentMethodResponse;
 import com.bifos.accountbook.paymentmethod.application.dto.PaymentMethodRequest;
 import com.bifos.accountbook.paymentmethod.application.dto.PaymentMethodResponse;
+import com.bifos.accountbook.paymentmethod.application.dto.PlannedPaymentMethod;
 import com.bifos.accountbook.paymentmethod.domain.entity.PaymentMethod;
 import com.bifos.accountbook.paymentmethod.domain.repository.PaymentMethodRepository;
 import com.bifos.accountbook.paymentmethod.domain.value.PaymentMethodName;
@@ -16,6 +17,7 @@ import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -80,6 +82,37 @@ public class PaymentMethodService {
         paymentMethodRepository.save(
             PaymentMethod.builder().familyUuid(familyUuid).name(name.value()).build());
     return AddPaymentMethodResponse.from(created, true);
+  }
+
+  /** 이름마다 {@link #addPaymentMethod} 를 차례로 불렀을 때의 결과를 저장하지 않고 준다. 권한은 부르는 쪽이 먼저 확인한다. */
+  public Map<String, PlannedPaymentMethod> planPaymentMethods(
+      CustomUuid familyUuid, Collection<String> names) {
+    if (names.isEmpty()) {
+      return Map.of();
+    }
+    List<PaymentMethod> stored = paymentMethodRepository.findAllWithDeletedByFamilyUuid(familyUuid);
+    Map<String, PlannedPaymentMethod> planned = new LinkedHashMap<>();
+    for (String raw : names) {
+      planned.put(raw, plan(PaymentMethodName.from(raw), stored, planned.values()));
+    }
+    return planned;
+  }
+
+  private static PlannedPaymentMethod plan(
+      PaymentMethodName name,
+      List<PaymentMethod> stored,
+      Collection<PlannedPaymentMethod> planned) {
+    List<PaymentMethod> sameNames =
+        stored.stream().filter(item -> name.isSameAs(item.getName())).toList();
+    return sameNames.stream()
+        .filter(PaymentMethod::isActive)
+        .map(PaymentMethod::getName)
+        .findFirst()
+        .or(
+            () ->
+                planned.stream().map(PlannedPaymentMethod::name).filter(name::isSameAs).findFirst())
+        .map(existing -> new PlannedPaymentMethod(existing, false))
+        .orElseGet(() -> new PlannedPaymentMethod(name.value(), sameNames.isEmpty()));
   }
 
   @Transactional(isolation = Isolation.READ_COMMITTED)

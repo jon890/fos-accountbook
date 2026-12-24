@@ -46,7 +46,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 
 ### 지출이 예산 알림이 되기까지
 
-1. 지출을 등록하거나 고친다. 수정은 금액, 거래 연월, 카테고리, 예산 제외 가운데 하나가 바뀌거나 환급액이 줄 때만 다음으로 간다. 설명이나 같은 달 안의 날짜만 고치거나 환급액을 늘리면 검사하지 않는다.
+1. 지출을 등록하거나 고친다. 카드 거래로 만든 새 지출도 등록과 같다. 수정은 금액, 거래 연월, 카테고리, 예산 제외 가운데 하나가 바뀌거나 환급액이 줄 때만 다음으로 간다. 설명이나 같은 달 안의 날짜만 고치거나 환급액을 늘리면 검사하지 않는다.
 2. 저장을 커밋한 뒤 같은 요청 안에서 그 지출의 날짜가 속한 달을 검사한다. 별도 트랜잭션을 쓴다.
 3. 가족 행을 잠그고 그 달의 [예산 합계](features/budget/design.md#합계) 를 월 예산과 견준다. 월 예산이 0 이면 끝낸다.
 4. 50%, 80%, 100% 가운데 넘은 가장 높은 단계의 알림을 활성 구성원마다 만든다. 같은 달 같은 단계는 구성원마다 하나다([ADR-B08](adr/ADR-B08-event-budget-notifications.md)).
@@ -88,6 +88,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 | 반복 수입 | [반복 수입 설계](../../docs/features/recurring-income/design.md) |
 | 지출 환급액 | [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md) |
 | 결제수단 | [결제수단 설계](../../docs/features/payment-method/design.md) |
+| 카드 거래 가져오기 | [카드 거래 가져오기 설계](../../docs/features/card-transaction-import/design.md) |
 | 할부 | [할부](features/installments/design.md) |
 | 월별, 일별, 카테고리별 통계 | [통계](features/dashboard/design.md) |
 | 월 목표, 시각 당시 합계 | [월말 지출 리뷰 설계](../../docs/features/spending-review/design.md) |
@@ -104,6 +105,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 - 반복 지출과 반복 수입 설정의 등록, 수정, 종료
 - 반복 지출의 확인하고 기록
 - 결제수단의 추가, 이름 변경, 삭제
+- 카드 거래의 등록
 - 반복 거래의 자동 기록
 - 카테고리 삭제와 가족 삭제
 - 월 목표 저장, 시각 당시 합계 조회, 예산 알림 만들기
@@ -116,7 +118,7 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 
 | 이벤트 | 내는 쪽 | 받는 쪽 |
 | --- | --- | --- |
-| 지출 등록, 지출 수정 | `expense` | `notification` 의 예산 알림 |
+| 지출 등록, 지출 수정 | `expense`. 카드 거래로 만든 지출도 여기서 낸다 | `notification` 의 예산 알림 |
 | 반복 지출 자동 생성 | `recurring` | `notification` 의 반복 지출 알림 |
 
 받는 쪽은 커밋한 뒤 새 트랜잭션에서 저장하고 예외를 삼킨다. 반복 지출 이벤트는 트랜잭션 밖에서 내므로 리스너가 `fallbackExecution` 을 켠다.

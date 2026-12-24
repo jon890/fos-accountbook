@@ -24,8 +24,8 @@ export async function getExpensesAction(
       throw ActionError.familyNotSelected();
     }
 
-    const { categoryId, startDate, endDate, page, limit } = params;
-    return successResult(await getExpenses(familyUuid, { categoryId, startDate, endDate, page, limit }));
+    const { categoryId, paymentMethodId, startDate, endDate, page, limit } = params;
+    return successResult(await getExpenses(familyUuid, { categoryId, paymentMethodId, startDate, endDate, page, limit }));
   } catch (error) {
     return handleActionError(error, "지출 조회에 실패했습니다");
   }

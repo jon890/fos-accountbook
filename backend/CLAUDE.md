@@ -47,6 +47,7 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | 할부 등록, 회차 진행률·회차별 금액 계산 | [ADR-B27](docs/adr/ADR-B27-installments-outside-budget.md) — 할부는 지출과 예산 집계에 포함하지 않고 회차와 금액을 조회 시 계산한다 |
 | 반복 수입 설정 저장, 스케줄 실행·재시도 | [ADR-B28](docs/adr/ADR-B28-recurring-income-processing.md) — 설정과 월별 성공 이력을 분리하고 수입 거래를 삭제해도 이력은 남긴다 |
 | 반복 수입 자동 등록과 일별 앱 알림 저장 | [ADR-B29](docs/adr/ADR-B29-recurring-income-notification.md) — 수입 거래, 월별 성공 이력, 한국 날짜 기준 일별 알림을 한 트랜잭션에 저장한다 |
+| 카드 거래 가져오기, 거래 번호의 형식 | [ADR-B32](docs/adr/ADR-B32-card-transaction-number.md) — 거래 번호를 지출과 따로 저장한다. 저장된 번호를 알아보지 못하게 되므로 형식을 바꾸지 않는다 |
 
 ---
 
