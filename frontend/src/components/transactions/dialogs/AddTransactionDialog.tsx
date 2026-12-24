@@ -22,7 +22,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { useScreenFamily } from "@/components/families/screen-family";
+import { useFamilyAtOpen } from "@/components/families/screen-family";
 import {
   closeOnFamilyMismatch,
   toRecurringFailure,
@@ -217,12 +217,7 @@ function AddTransactionDialogBody({
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
 
-  // 입력한 내용은 창을 연 때의 가족 것이다. 그 뒤 화면이 다른 가족으로 바뀌어도 처음 가족을 보내 서버가 거절하게 한다
-  const screenFamilyUuid = useScreenFamily();
-  const [familyUuid, setFamilyUuid] = useState(screenFamilyUuid);
-  if (familyUuid === null && screenFamilyUuid !== null) {
-    setFamilyUuid(screenFamilyUuid);
-  }
+  const familyUuid = useFamilyAtOpen();
   const closeDialog = () => onOpenChange(false);
 
   // 공용 필드
@@ -369,7 +364,7 @@ function AddTransactionDialogBody({
 
   return (
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
-      <input type="hidden" name="familyUuid" value={familyUuid ?? ""} />
+      <input type="hidden" name="familyUuid" value={familyUuid} />
       <fieldset disabled={isPending} className="contents">
         <div className="space-y-5 overflow-y-auto min-h-0 flex-1 px-5 py-4 md:p-0">
           {/* 3 segmented 토글 */}

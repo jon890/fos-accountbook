@@ -6,7 +6,22 @@ import { toast } from "sonner";
 type ResultState = WithErrorCode<{ message?: string }>;
 
 /**
- * 화면의 가족이 지금 고른 가족과 달라 저장하지 않은 결과면 알리고 창을 닫는다.
+ * 화면의 가족이 지금 고른 가족과 달라 저장하지 않은 실패면 알리고 창을 닫은 뒤 true 를 돌려준다.
+ * 액션을 직접 부르는 창이 쓴다. 지금 가족의 화면은 액션의 응답에 실려 오므로 화면을 따로 새로 받지 않는다.
+ */
+export function closeIfFamilyMismatch(
+  error: Pick<ActionErrorInfo, "code" | "message">,
+  close: () => void,
+): boolean {
+  if (error.code !== ErrorCode.NOT_FAMILY_MEMBER) return false;
+
+  toast.error(error.message);
+  close();
+  return true;
+}
+
+/**
+ * 폼 액션을 감싸 `closeIfFamilyMismatch` 와 같은 일을 한다.
  *
  * 서버가 응답에 지금 가족의 화면을 함께 보내 이 창이 먼저 사라질 수 있다. 그래서 effect 가 아니라 응답을 받은 자리에서 알린다.
  */
@@ -16,10 +31,9 @@ export function closeOnFamilyMismatch<State extends ResultState>(
 ) {
   return async (previous: State, formData: FormData): Promise<State> => {
     const next = await action(previous, formData);
-    if (next.errorCode !== ErrorCode.NOT_FAMILY_MEMBER) return next;
+    const { errorCode: code, message = "" } = next;
+    if (!code || !closeIfFamilyMismatch({ code, message }, close)) return next;
 
-    toast.error(next.message);
-    close();
     return { ...next, message: "" };
   };
 }
