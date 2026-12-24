@@ -18,6 +18,12 @@ import {
   screenshotToolDefinitions,
 } from "./screenshot-tools.ts";
 
+import {
+  addPaymentMethod,
+  listPaymentMethods,
+  paymentMethodKey,
+  paymentMethodNameSchema,
+} from "./payment-methods.ts";
 import { writeOutputFile } from "./output-file.ts";
 import {
   getBriefingLines,
@@ -68,6 +74,7 @@ const expenseFields = {
   excludeFromBudget: z.boolean().optional(),
   refundAmount: z.number().int().min(0).max(9_999_999_999).optional(),
   refundedOn: day.optional(),
+  paymentMethodName: paymentMethodNameSchema.optional(),
 };
 
 export const toolDefinitions = {
@@ -79,8 +86,12 @@ export const toolDefinitions = {
     description: toolDescription("list_categories"),
     schema: z.strictObject(familyShape),
   },
-  list_expenses: { description: toolDescription("list_expenses"), schema: listSchema() },
-  list_incomes: { description: toolDescription("list_incomes"), schema: listSchema() },
+  list_payment_methods: {
+    description: toolDescription("list_payment_methods"),
+    schema: z.strictObject(familyShape),
+  },
+  list_expenses: { description: toolDescription("list_expenses"), schema: listSchema(true) },
+  list_incomes: { description: toolDescription("list_incomes"), schema: listSchema(false) },
   get_expense: {
     description: toolDescription("get_expense"),
     schema: z.strictObject(recordShape),
@@ -216,10 +227,11 @@ const recurringIncomeItemSchema = z
   })
   .transform(({ category, ...item }) => ({ ...item, categoryName: category?.name ?? null }));
 
-function listSchema() {
+function listSchema(expense: boolean) {
   return z
     .strictObject({
       ...familyShape,
+      ...(expense ? { paymentMethodName: expenseFields.paymentMethodName } : {}),
       output: z.enum(["inline", "file"]).default("inline"),
       startDate: day.optional(),
       endDate: day.optional(),
@@ -248,8 +260,9 @@ function updateSchema(expense: boolean) {
       ...recordShape,
       ...fields,
       confirmed: z.literal(true),
-      ...(expense ? expenseFields : {}),
+      ...(expense ? { ...expenseFields, clearPaymentMethod: z.literal(true).optional() } : {}),
     })
+    .refine((v) => !("paymentMethodName" in v && "clearPaymentMethod" in v))
     .refine((v) =>
       Object.keys(v).some((key) => !["familyUuid", "transactionUuid", "confirmed"].includes(key)),
     );
@@ -309,6 +322,8 @@ export class AccountbookTools {
   private readonly familyConfigValid: boolean;
 
   async call(name: string, raw: unknown) {
+    // 지출을 보내기 전에 결제수단을 만들므로, 지출이 실패해도 만든 사실은 알린다.
+    let paymentMethodCreated = false;
     try {
       if (!Object.hasOwn(toolDefinitions, name))
         throw new SelectionError("ACCOUNTBOOK_UNKNOWN_TOOL", "지원하지 않는 도구입니다.");
@@ -353,6 +368,8 @@ export class AccountbookTools {
       const familyUuid = await this.family(args.familyUuid as string | undefined);
       const root = `/families/${familyUuid}`;
       if (name === "list_categories") return this.success(await this.categories(root));
+      if (name === "list_payment_methods")
+        return this.success(await listPaymentMethods(this.client, root));
       if (name === "get_monthly_goals")
         return this.success(await getMonthlyGoals(this.client, root, String(args.month)));
       if (name === "get_goal_progress")
@@ -383,9 +400,16 @@ export class AccountbookTools {
       const expense = name.endsWith("expense") || name.endsWith("expenses");
       const collection = `${root}/${expense ? "expenses" : "incomes"}`;
       if (name.startsWith("list_")) {
+        const filter: Record<string, string> = args.paymentMethodName
+          ? { paymentMethodId: await this.paymentMethod(root, String(args.paymentMethodName)) }
+          : {};
         if (args.output === "file")
-          return this.success(await this.exportList(root, collection, args, expense));
-        const params = new URLSearchParams({ size: String(args.limit), page: String(args.page) });
+          return this.success(await this.exportList(root, collection, args, expense, filter));
+        const params = new URLSearchParams({
+          size: String(args.limit),
+          page: String(args.page),
+          ...filter,
+        });
         for (const key of ["startDate", "endDate"])
           if (args[key]) params.set(key, String(args[key]));
         return this.success(
@@ -410,21 +434,26 @@ export class AccountbookTools {
         return this.success({ deleted: true, familyUuid, transactionUuid: args.transactionUuid });
       }
       const body = { ...args };
-      for (const key of ["familyUuid", "transactionUuid", "confirmed", "categoryName"])
+      for (const key of ["familyUuid", "transactionUuid", "confirmed", "categoryName", "paymentMethodName"])
         delete body[key];
       if (args.categoryName || args.categoryUuid)
         body.categoryUuid = await this.category(root, expense ? "EXPENSE" : "INCOME", args);
-      return this.success(
-        written(
-          await this.client.request(
-            target,
-            name.startsWith("create_") ? "POST" : "PUT",
-            body,
-            expense ? expenseWriteOptions : undefined,
-          ),
-          expense ? expenseSchema : transactionSchema,
+      // 카테고리를 고르지 못하면 결제수단도 만들지 않도록 마지막에 추가한다.
+      if (args.paymentMethodName) {
+        const added = await addPaymentMethod(this.client, root, String(args.paymentMethodName));
+        body.paymentMethodUuid = added.uuid;
+        paymentMethodCreated = added.created;
+      }
+      const record = written(
+        await this.client.request(
+          target,
+          name.startsWith("create_") ? "POST" : "PUT",
+          body,
+          expense ? expenseWriteOptions : undefined,
         ),
+        expense ? expenseSchema : transactionSchema,
       );
+      return this.success(paymentMethodCreated ? { ...record, paymentMethodCreated } : record);
     } catch (error) {
       const details =
         error instanceof SelectionError || error instanceof ScreenshotImportError
@@ -432,6 +461,7 @@ export class AccountbookTools {
           : safeError(error);
       const extra = error instanceof ScreenshotImportError ? error.details
         : error instanceof GoalChangedError && error.current ? { details: { current: error.current } }
+        : paymentMethodCreated ? { paymentMethodCreated }
         : {};
       return {
         isError: true,
@@ -495,6 +525,18 @@ export class AccountbookTools {
         `${conflict(categories, args) ? "categoryUuid 와 categoryName 이 서로 다른 카테고리를 가리킵니다. 하나만 보내 주세요. " : ""}${categoryType} 카테고리 목록에서 하나를 골라 주세요. 선택 가능한 이름: ${categories.map((item) => item.name).join(", ") || "없음"}`,
       );
     return matched[0].uuid;
+  }
+
+  // 조회는 결제수단을 만들지 않는다. 삭제한 결제수단은 목록에 없어 고를 수 없다.
+  private async paymentMethod(root: string, name: string) {
+    const items = await listPaymentMethods(this.client, root);
+    const matched = items.find((item) => paymentMethodKey(item.name) === paymentMethodKey(name));
+    if (!matched)
+      throw new SelectionError(
+        "ACCOUNTBOOK_PAYMENT_METHOD_NOT_FOUND",
+        `결제수단 목록에 없는 이름입니다. 선택 가능한 이름: ${items.map((item) => item.name).join(", ") || "없음"}`,
+      );
+    return matched.uuid;
   }
 
   // 반복지출 설정은 지출 기록과 다른 자원이다. 사용자 식별자는 이름과 이어지지 않아 내보내지 않는다.
@@ -605,6 +647,7 @@ export class AccountbookTools {
     collection: string,
     args: Record<string, unknown>,
     expense: boolean,
+    filter: Record<string, string>,
   ) {
     const categories = await this.categories(root);
     const names = new Map(categories.map((item) => [item.uuid, item.name]));
@@ -627,6 +670,7 @@ export class AccountbookTools {
             "refundAmount",
             "refundedOn",
             "netAmount",
+            "paymentMethodName",
           ]
         : []),
     ];
@@ -650,6 +694,7 @@ export class AccountbookTools {
             refundedOn: day.nullable(),
             // 전액 환급받은 지출의 실부담액은 0 이다.
             netAmount: wholeWon,
+            paymentMethodName: z.string().nullable(),
           }
         : { excludeFromBudget: z.boolean().default(false) }),
     });
@@ -659,6 +704,7 @@ export class AccountbookTools {
         page: String(page),
         startDate: String(args.startDate),
         endDate: String(args.endDate),
+        ...filter,
       });
       const data = responseData(
         await this.client.request(`${collection}?${params}`),
@@ -714,6 +760,7 @@ export class AccountbookTools {
                 refundAmount: item.refundAmount,
                 refundedOn: item.refundedOn,
                 netAmount: item.netAmount,
+                paymentMethodName: item.paymentMethodName,
               }
             : {}),
         });
