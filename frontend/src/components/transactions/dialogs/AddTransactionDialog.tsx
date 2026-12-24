@@ -29,6 +29,7 @@ import {
 } from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
@@ -227,6 +228,7 @@ function AddTransactionDialogBody({
   const [description, setDescription] = useState("");
   const [excludeFromBudget, setExcludeFromBudget] = useState(false);
   const refund = useRefundFields();
+  const paymentMethod = usePaymentMethodField({ familyUuid, onFamilyMismatch: closeDialog });
 
   // expense/income 전용
   const [date, setDate] = useState(() => defaultDate ?? toLocalDateInput());
@@ -326,6 +328,7 @@ function AddTransactionDialogBody({
 
   function handleTypeChange(type: TransactionType) {
     setActiveTypeDraft(type);
+    paymentMethod.reset();
     resetRecurringFields();
   }
 
@@ -364,6 +367,7 @@ function AddTransactionDialogBody({
     lastDay,
     refundAmount: refund.refundAmount,
     refundedOn: refund.refundedOn,
+    newPaymentMethodName: paymentMethod.newName,
   });
 
   return (
@@ -464,6 +468,7 @@ function AddTransactionDialogBody({
             date={date}
             onDateChange={setDate}
             refund={refund}
+            paymentMethod={paymentMethod}
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}

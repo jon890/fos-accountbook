@@ -20,6 +20,8 @@ jest.mock("@/actions/expense/create-expense-action");
 jest.mock("@/actions/income/create-income-action");
 jest.mock("@/actions/recurring-expense");
 jest.mock("@/actions/recurring-income");
+jest.mock("@/actions/payment-method/get-payment-methods-action");
+jest.mock("@/actions/payment-method/create-payment-method-action");
 
 jest.mock("sonner", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -36,6 +38,8 @@ jest.mock("react", () => ({
 
 import { getFamilyCategoriesAction } from "@/actions/category/get-categories-action";
 import { createExpenseAction } from "@/actions/expense/create-expense-action";
+import { createPaymentMethodAction } from "@/actions/payment-method/create-payment-method-action";
+import { getPaymentMethodsAction } from "@/actions/payment-method/get-payment-methods-action";
 import { createIncomeAction } from "@/actions/income/create-income-action";
 import { createRecurringExpenseAction } from "@/actions/recurring-expense";
 import { createRecurringIncomeAction } from "@/actions/recurring-income";
@@ -56,6 +60,10 @@ Object.defineProperty(global, "ResizeObserver", {
   writable: true,
   value: ResizeObserverMock,
 });
+
+// Radix Select 가 부르지만 jsdom 에 없는 함수
+Element.prototype.hasPointerCapture = jest.fn(() => false);
+Element.prototype.scrollIntoView = jest.fn();
 
 const mockGetCategories = getFamilyCategoriesAction as jest.MockedFunction<
   typeof getFamilyCategoriesAction
@@ -104,6 +112,7 @@ describe("AddTransactionDialog", () => {
     jest.clearAllMocks();
     jest.mocked(useMediaQuery).mockReturnValue(true);
     setupCategoryMock();
+    jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [] });
   });
 
   it("모바일 입력에 포커스하면 화면 가운데로 스크롤하고 footer를 본문 밖에 둔다", async () => {
@@ -377,6 +386,124 @@ describe("AddTransactionDialog", () => {
       message: "",
     });
     expect(mockCreateRecurring).not.toHaveBeenCalled();
+  });
+
+  describe("결제수단", () => {
+    const card = { uuid: "99999999-9999-4999-8999-000000000001", name: "생활비 카드" };
+    const select = () => screen.getByRole("combobox", { name: "결제수단(선택)" });
+    const sent = (name: string) =>
+      document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;
+
+    beforeEach(() => {
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card] });
+    });
+
+    afterEach(() => act(() => publishScreenFamily(null)));
+
+    async function openDialog() {
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("radio", { name: "식비" });
+    }
+
+    async function choose(name: string) {
+      const user = userEvent.setup();
+      await user.click(select());
+      await user.click(await screen.findByRole("option", { name }));
+    }
+
+    async function fillRequired() {
+      fireEvent.change(screen.getByRole("spinbutton", { name: "금액 직접 입력" }), { target: { value: "5000" } });
+      await userEvent.setup().click(screen.getByRole("radio", { name: "식비" }));
+    }
+
+    it("고르지 않아도 저장할 수 있고 결제수단을 보내지 않는다", async () => {
+      await openDialog();
+      await fillRequired();
+
+      expect(select()).toHaveTextContent("선택 안 함");
+      expect(screen.getByRole("button", { name: "지출 추가" })).toBeEnabled();
+      expect(sent("paymentMethodUuid")).toBeUndefined();
+      expect(sent("clearPaymentMethod")).toBeUndefined();
+    });
+
+    it("메모 바로 위에서 결제수단을 고르면 그 값을 보낸다", async () => {
+      await openDialog();
+      const isBeforeMemo =
+        select().compareDocumentPosition(screen.getByLabelText("메모")) & Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(isBeforeMemo).toBeTruthy();
+
+      await choose("생활비 카드");
+
+      expect(select()).toHaveTextContent("생활비 카드");
+      expect(sent("paymentMethodUuid")).toBe(card.uuid);
+    });
+
+    it("새 결제수단을 추가하면 화면의 가족에 바로 저장하고 선택하며, 적던 거래는 그대로 둔다", async () => {
+      const added = { uuid: "99999999-9999-4999-8999-000000000009", name: "체크카드", created: true };
+      jest.mocked(createPaymentMethodAction).mockResolvedValue({ success: true, data: added });
+      publishScreenFamily("family-1");
+      await openDialog();
+      await fillRequired();
+      await userEvent.setup().type(screen.getByLabelText("메모"), "점심");
+      await choose("새 결제수단");
+      const nameInput = screen.getByLabelText("새 결제수단 이름");
+      await waitFor(() => expect(nameInput).toHaveFocus());
+
+      await userEvent.setup().type(nameInput, "체크카드");
+      await userEvent.setup().click(screen.getByRole("button", { name: "결제수단 추가" }));
+
+      await waitFor(() => expect(select()).toHaveTextContent("체크카드"));
+      expect(createPaymentMethodAction).toHaveBeenCalledWith("체크카드", "family-1");
+      expect(sent("paymentMethodUuid")).toBe(added.uuid);
+      expect(screen.queryByLabelText("새 결제수단 이름")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("메모")).toHaveValue("점심");
+      expect(sent("amount")).toBe("5000");
+      expect(mockCreateExpense).not.toHaveBeenCalled();
+    });
+
+    it("추가에 실패하면 이유를 알리고 적은 이름과 창을 남긴다", async () => {
+      const { toast } = jest.requireMock("sonner");
+      jest.mocked(createPaymentMethodAction).mockResolvedValue({
+        success: false,
+        error: { code: "C003", message: "결제수단 추가에 실패했습니다" },
+      });
+      await openDialog();
+      await choose("새 결제수단");
+      await userEvent.setup().type(screen.getByLabelText("새 결제수단 이름"), "체크카드{Enter}");
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("결제수단 추가에 실패했습니다"));
+      expect(screen.getByLabelText("새 결제수단 이름")).toHaveValue("체크카드");
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("이름을 적고 추가하지 않았으면 저장을 막고, 이름을 지우면 저장할 수 있다", async () => {
+      await openDialog();
+      await fillRequired();
+      await choose("새 결제수단");
+      expect(screen.getByRole("button", { name: "지출 추가" })).toBeEnabled();
+
+      fireEvent.change(screen.getByLabelText("새 결제수단 이름"), { target: { value: "체크카드" } });
+      expect(screen.getByText("새 결제수단을 추가하거나 적은 이름을 지워 주세요")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "지출 추가" })).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("새 결제수단 이름"), { target: { value: "" } });
+      expect(screen.getByRole("button", { name: "지출 추가" })).toBeEnabled();
+    });
+
+    it.each(["수입", "정기 등록"])("종류를 %s으로 바꾸면 결제수단 칸이 없어지고 지출로 돌아와도 비어 있다", async (type) => {
+      const user = userEvent.setup();
+      await openDialog();
+      await choose("생활비 카드");
+
+      await user.click(screen.getByRole("radio", { name: type }));
+      expect(screen.queryByRole("combobox", { name: "결제수단(선택)" })).not.toBeInTheDocument();
+      expect(sent("paymentMethodUuid")).toBeUndefined();
+
+      const types = within(screen.getByRole("radiogroup", { name: "거래 종류" }));
+      await user.click(types.getByRole("radio", { name: "지출" }));
+      expect(select()).toHaveTextContent("선택 안 함");
+      expect(sent("paymentMethodUuid")).toBeUndefined();
+    });
   });
 
   describe("화면의 가족", () => {

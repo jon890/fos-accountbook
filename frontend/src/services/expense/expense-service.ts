@@ -18,6 +18,7 @@ export async function createExpense(
     excludeFromBudget?: boolean;
     refundAmount?: number;
     refundedOn?: string;
+    paymentMethodUuid?: string;
   }
 ): Promise<void> {
   // 날짜가 없으면 보내지 않는다. 백엔드가 한국 시간의 지금으로 채운다.
@@ -34,6 +35,7 @@ export async function createExpense(
   }
   if (data.refundAmount !== undefined) requestBody.refundAmount = data.refundAmount;
   if (data.refundedOn) requestBody.refundedOn = data.refundedOn;
+  if (data.paymentMethodUuid) requestBody.paymentMethodUuid = data.paymentMethodUuid;
   await serverApiPost<void>(`/families/${familyUuid}/expenses`, requestBody);
 }
 
@@ -41,7 +43,7 @@ export async function getExpenses(
   familyUuid: string,
   params: Omit<GetExpensesParams, "familyUuid">
 ): Promise<GetExpensesResponse> {
-  const { categoryId, startDate, endDate, page = 1, limit = 25 } = params;
+  const { categoryId, paymentMethodId, startDate, endDate, page = 1, limit = 25 } = params;
 
   if (page < 1) {
     throw ActionError.invalidInput("page", page, "1 이상이어야 합니다");
@@ -56,6 +58,7 @@ export async function getExpenses(
 
   let queryParams = `page=${page - 1}&size=${limit}`;
   if (categoryId) queryParams += `&categoryId=${categoryId}`;
+  if (paymentMethodId) queryParams += `&paymentMethodId=${encodeURIComponent(paymentMethodId)}`;
   if (startDate) queryParams += `&startDate=${startDate}`;
   if (endDate) queryParams += `&endDate=${endDate}`;
 
@@ -76,6 +79,8 @@ export async function updateExpense(
     excludeFromBudget?: boolean;
     refundAmount?: number;
     refundedOn?: string;
+    paymentMethodUuid?: string;
+    clearPaymentMethod?: true;
   }
 ): Promise<void> {
   const updateData: UpdateExpenseRequest = {};
@@ -87,6 +92,8 @@ export async function updateExpense(
   if (data.excludeFromBudget !== undefined) updateData.excludeFromBudget = data.excludeFromBudget;
   if (data.refundAmount !== undefined) updateData.refundAmount = data.refundAmount;
   if (data.refundedOn) updateData.refundedOn = data.refundedOn;
+  if (data.paymentMethodUuid) updateData.paymentMethodUuid = data.paymentMethodUuid;
+  if (data.clearPaymentMethod) updateData.clearPaymentMethod = true;
 
   await serverApiPut<void>(`/families/${familyUuid}/expenses/${expenseUuid}`, updateData);
 }

@@ -42,6 +42,7 @@ import {
 } from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { useRefundFields } from "@/hooks/useRefundFields";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
@@ -236,6 +237,12 @@ function EditTransactionDialogBody({
   );
 
   const closeDialog = () => onOpenChange(false);
+  const paymentMethod = usePaymentMethodField({
+    familyUuid: transaction.familyUuid,
+    value: "paymentMethodUuid" in transaction ? transaction : undefined,
+    enabled: type === "expense",
+    onFamilyMismatch: closeDialog,
+  });
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
     closeOnFamilyMismatch(updateExpenseAction, closeDialog),
     initialExpenseState,
@@ -327,6 +334,7 @@ function EditTransactionDialogBody({
     dayOfMonth,
     refundAmount: refund.refundAmount,
     refundedOn: refund.refundedOn,
+    newPaymentMethodName: paymentMethod.newName,
   });
   const destructiveActionLabel = isRecurringTransaction ? "종료" : "삭제";
   const destructivePendingLabel = isRecurringTransaction
@@ -468,6 +476,7 @@ function EditTransactionDialogBody({
             onDateChange={setDate}
             submitDate={type !== "expense" || date !== initialDate}
             refund={refund}
+            paymentMethod={paymentMethod}
             name={name}
             onNameChange={setName}
             dayOfMonth={dayOfMonth}

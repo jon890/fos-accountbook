@@ -65,6 +65,7 @@ export interface CreateExpenseRequest {
   excludeFromBudget?: boolean;
   refundAmount?: number;
   refundedOn?: string; // YYYY-MM-DD
+  paymentMethodUuid?: string;
 }
 
 /**
@@ -78,6 +79,8 @@ export interface UpdateExpenseRequest {
   excludeFromBudget?: boolean; // false 도 바꾸는 값이다. 보내지 않으면 기존 값이 남는다
   refundAmount?: number; // 0 이면 환급을 지운다. 보내지 않으면 기존 환급이 남는다
   refundedOn?: string; // YYYY-MM-DD
+  paymentMethodUuid?: string; // 보내지 않으면 기존 결제수단이 남는다
+  clearPaymentMethod?: true; // 결제수단을 비운다. paymentMethodUuid 와 함께 보내면 백엔드가 거절한다
 }
 
 /**
@@ -86,6 +89,7 @@ export interface UpdateExpenseRequest {
 export interface GetExpensesParams {
   familyUuid: string;
   categoryId?: string;
+  paymentMethodId?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
@@ -108,6 +112,7 @@ export type CreateExpenseFormState = {
     date?: string[];
     refundAmount?: string[];
     refundedOn?: string[];
+    paymentMethodUuid?: string[];
   };
   message?: string;
   success?: boolean;
@@ -124,6 +129,7 @@ export type UpdateExpenseFormState = {
     date?: string[];
     refundAmount?: string[];
     refundedOn?: string[];
+    paymentMethodUuid?: string[];
   };
   message?: string;
   success?: boolean;
