@@ -148,8 +148,11 @@ describe("FamilySelectorDropdown", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("화면을 그린 가족을 알리고, 다른 탭이 바꾼 가족의 화면을 받으면 이전 가족의 카테고리 필터를 지운다", async () => {
-    window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+  it.each([
+    ["카테고리", "categoryId=old-category"],
+    ["결제수단", "paymentMethodId=old-card"],
+  ])("화면을 그린 가족을 알리고, 다른 탭이 바꾼 가족의 화면을 받으면 이전 가족의 %s 필터를 지운다", async (_, filter) => {
+    window.history.replaceState(null, "", `/transactions?tab=expenses&${filter}`);
     const router = createRouter();
     jest.mocked(useAppRouter).mockReturnValue(router);
     const { result: screenFamily } = renderHook(() => useScreenFamily());
