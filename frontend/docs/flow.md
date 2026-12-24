@@ -33,7 +33,7 @@
     ├─ /settings → 가족 관리 탭
     │   └─ "초대 링크 생성" 클릭
     │           └─ createInvitationLinkAction()
-    │                   └─ 토큰 생성 (UUID 기반 256bit)
+    │                   └─ 토큰 생성 (영문 대소문자와 숫자 32자)
     │                   └─ 만료: 72시간
     │                   └─ URL 복사: /invite/{token}
     │
@@ -42,8 +42,8 @@
 [수락자]
     │
     ├─ /invite/{token} 접속
-    │   └─ (인증 안 한 상태면 callbackUrl 보존해 /auth/signin — 인증 후 invite 재진입)
-    │   └─ getInvitationInfoAction(token) — skipAuth (로그인 전 미리보기 허용), token Zod uuid 검증 (ADR-F06)
+    │   └─ (인증 안 한 상태면 `proxy.ts` 가 callbackUrl 을 남겨 /auth/signin 으로 보냄 — 인증 후 invite 재진입)
+    │   └─ getInvitationInfoAction(token) — skipAuth (로그인 전 미리보기 허용), token Zod 형식 검증 (ADR-F06)
     │           ├─ 만료/사용됨/취소 → /?error=invalid_invitation (단일 코드 — 토큰 상태 열거 차단, 상세 사유는 서버 로그만)
     │           └─ 유효 → InvitePageClient (centered card 패턴)
     │                   │
@@ -52,10 +52,12 @@
     │                   ├─ 정보 칸: 가족 이름, 멤버 수(「현재 N명」, 값이 없으면 줄을 숨김), 만료 일시(24h 이내 시 expense/10 warning 배지)
     │                   │
     │                   └─ [수락 / 거절 CTA]
-    │                           └─ 수락 → acceptInvitationAction(token) — requireAuth + token Zod uuid 검증 (ADR-F06)
+    │                           └─ 수락 → acceptInvitationAction(token) — requireAuth + token Zod 형식 검증 (ADR-F06)
     │                                   └─ FamilyMember 생성 (MEMBER 역할)
-    │                                   └─ defaultFamilyUuid 설정
-    │                                   └─ /calendar 리다이렉트
+    │                                   └─ /families/select 이동
+    │                                           ├─ 기본 가족 있음 → 그대로 두고 /calendar
+    │                                           ├─ 기본 가족 없음, 가족 1개 → 그 가족을 기본 가족으로 정하고 /calendar
+    │                                           └─ 기본 가족 없음, 가족 여러 개 → 사용자가 고름
 
 [초대 링크 삭제 (OWNER)]
     │
@@ -221,8 +223,9 @@
 모바일에서는 기간, 카테고리, 금액 필터를 「필터」 버튼(적용 개수 배지)이 여는 하단 시트에 모은다.
 시트에서 바꾼 값은 적용할 때 한 번에 반영한다. 초기화는 이번 달·전체 카테고리·금액 없음으로 되돌리며, 취소하면 주소를 바꾸지 않는다. 잘못된 날짜나 금액 범위는 안내하고 적용하지 않는다.
 카테고리별 지출 요약에서 걸러 보는 행을 다시 누르면 카테고리 필터가 풀린다.
+가족을 바꾸면 이전 가족의 카테고리 필터를 주소에서 지운다.
 
-page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 탭을 바꾸면 URL 이 바뀌고 서버가 그 탭만 다시 그린다.
+page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 탭을 바꾸면 URL 이 바뀌고 서버가 그 탭만 다시 그린다. 기간과 검색어는 남기고, 지출과 수입이 따로 쓰는 카테고리 필터는 지운다.
 모든 탭을 slot props 로 넘기면 RSC 가 보이지 않는 탭까지 렌더링해 탭 수만큼 조회가 나간다.
 시간대는 세션의 `session.user.profile.timezone` 을 쓰고 프로필 API 를 따로 부르지 않는다.
 날짜 머리를 누르면 해당 날짜를 선택한 달력으로 이동한다. 지출은 지출 색, 수입은 수입 색과 `+` 부호로 표시한다.
