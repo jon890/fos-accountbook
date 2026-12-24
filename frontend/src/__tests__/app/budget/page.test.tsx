@@ -18,10 +18,9 @@ jest.mock("@/actions/budget-item/update-budget-item-action", () => ({ updateBudg
 jest.mock("@/actions/budget-item/delete-budget-item-action", () => ({ deleteBudgetItemAction: jest.fn() }));
 jest.mock("@/actions/category/get-categories-action", () => ({ getFamilyCategoriesAction: jest.fn() }));
 jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: jest.fn().mockReturnValue(true) }));
-jest.mock("@/app/(authenticated)/budget/_components/BudgetCumulativeLine", () => ({
-  BudgetCumulativeLine: ({ dailyExpenses }: { dailyExpenses: unknown[] }) => (
-    <div data-testid="daily-chart">일별 데이터 {dailyExpenses.length}개</div>
-  ),
+jest.mock("@/app/(authenticated)/budget/_components/BudgetCumulativeLineChart", () => ({
+  __esModule: true,
+  default: () => null,
 }));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -94,29 +93,103 @@ it.each([
   expect(screen.getByText("권장 일 예산").parentElement).toHaveTextContent(recommended);
 });
 
-it("일별 통계의 일반 실패는 예산을 유지하면서 빈 차트로 표시한다", async () => {
+const failure = { success: false as const, error: { code: "C001" as const, message: "조회 실패" } };
+const octoberStats = {
+  success: true as const,
+  data: {
+    year: 2026,
+    month: 10,
+    budget: 100000,
+    monthlyExpense: 10000,
+    monthlyIncome: 20000,
+    remainingBudget: 90000,
+    familyMembers: 1,
+  },
+};
+const foodBreakdown = {
+  success: true as const,
+  data: {
+    year: 2026,
+    month: 10,
+    totalExpense: 10000,
+    items: [{ categoryUuid: "food", name: "식비", icon: "🍚", totalAmount: 10000, percentage: 100 }],
+  },
+};
+const emptyBreakdown = {
+  success: true as const,
+  data: { year: 2026, month: 10, totalExpense: 0, items: [] },
+};
+const dailyExpense = { success: true as const, data: [{ date: "2026-10-01", income: 0, expense: 10000 }] };
+
+it("대시보드 합계 조회가 실패하면 예산 미설정으로 보이지 않고 나머지 구역은 그대로 보인다", async () => {
+  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue(dailyExpense);
+  jest.mocked(getMonthlyCategoryBreakdownAction).mockResolvedValue(foodBreakdown);
+
+  render(await BudgetPage());
+
+  expect(screen.getByText("예산과 이번 달 지출을 불러오지 못했어요")).toBeInTheDocument();
+  expect(screen.queryByText("예산이 설정되지 않았습니다")).not.toBeInTheDocument();
+  expect(screen.getByText(/오늘까지/)).toHaveTextContent("오늘까지 ₩10,000");
+  expect(screen.getByText(/오늘까지/)).not.toHaveTextContent("%");
+  expect(screen.getByText("식비")).toBeInTheDocument();
+  expect(screen.queryByText(/예산의 \d+%/)).not.toBeInTheDocument();
+});
+
+it("예산이 실제로 0원이면 실패 문구 없이 예산 미설정을 보인다", async () => {
   jest.mocked(getDashboardStatsAction).mockResolvedValue({
     success: true,
-    data: {
-      year: 2026,
-      month: 10,
-      budget: 100000,
-      monthlyExpense: 10000,
-      monthlyIncome: 20000,
-      remainingBudget: 90000,
-      familyMembers: 1,
-    },
-  });
-  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue({
-    success: false,
-    error: { code: "C001", message: "일별 통계 조회 실패" },
+    data: { ...octoberStats.data, budget: 0, monthlyExpense: 0, remainingBudget: 0 },
   });
 
   render(await BudgetPage());
 
-  expect(screen.getByText("2026년 10월")).toBeInTheDocument();
-  expect(screen.getByTestId("daily-chart")).toHaveTextContent("일별 데이터 0개");
+  expect(screen.getByText("예산이 설정되지 않았습니다")).toBeInTheDocument();
+  expect(screen.queryByText("예산과 이번 달 지출을 불러오지 못했어요")).not.toBeInTheDocument();
+});
+
+it("날짜별 지출 조회가 실패하면 누적 지출 0원 대신 실패를 보이고 예산은 그대로 보인다", async () => {
+  jest.mocked(getDashboardStatsAction).mockResolvedValue(octoberStats);
+  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue(failure);
+  jest.mocked(getMonthlyCategoryBreakdownAction).mockResolvedValue(foodBreakdown);
+
+  render(await BudgetPage());
+
+  expect(screen.getByText("누적 지출을 불러오지 못했어요")).toBeInTheDocument();
+  expect(screen.queryByText(/오늘까지/)).not.toBeInTheDocument();
   expect(screen.getByText("총 예산 ₩100,000 / 30일 남음")).toBeInTheDocument();
+  expect(screen.getByText("예산의 10%")).toBeInTheDocument();
+});
+
+it("카테고리 집계 조회가 실패하면 지출이 없다고 하지 않고 실패를 보인다", async () => {
+  jest.mocked(getDashboardStatsAction).mockResolvedValue(octoberStats);
+
+  render(await BudgetPage());
+
+  expect(screen.getByText("카테고리별 지출을 불러오지 못했어요")).toBeInTheDocument();
+  expect(screen.queryByText("이번 달 지출이 아직 없어요")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["날짜별 지출이 있으면", dailyExpense],
+  ["날짜별 지출도 못 받았으면", failure],
+])("빈 카테고리 집계는 %s 조회 실패로 보인다", async (_, daily) => {
+  jest.mocked(getDashboardStatsAction).mockResolvedValue(octoberStats);
+  jest.mocked(getMonthlyDailyStatsAction).mockResolvedValue(daily);
+  jest.mocked(getMonthlyCategoryBreakdownAction).mockResolvedValue(emptyBreakdown);
+
+  render(await BudgetPage());
+
+  expect(screen.getByText("카테고리별 지출을 불러오지 못했어요")).toBeInTheDocument();
+});
+
+it("지출이 실제로 없는 달은 지출이 없다고 보인다", async () => {
+  jest.mocked(getDashboardStatsAction).mockResolvedValue(octoberStats);
+  jest.mocked(getMonthlyCategoryBreakdownAction).mockResolvedValue(emptyBreakdown);
+
+  render(await BudgetPage());
+
+  expect(screen.getByText("이번 달 지출이 아직 없어요")).toBeInTheDocument();
+  expect(screen.getByText(/오늘까지/)).toHaveTextContent("오늘까지 ₩0 (0%)");
 });
 
 it("일별 통계의 인증 만료는 빈 차트로 숨기지 않고 로그인으로 보낸다", async () => {

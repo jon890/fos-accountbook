@@ -21,7 +21,7 @@ export interface ChartEntry {
 
 interface BudgetCumulativeLineChartProps {
   chartData: ChartEntry[];
-  budget: number;
+  budget: number | null;
 }
 
 interface CustomTooltipProps {
@@ -109,12 +109,14 @@ export default function BudgetCumulativeLineChart({
           width={40}
         />
         <Tooltip content={<CustomTooltip />} />
-        <ReferenceLine
-          y={budget}
-          stroke="var(--color-brand-700)"
-          strokeDasharray="4 4"
-          strokeWidth={1.5}
-        />
+        {budget !== null && (
+          <ReferenceLine
+            y={budget}
+            stroke="var(--color-brand-700)"
+            strokeDasharray="4 4"
+            strokeWidth={1.5}
+          />
+        )}
         <Line
           type="monotone"
           dataKey="cumulative"

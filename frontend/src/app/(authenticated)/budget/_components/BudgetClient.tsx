@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/client/utils";
 import { formatCurrency } from "@/lib/utils/format";
-import type { CategoryBreakdownItem } from "@/types/dashboard";
+import type { CategoryBreakdownItem, DashboardStats } from "@/types/dashboard";
 import { AlertTriangle, PiggyBank, Settings } from "lucide-react";
 import { useAppRouter } from "@/lib/client/navigation";
 import type { BudgetItem } from "@/types/budget-item";
@@ -16,23 +16,22 @@ import { BudgetItemsSection } from "./BudgetItemsSection";
 import { BudgetCumulativeLine } from "./BudgetCumulativeLine";
 
 interface BudgetClientProps {
-  budget: number;
-  monthlyExpense: number;
-  remainingBudget: number;
+  /** null 은 조회 실패. 예산 0(미설정)과 구분한다 */
+  stats: Pick<DashboardStats, "budget" | "monthlyExpense" | "remainingBudget"> | null;
   year: number;
   month: number;
   day: number;
-  dailyExpenses: { date: string; income: number; expense: number }[];
-  categoryItems: CategoryBreakdownItem[];
+  /** null 은 조회 실패 */
+  dailyExpenses: { date: string; income: number; expense: number }[] | null;
+  /** null 은 조회 실패 */
+  categoryItems: CategoryBreakdownItem[] | null;
   budgetItems: BudgetItem[];
   expenseCategories: CategoryResponse[];
   budgetItemsFailed: boolean;
 }
 
 export function BudgetClient({
-  budget,
-  monthlyExpense,
-  remainingBudget,
+  stats,
   year,
   month,
   day,
@@ -44,6 +43,11 @@ export function BudgetClient({
 }: BudgetClientProps) {
   const router = useAppRouter();
 
+  const { budget, monthlyExpense, remainingBudget } = stats ?? {
+    budget: 0,
+    monthlyExpense: 0,
+    remainingBudget: 0,
+  };
   const isBudgetExceeded = remainingBudget < 0;
   const hasBudget = budget > 0;
 
@@ -81,8 +85,19 @@ export function BudgetClient({
         </div>
       </div>
 
+      {/* 예산과 지출 조회 실패 */}
+      {!stats && (
+        <Card className="bg-bg-elev border-border">
+          <CardContent>
+            <p className="py-6 text-center text-sm text-fg-muted">
+              예산과 이번 달 지출을 불러오지 못했어요
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* 예산 미설정 빈 상태 */}
-      {!hasBudget && (
+      {stats && !hasBudget && (
         <Card className="border-dashed border-2 border-border bg-bg-elev">
           <CardContent className="flex flex-col items-center justify-center py-8 text-center md:py-12">
             <div className="p-4 bg-brand-50 rounded-full mb-4">
@@ -244,17 +259,20 @@ export function BudgetClient({
         </div>
       )}
 
-      {/* 라인 차트 */}
-      {hasBudget && (
+      {/* 라인 차트. 예산 조회만 실패하면 예산 선 없이 지출만 그린다 */}
+      {(hasBudget || !stats) && (
         <BudgetCumulativeLine
           dailyExpenses={dailyExpenses}
-          budget={budget}
+          budget={stats ? budget : null}
           daysInMonth={daysInMonth}
         />
       )}
 
       {/* 카테고리 top 5 */}
-      <BudgetCategoryBars items={categoryItems} budget={budget} />
+      <BudgetCategoryBars
+        items={categoryItems}
+        budget={stats ? budget : null}
+      />
 
       {/* 예산 항목 */}
       <BudgetItemsSection

@@ -3,13 +3,17 @@ import { getBudgetItemsAction } from "@/actions/budget-item/get-budget-items-act
 import { getFamilyCategoriesAction } from "@/actions/category/get-categories-action";
 import { getDashboardStatsAction } from "@/actions/dashboard/get-dashboard-stats-action";
 import { getMonthlyCategoryBreakdownAction } from "@/actions/dashboard/get-monthly-category-breakdown-action";
-import { getMonthlyDailyStatsAction } from "@/actions/dashboard/get-monthly-daily-stats-action";
+import {
+  getMonthlyDailyStatsAction,
+  type DailyTransactionSummary,
+} from "@/actions/dashboard/get-monthly-daily-stats-action";
 import { BudgetClient } from "@/app/(authenticated)/budget/_components/BudgetClient";
 import { getActionDataOrDefault } from "@/lib/server/action-result-handler";
 import { auth } from "@/lib/server/auth";
 import { getSelectedFamilyUuid } from "@/lib/server/auth/auth-helpers";
 import type { BudgetItem } from "@/types/budget-item";
 import type { CategoryResponse } from "@/types/category";
+import type { DashboardStats, MonthlyCategoryBreakdown } from "@/types/dashboard";
 import { redirect } from "next/navigation";
 
 export default async function BudgetPage() {
@@ -39,26 +43,26 @@ export default async function BudgetPage() {
     getFamilyCategoriesAction(),
   ]);
 
-  const stats = getActionDataOrDefault(statsResult, {
-    monthlyExpense: 0,
-    monthlyIncome: 0,
-    remainingBudget: 0,
-    familyMembers: 0,
-    budget: 0,
-    year,
-    month,
-  });
+  // 실패를 0 이나 빈 배열로 바꾸면 쓴 돈이 없는 달로 읽힌다. null 로 넘겨 그 구역만 실패 문구를 보인다.
+  // 인증 실패는 getActionDataOrDefault 가 로그인으로 보낸다
+  const stats = getActionDataOrDefault<DashboardStats | null>(statsResult, null);
+  const daily = getActionDataOrDefault<DailyTransactionSummary[] | null>(
+    dailyResult,
+    null
+  );
+  const breakdown = getActionDataOrDefault<MonthlyCategoryBreakdown | null>(
+    breakdownResult,
+    null
+  );
 
-  const daily = getActionDataOrDefault(dailyResult, []);
+  // 카테고리 집계 서비스는 조회 실패도 빈 집계로 돌려준다. 두 집계는 같은 지출을 더하므로
+  // 일별 합계가 0원으로 확인될 때만 빈 집계를 지출 없음으로 믿는다
+  const hasNoExpense = daily !== null && daily.every((item) => item.expense === 0);
+  const categoryItems =
+    breakdown && (breakdown.items.length > 0 || hasNoExpense)
+      ? breakdown.items
+      : null;
 
-  const breakdown = getActionDataOrDefault(breakdownResult, {
-    year,
-    month,
-    totalExpense: 0,
-    items: [],
-  });
-
-  // 항목 구역만 실패 문구로 대체한다. 인증 실패는 getActionDataOrDefault 가 로그인으로 보낸다
   const budgetItems = getActionDataOrDefault<BudgetItem[] | null>(
     budgetItemsResult,
     null
@@ -70,14 +74,12 @@ export default async function BudgetPage() {
 
   return (
     <BudgetClient
-      budget={stats.budget}
-      monthlyExpense={stats.monthlyExpense}
-      remainingBudget={stats.remainingBudget}
-      year={stats.year}
-      month={stats.month}
+      stats={stats}
+      year={stats?.year ?? year}
+      month={stats?.month ?? month}
       day={day}
       dailyExpenses={daily}
-      categoryItems={breakdown.items}
+      categoryItems={categoryItems}
       budgetItems={budgetItems ?? []}
       expenseCategories={(categories ?? []).filter(
         (category) => category.type === "EXPENSE"

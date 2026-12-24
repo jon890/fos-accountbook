@@ -5,8 +5,10 @@ import { formatCurrency } from "@/lib/utils/format";
 import type { ChartEntry } from "./BudgetCumulativeLineChart";
 
 interface BudgetCumulativeLineProps {
-  dailyExpenses: { date: string; income: number; expense: number }[];
-  budget: number;
+  /** null 은 조회 실패 */
+  dailyExpenses: { date: string; income: number; expense: number }[] | null;
+  /** null 은 예산을 모름. 예산 선과 비율을 숨긴다 */
+  budget: number | null;
   daysInMonth: number;
 }
 
@@ -27,6 +29,17 @@ export function BudgetCumulativeLine({
   budget,
   daysInMonth,
 }: BudgetCumulativeLineProps) {
+  if (dailyExpenses === null) {
+    return (
+      <div className="bg-bg-elev border border-border rounded-2xl p-5 md:p-6">
+        <p className="text-sm font-semibold text-fg">이번 달 누적 지출</p>
+        <p className="py-6 text-center text-sm text-fg-muted">
+          누적 지출을 불러오지 못했어요
+        </p>
+      </div>
+    );
+  }
+
   // 일자별 expense 맵 (missing 날은 0 보간)
   const expenseByDay = new Map<number, number>();
   for (const item of dailyExpenses) {
@@ -43,14 +56,14 @@ export function BudgetCumulativeLine({
       day,
       cumulative,
       dailyExpense: daily,
-      exceeded: cumulative >= budget,
+      exceeded: budget !== null && cumulative >= budget,
     });
   }
 
   const lastEntry = chartData[chartData.length - 1];
   const totalCumulative = lastEntry?.cumulative ?? 0;
   let pct = 0;
-  if (budget > 0) {
+  if (budget !== null && budget > 0) {
     pct = Math.min(Math.round((totalCumulative / budget) * 100), 100);
   }
 
@@ -67,13 +80,15 @@ export function BudgetCumulativeLine({
             />
             누적
           </span>
-          <span className="flex items-center gap-1">
-            <span
-              className="inline-block w-3 border-t border-dashed"
-              style={{ borderColor: "var(--color-brand-700)" }}
-            />
-            예산
-          </span>
+          {budget !== null && (
+            <span className="flex items-center gap-1">
+              <span
+                className="inline-block w-3 border-t border-dashed"
+                style={{ borderColor: "var(--color-brand-700)" }}
+              />
+              예산
+            </span>
+          )}
         </div>
       </div>
 
@@ -87,8 +102,8 @@ export function BudgetCumulativeLine({
         오늘까지{" "}
         <span className="num font-semibold text-fg">
           {formatCurrency(totalCumulative)}
-        </span>{" "}
-        ({pct}%)
+        </span>
+        {budget !== null && ` (${pct}%)`}
       </p>
     </div>
   );
