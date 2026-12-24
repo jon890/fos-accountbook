@@ -40,8 +40,9 @@ import { createIncomeAction } from "@/actions/income/create-income-action";
 import { createRecurringExpenseAction } from "@/actions/recurring-expense";
 import { createRecurringIncomeAction } from "@/actions/recurring-income";
 import { within } from "@testing-library/react";
+import { publishScreenFamily } from "@/components/families/screen-family";
 import { AddTransactionDialog } from "@/components/transactions/dialogs/AddTransactionDialog";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import userEvent from "@testing-library/user-event";
 
@@ -307,7 +308,7 @@ describe("AddTransactionDialog", () => {
     expect(screen.queryByRole("button", { name: /추가/ })).not.toBeInTheDocument();
   });
 
-  it("expense 저장 시 createExpenseAction 이 useActionState 에 등록된다", async () => {
+  it("expense 저장은 createExpenseAction 을 부른다", async () => {
     const { useActionState } = jest.requireMock("react");
     useActionState.mockClear();
 
@@ -319,11 +320,14 @@ describe("AddTransactionDialog", () => {
       expect(screen.getByRole("button", { name: /지출 추가/ })).toBeInTheDocument();
     });
 
-    const actions = useActionState.mock.calls.map((c: [unknown]) => c[0]);
-    expect(actions).toContain(mockCreateExpense);
+    const form = new FormData();
+    const previous = { success: false, errors: {}, message: "" };
+    mockCreateExpense.mockResolvedValue(previous);
+    await useActionState.mock.calls[0][0](previous, form);
+    expect(mockCreateExpense).toHaveBeenCalledWith(previous, form);
   });
 
-  it("income 저장 시 createIncomeAction 이 useActionState 에 등록된다", async () => {
+  it("income 저장은 createIncomeAction 을 부른다", async () => {
     const { useActionState } = jest.requireMock("react");
     useActionState.mockClear();
 
@@ -335,8 +339,11 @@ describe("AddTransactionDialog", () => {
       expect(screen.getByRole("button", { name: /수입 추가/ })).toBeInTheDocument();
     });
 
-    const actions = useActionState.mock.calls.map((c: [unknown]) => c[0]);
-    expect(actions).toContain(mockCreateIncome);
+    const form = new FormData();
+    const previous = { success: false, errors: {}, message: "" };
+    mockCreateIncome.mockResolvedValue(previous);
+    await useActionState.mock.calls[1][0](previous, form);
+    expect(mockCreateIncome).toHaveBeenCalledWith(previous, form);
   });
 
   it("recurring 저장 시 createRecurringExpenseAction 이 wrapper 통해 사용된다", async () => {
@@ -370,6 +377,35 @@ describe("AddTransactionDialog", () => {
       message: "",
     });
     expect(mockCreateRecurring).not.toHaveBeenCalled();
+  });
+
+  describe("화면의 가족", () => {
+    afterEach(() => act(() => publishScreenFamily(null)));
+
+    function sentFamily() {
+      return document.querySelector<HTMLInputElement>('input[name="familyUuid"]')?.value;
+    }
+
+    it("창을 연 때 화면이 보이던 가족을 보내고, 그 뒤 화면이 바뀌어도 바꾸지 않는다", async () => {
+      publishScreenFamily("family-1");
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("button", { name: "지출 추가" });
+      expect(sentFamily()).toBe("family-1");
+
+      act(() => publishScreenFamily("family-2"));
+
+      expect(sentFamily()).toBe("family-1");
+    });
+
+    it("창이 헤더보다 먼저 떴으면 헤더가 알린 가족을 보낸다", async () => {
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("button", { name: "지출 추가" });
+      expect(sentFamily()).toBe("");
+
+      act(() => publishScreenFamily("family-1"));
+
+      expect(sentFamily()).toBe("family-1");
+    });
   });
 
   describe("정기 수입 등록", () => {
@@ -432,6 +468,7 @@ describe("AddTransactionDialog", () => {
           amount: "500000",
           dayOfMonth: "31",
           lastDay: "false",
+          familyUuid: "family-1",
         }),
       );
 
@@ -441,7 +478,7 @@ describe("AddTransactionDialog", () => {
         categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         amount: 500000,
         schedule: { kind: "DAY_OF_MONTH", dayOfMonth: 31 },
-      });
+      }, "family-1");
       expect(mockCreateRecurring).not.toHaveBeenCalled();
     });
 
@@ -457,11 +494,13 @@ describe("AddTransactionDialog", () => {
           amount: "3200000",
           dayOfMonth: "",
           lastDay: "true",
+          familyUuid: "family-1",
         }),
       );
 
       expect(mockCreateRecurringIncome).toHaveBeenCalledWith(
         expect.objectContaining({ schedule: { kind: "LAST_DAY" } }),
+        "family-1",
       );
     });
 

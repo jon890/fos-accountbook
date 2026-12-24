@@ -10,10 +10,8 @@ import {
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { updateCategorySchema } from "@/lib/schemas/category";
 import { updateCategory } from "@/services/category/category-service";
 import type { CategoryResponse, UpdateCategoryInput } from "@/types/category";
@@ -21,7 +19,8 @@ import { revalidatePath } from "next/cache";
 
 export async function updateCategoryAction(
   categoryUuid: string,
-  data: UpdateCategoryInput
+  data: UpdateCategoryInput,
+  screenFamilyUuid?: string
 ): Promise<ActionResult<CategoryResponse>> {
   try {
     await requireAuth();
@@ -67,10 +66,7 @@ export async function updateCategoryAction(
       );
     }
 
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     const category = await updateCategory(familyUuid, categoryUuid, validData);
 

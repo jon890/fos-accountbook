@@ -35,10 +35,11 @@ jest.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: jest.fn().mockReturnValue(true),
 }));
 
+const mockRouterRefresh = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(() => ({
     push: jest.fn(),
-    refresh: jest.fn(),
+    refresh: mockRouterRefresh,
   })),
 }));
 jest.mock("sonner", () => ({
@@ -213,10 +214,13 @@ describe("SettingsPageClient", () => {
       });
     });
 
-    it("세션에 반영되지 않으면 성공으로 알리지 않고 '현재 기본' 배지를 옮기지 않는다", async () => {
+    it.each([
+      ["확인되지 않으면", () => mockRefreshSession.mockResolvedValue(false)],
+      ["예외를 던지면", () => mockRefreshSession.mockRejectedValue(new Error("network"))],
+    ])("화면 갱신이 %s 기본 가족은 바뀌었고 화면이 이전 가족일 수 있다고 알린다", async (_name, failRefresh) => {
       const user = userEvent.setup();
       mockSetDefaultFamilyAction.mockResolvedValueOnce({ success: true, data: undefined });
-      mockRefreshSession.mockResolvedValue(false);
+      failRefresh();
       render(
         <SettingsPageClient families={mockFamilies} defaultFamilyUuid="family-1" userName={null} userEmail={null} apiTokens={[]} />
       );
@@ -225,10 +229,33 @@ describe("SettingsPageClient", () => {
       await user.click(screen.getByRole("button", { name: /기본 가족으로 설정/i }));
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith("기본 가족 설정에 실패했습니다");
+        expect(toast.error).toHaveBeenCalledWith(
+          "기본 가족은 바꿨지만 화면을 갱신하지 못했습니다. 이전 가족이 보이면 새로고침해 주세요.",
+        );
       });
       expect(toast.success).not.toHaveBeenCalled();
+      expect(screen.getByText("현재 기본").parentElement).toHaveTextContent("이씨네 가족");
+      expect(mockRouterRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("저장 응답을 받지 못하면 바뀌었는지 모른다고 알리고 화면을 서버의 선택에 맞춘다", async () => {
+      const user = userEvent.setup();
+      jest.spyOn(console, "error").mockImplementationOnce(() => undefined);
+      mockSetDefaultFamilyAction.mockRejectedValueOnce(new Error("network"));
+      render(
+        <SettingsPageClient families={mockFamilies} defaultFamilyUuid="family-1" userName={null} userEmail={null} apiTokens={[]} />
+      );
+
+      await user.click(screen.getByRole("radio", { name: /이씨네 가족/i }));
+      await user.click(screen.getByRole("button", { name: /기본 가족으로 설정/i }));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "기본 가족이 바뀌었는지 확인하지 못했습니다. 새로고침해 지금 가족을 확인해 주세요.",
+        );
+      });
       expect(screen.getByText("현재 기본").parentElement).toHaveTextContent("김씨네 가족");
+      expect(mockRouterRefresh).toHaveBeenCalledTimes(1);
     });
 
     it("같은 가족을 선택하면 저장 버튼이 비활성화된다", () => {

@@ -48,3 +48,4 @@
 | [ADR-F41](ADR-F41-list-client-filters-and-load-more.md) | 내역 목록은 300건씩 받고, 이름 검색과 금액 필터는 받은 목록 안에서 화면이 거른다 | accepted |
 | [ADR-F42](ADR-F42-service-response-validation.md) | services 가 받는 백엔드 응답도 Zod 로 검증한다 | accepted |
 | [ADR-F43](ADR-F43-design-lint-ratchet.md) | 디자인 lint 는 `@shadcn/lint` 로 하고, 위반이 0건이 된 규칙부터 켠다 | accepted |
+| [ADR-F44](ADR-F44-screen-family-check.md) | 등록과 수정은 화면이 보던 가족을 함께 보내고, 고른 가족과 다르면 저장하지 않는다 | accepted |

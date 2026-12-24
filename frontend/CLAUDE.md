@@ -70,10 +70,11 @@
   - 가족 미선택 (`getSelectedFamilyUuid() === null`): `ActionError.familyNotSelected()` (F002). `ActionError.invalidInput("familyUuid", ...)` 는 쓰지 않는다.
   - 기준 패턴은 `actions/notification/mark-notification-read-action.ts` 이다.
   - 가족 불일치 (다른 familyUuid 접근): `new ActionError(ErrorCode.NOT_FAMILY_MEMBER, "...")` (F003)
+  - 등록과 수정은 화면의 가족을 받아 `requireScreenFamily()` 로 대조한다. 액션마다 따로 비교하지 않는다 ([ADR-F44](docs/adr/ADR-F44-screen-family-check.md))
   - 인증 실패: `ActionError.unauthorized()`
 - **외부 UUID 입력 형식 검증 필수** — Server Action 파라미터로 받은 UUID 가 API 경로에 직접 삽입될 때는 형식 검증 후 사용한다 (예: `notificationUuid`, `categoryUuid`).
   - 기준 패턴: `actions/invitation/_schemas.ts` 의 Zod `z.string().uuid()` 스키마
-  - 세션에서 가져오는 `familyUuid` 는 검증 불필요 (서버 신뢰 가능)
+  - 세션의 `familyUuid` 는 사용자가 고칠 수 있는 쿠키에서 온다. 형식은 세션을 만들 때 확인하므로 액션에서 다시 확인하지 않는다. 구성원인지는 백엔드가 요청마다 확인한다 ([ADR-F03](docs/adr/ADR-F03-nextauth-jwt-strategy.md))
 
 ---
 
@@ -83,3 +84,4 @@
 - 실행: `pnpm test` / `pnpm test:ci`
 - 해상도별 화면 검증: `browser/`의 Playwright 테스트, `pnpm test:browser` ([ADR-F34](docs/adr/ADR-F34-browser-tests-fake-backend.md)).
   화면이 새 백엔드 경로를 부르면 가짜 백엔드에 더한다.
+- 느린 망과 여러 탭에서 가족을 바꾸는 검증: `e2e/`, `pnpm test:e2e`.

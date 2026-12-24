@@ -5,15 +5,12 @@
 "use server";
 
 import {
-  ActionError,
   handleActionError,
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { updateBudgetItem } from "@/services/budget-item/budget-item-service";
 import type { BudgetItem, BudgetItemInput } from "@/types/budget-item";
 import { revalidatePath } from "next/cache";
@@ -26,6 +23,7 @@ import {
 export async function updateBudgetItemAction(
   budgetItemUuid: string,
   data: BudgetItemInput,
+  screenFamilyUuid?: string,
 ): Promise<ActionResult<BudgetItem>> {
   try {
     await requireAuth();
@@ -33,11 +31,7 @@ export async function updateBudgetItemAction(
     const validUuid = parseBudgetItemUuid(budgetItemUuid);
     const validData = parseBudgetItemInput(data);
 
-    // ADR-F25 패턴 A: Single-family — 세션의 가족만 쓴다
-    const familyUuid = await getSelectedFamilyUuid();
-    if (!familyUuid) {
-      throw ActionError.familyNotSelected();
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     const item = await updateBudgetItem(familyUuid, validUuid, validData).catch(
       rethrowBudgetItemConflict,

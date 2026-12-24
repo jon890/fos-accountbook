@@ -6,8 +6,8 @@ import { FAMILY_BACKEND_BASE_URL, SLOW_WEB_BASE_URL } from "./settings";
 const browserDir = resolve(__dirname, "../browser");
 
 /**
- * 느린 망에서만 나는 결함을 재현하는 테스트.
- * 실행: `pnpm exec playwright test --config e2e/playwright.config.ts`
+ * 느린 망과 여러 탭에서만 나는 결함을 재현하는 테스트.
+ * 실행: `pnpm test:e2e`
  *
  * 파일 이름은 *.e2e.ts 다. *.spec.ts 로 두면 Jest 가 함께 집는다.
  */

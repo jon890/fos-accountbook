@@ -4,6 +4,7 @@ import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.entity.FamilyMember;
 import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
+import com.bifos.accountbook.family.domain.value.FamilyMemberRole;
 import com.bifos.accountbook.family.domain.value.FamilyMemberStatus;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
@@ -91,12 +92,13 @@ public class FamilyFixtures {
       Family family = Family.builder().name(name).monthlyBudget(budget).build();
       family = familyRepository.save(family);
 
-      // 가족 멤버 자동 추가
+      // 실제 가족 생성처럼 만든 사람을 OWNER 로 넣는다
       FamilyMember member =
           FamilyMember.builder()
               .uuid(CustomUuid.generate())
               .familyUuid(family.getUuid())
               .userUuid(owner.getUuid())
+              .role(FamilyMemberRole.OWNER)
               .status(FamilyMemberStatus.ACTIVE)
               .build();
       familyMemberRepository.save(member);

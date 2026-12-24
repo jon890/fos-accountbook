@@ -30,8 +30,8 @@
 ```
 [초대자 (OWNER)]
     │
-    ├─ /settings → 가족 관리 탭
-    │   └─ "초대 링크 생성" 클릭
+    ├─ /menu → 「구성원 초대」 (선택 가족의 OWNER 에게만 보인다. 역할을 조회하지 못해도 숨긴다)
+    │   └─ InviteFamilyDialog: 활성 초대 목록과 「새 초대 링크 생성」. 목록 조회와 생성은 백엔드도 OWNER 만 허용한다
     │           └─ createInvitationLinkAction()
     │                   └─ 토큰 생성 (영문 대소문자와 숫자 32자)
     │                   └─ 만료: 72시간
@@ -59,7 +59,7 @@
     │                                           ├─ 기본 가족 없음, 가족 1개 → 그 가족을 기본 가족으로 정하고 /calendar
     │                                           └─ 기본 가족 없음, 가족 여러 개 → 사용자가 고름
 
-[초대 링크 삭제 (OWNER)]
+[초대 링크 삭제 (InviteFamilyDialog)]
     │
     └─ deleteInvitationAction(invitationUuid) — requireAuth + invitationUuid Zod uuid 검증 (ADR-F06) + 선택 가족 (ADR-F25 패턴 C)
             └─ assertInvitationOwnership(familyUuid, invitationUuid): 선택 가족의 활성 초대에 없으면 entityNotFound
@@ -367,15 +367,17 @@ page.tsx 는 `tab` 에 해당하는 목록 하나만 서버에서 조회한다. 
 ## 9. 가족 선택 플로우 (다중 가족)
 
 ```
-[Header의 FamilySelector]
+[헤더의 가족 상자(md+) 또는 가족 전환 시트(모바일)]
     │
-    └─ 가족 드롭다운 클릭
-            └─ getFamiliesAction() → 내 가족 목록
-                    └─ 가족 선택
-                            └─ setDefaultFamilyAction(familyUuid)
-                                    └─ PUT /users/me/profile { defaultFamilyUuid }
-                                            └─ 세션 업데이트 → 전체 페이지 revalidate
+    └─ 가족 선택 → selectFamilyAction(familyUuid)
+            ├─ PUT /users/me/profile { defaultFamilyUuid }
+            ├─ 전용 쿠키에 고른 가족 저장 (ADR-F03)
+            └─ 세션 갱신(refreshSession) → 화면을 새 가족으로 다시 받는다. 주소의 카테고리 필터는 지운다
 ```
+
+- 액션이 성공하면 서버의 선택은 이미 바뀌었다. 세션 갱신이 실패해도 새 가족을 보인다. 액션이 실패하면 이전 가족을 그대로 보이고 알린다.
+- 고른 가족은 탭이 함께 쓴다. 한 탭에서 바꾸면 다른 탭에 알려 화면을 새로 받게 한다.
+- 다른 탭이 화면을 새로 받기 전에 저장하면 화면의 가족과 고른 가족이 다르다. 저장하지 않고 「다른 곳에서 가족을 바꿔 저장하지 않았습니다」 를 알린 뒤, 거래 창을 닫고 지금 가족의 화면을 보인다. 적던 내용은 이전 가족의 카테고리를 쓰므로 옮기지 않는다 ([ADR-F44](adr/ADR-F44-screen-family-check.md)).
 
 ---
 
@@ -522,7 +524,7 @@ App Router 의 segment 경계에서 일관 표시:
 - **전환 대기** ([ADR-F39](adr/ADR-F39-navigation-pending-feedback.md)): 다른 화면으로 가는 링크는 `loading.tsx` 스켈레톤이 바로 뜬다. 클라이언트에서 `useAppRouter` 의 `push`, `replace`, `refresh` 를 호출하면 150ms 뒤 화면 맨 위에 진행 막대가 뜬다. `back` 은 history 이동의 완료 시점을 알 수 없어 제외한다.
   - 같은 화면에서 주소 값만 바꾸는 전환(내역 탭, 필터, 검색, 더 보기, 카테고리 요약 행, 달력 월 이동, 분석 기간)은 바뀔 영역이 `aria-busy="true"` 와 흐림으로 대기를 보인다.
   - 서버 액션 뒤 이동하는 버튼(가족 선택, 가족 전환, 가족 만들기, 초대 수락)은 이동이 끝날 때까지 비활성이고 진행 표시를 유지한다.
-  - 가족 선택, 전환, 만들기와 기본 가족 설정은 세션에 저장된 기본 가족이 바뀐 것을 확인한 뒤에 성공으로 본다. 서버가 세션의 기본 가족으로 거래를 저장하기 때문이다. 확인하지 못하면 이전 가족을 그대로 보이고 실패를 알린다. 가족 만들기는 가족 선택 화면으로 보낸다.
+  - 가족 전환과 기본 가족 설정은 액션이 성공하면 바뀐 것으로 본다. 세션 갱신을 확인하지 못해도 새 가족을 보인다(「9. 가족 선택 플로우」). 가족 선택 화면은 세션이 바뀐 것을 확인한 뒤에 이동하고, 가족 만들기는 확인하지 못하면 가족 선택 화면으로 보낸다.
   - 헤더의 가족 전환 시트는 누르면 바로 열리고, 목록을 받는 동안 행 스켈레톤을 보인다.
 
 `error.tsx` 는 모두 `"use client"` 첫 줄 필수 (App Router 규약). `loading.tsx` 는 Server Component OK.
@@ -658,7 +660,9 @@ Teal 디자인을 적용하고 인라인 style을 제거하며 빈 상태 표시
                 │   └─ 월 예산
                 │
                 ├─ [기본 가족 설정 카드] — radio 선택 + "현재 기본" 배지만
-                │   └─ Save → setDefaultFamilyAction
+                │   └─ Save → setDefaultFamilyAction → 배지를 옮기고 세션 갱신
+                │           ├─ 갱신을 확인하지 못함 → 기본 가족은 바뀌었고, 이전 가족이 보이면 새로고침하라고 알린다
+                │           └─ 저장 응답을 받지 못함 → 바뀌었는지 모르니 새로고침해 확인하라고 알린다
                 │
                 ├─ [가족별 예산 카드]
                 │   └─ 각 row "수정" 클릭 → BudgetEditDialog (responsive)
@@ -718,7 +722,7 @@ Teal 디자인을 적용하고 인라인 style을 제거하며 빈 상태 표시
 
 [/menu] 전체 메뉴 (Server Component, 목록형)
     ├─ 가계부: 카테고리 → /categories, 예산 → /budget, 정기 등록 → /transactions?tab=recurring, 할부 → /transactions?tab=installments
-    ├─ 가족: 가족 전환(Sheet), 구성원 초대(InviteFamilyDialog)
+    ├─ 가족: 가족 전환(Sheet), 구성원 초대(InviteFamilyDialog, OWNER 만)
     ├─ 알림 → /notifications
     └─ 설정 → /settings (프로필, 기본 가족, 예산, 외부 연동)
 ```

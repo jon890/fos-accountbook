@@ -2,7 +2,7 @@
  * 가족마다 자료가 다른 가짜 백엔드.
  *
  * browser/fake-backend.mjs 는 두 번째 가족에 첫 가족과 같은 자료를 주고 어느 가족에 썼는지 남기지 않는다.
- * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래와 카테고리 쓰기를 가족과 함께 기록한다.
+ * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리 쓰기를 가족과 함께 기록한다.
  * 백엔드처럼 다른 가족의 카테고리로 쓰는 요청은 거절한다. 나머지는 그대로 넘긴다.
  */
 import { createServer } from "node:http";
@@ -12,7 +12,7 @@ import { FAMILY_BACKEND_PORT } from "./settings.ts";
 const CATEGORY_PREFIX = "33333333-3333-4333-8333-";
 const SECOND_CATEGORY_PREFIX = "33333333-3333-4333-9333-";
 const createdAt = "2026-01-01T00:00:00.000Z";
-const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories)(?:\/[^/]+)?$/;
+const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes)(?:\/[^/]+)?$/;
 
 let writes = [];
 
@@ -20,7 +20,8 @@ const toSecondFamily = (text) => text
   .replaceAll(FAMILY_UUID, SECOND_FAMILY_UUID)
   .replaceAll(CATEGORY_PREFIX, SECOND_CATEGORY_PREFIX)
   .replaceAll("점심 식사", "두 번째 가족 점심")
-  .replaceAll("10월 월급", "두 번째 가족 월급");
+  .replaceAll("10월 월급", "두 번째 가족 월급")
+  .replaceAll("월세", "두 번째 가족 월세");
 
 function sendJson(response, status, body) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });

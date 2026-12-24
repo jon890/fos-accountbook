@@ -215,7 +215,8 @@ describe("updateExpenseAction", () => {
 
     // Then
     expect(result.success).toBe(false);
-    expect(result.message).toBe("권한이 없습니다.");
+    expect(result.message).toContain("다른 곳에서 가족을 바꿔 저장하지 않았습니다");
+    expect(result.errorCode).toBe("F003");
   });
 
   it("세션에 가족 정보가 없으면 에러를 반환한다", async () => {
@@ -235,7 +236,8 @@ describe("updateExpenseAction", () => {
 
     // Then
     expect(result.success).toBe(false);
-    expect(result.message).toBe("가족 정보를 찾을 수 없습니다.");
+    expect(result.message).toBe("가족이 선택되지 않았습니다. 먼저 가족을 선택해주세요.");
+    expect(result.errorCode).toBe("F002");
   });
 
   it.each([true, false])("excludeFromBudget=%s만 수정해도 서비스 요청에 전달한다", async (excludeFromBudget) => {

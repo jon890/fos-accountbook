@@ -69,7 +69,7 @@ describe("createRecurringIncomeAction", () => {
   it("검증한 입력으로 선택 가족에 등록하고 화면을 다시 조회하게 한다", async () => {
     mockCreate.mockResolvedValue(income);
 
-    const result = await createRecurringIncomeAction(input);
+    const result = await createRecurringIncomeAction(input, "family-1");
 
     expect(result.success).toBe(true);
     expect(mockCreate).toHaveBeenCalledWith("family-1", input);
@@ -81,7 +81,7 @@ describe("createRecurringIncomeAction", () => {
     const result = await createRecurringIncomeAction({
       ...input,
       schedule: { kind: "DAY_OF_MONTH", dayOfMonth: 32 },
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockCreate).not.toHaveBeenCalled();
@@ -90,14 +90,14 @@ describe("createRecurringIncomeAction", () => {
   it("미인증이면 실패하고 API 를 부르지 않는다", async () => {
     mockRequireAuth.mockRejectedValue(new Error("Unauthorized"));
 
-    expect((await createRecurringIncomeAction(input)).success).toBe(false);
+    expect((await createRecurringIncomeAction(input, "family-1")).success).toBe(false);
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("가족을 고르지 않았으면 가족 미선택으로 실패한다", async () => {
     mockFamily.mockResolvedValue(null);
 
-    const result = await createRecurringIncomeAction(input);
+    const result = await createRecurringIncomeAction(input, "family-1");
 
     expect(result.success).toBe(false);
     expect(!result.success && result.error.code).toBe(ErrorCode.FAMILY_NOT_SELECTED);

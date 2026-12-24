@@ -36,10 +36,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
+import {
+  closeOnFamilyMismatch,
+  toRecurringFailure,
+} from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
+import type { WithErrorCode } from "@/actions/_form-state";
 import type { ActionResult } from "@/lib/errors/action-error";
 import type { UpdateExpenseFormState, Expense } from "@/types/expense";
 import type { UpdateIncomeFormState, Income } from "@/types/income";
@@ -62,18 +67,18 @@ interface EditTransactionDialogProps {
 }
 
 // recurring update action 시그니처 비호환 처리용 공용 FormState
-type FormState = {
+type FormState = WithErrorCode<{
   success: boolean;
   errors: Record<string, string[]>;
   message: string;
-};
+}>;
 
-const initialExpenseState: UpdateExpenseFormState = {
+const initialExpenseState: WithErrorCode<UpdateExpenseFormState> = {
   message: "",
   errors: {},
   success: false,
 };
-const initialIncomeState: UpdateIncomeFormState = {
+const initialIncomeState: WithErrorCode<UpdateIncomeFormState> = {
   message: "",
   errors: {},
   success: false,
@@ -121,14 +126,14 @@ async function updateRecurringWrapper(
     }
     return { success: false, errors, message: "" };
   }
-  const result = await updateRecurringExpenseAction(uuid, parsed.data);
+  const result = await updateRecurringExpenseAction(
+    uuid,
+    parsed.data,
+    String(fd.get("familyUuid") ?? ""),
+  );
   return result.success
     ? { success: true, errors: {}, message: "고정지출이 수정되었습니다" }
-    : {
-        success: false,
-        errors: { _form: [result.error.message ?? "수정 실패"] },
-        message: "",
-      };
+    : toRecurringFailure(result.error, "수정 실패");
 }
 
 export function EditTransactionDialog({
@@ -225,16 +230,20 @@ function EditTransactionDialogBody({
     recurring?.dayOfMonth,
   );
 
+  const closeDialog = () => onOpenChange(false);
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
-    updateExpenseAction,
+    closeOnFamilyMismatch(updateExpenseAction, closeDialog),
     initialExpenseState,
   );
   const [incomeState, incomeFormAction, isIncomePending] = useActionState(
-    updateIncomeAction,
+    closeOnFamilyMismatch(updateIncomeAction, closeDialog),
     initialIncomeState,
   );
   const [recurringState, recurringFormAction, isRecurringPending] =
-    useActionState(updateRecurringWrapper, initialFormState);
+    useActionState(
+      closeOnFamilyMismatch(updateRecurringWrapper, closeDialog),
+      initialFormState,
+    );
 
   useEffect(() => {
     let cancelled = false;
@@ -373,26 +382,18 @@ function EditTransactionDialogBody({
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
       <fieldset disabled={isPending} className="contents">
         <div className="space-y-5 overflow-y-auto min-h-0 flex-1 px-5 py-4 md:p-0">
+          {/* 창을 연 채 화면이 다른 가족으로 바뀌어도 고치는 거래의 가족을 보낸다 */}
+          <input
+            type="hidden"
+            name="familyUuid"
+            value={transaction.familyUuid}
+          />
           {/* type-specific hidden fields */}
           {type === "expense" && (
-            <>
-              <input
-                type="hidden"
-                name="expenseUuid"
-                value={transaction.uuid}
-              />
-              {familyUuid && (
-                <input type="hidden" name="familyUuid" value={familyUuid} />
-              )}
-            </>
+            <input type="hidden" name="expenseUuid" value={transaction.uuid} />
           )}
           {type === "income" && (
-            <>
-              <input type="hidden" name="incomeUuid" value={transaction.uuid} />
-              {familyUuid && (
-                <input type="hidden" name="familyUuid" value={familyUuid} />
-              )}
-            </>
+            <input type="hidden" name="incomeUuid" value={transaction.uuid} />
           )}
           {type === "recurring" && (
             <input type="hidden" name="uuid" value={transaction.uuid} />

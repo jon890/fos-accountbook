@@ -66,17 +66,24 @@ export function SettingsPageClient({
         toast.error(result.error.message);
         return;
       }
-      if (!(await refreshSession(selectedFamily))) {
-        toast.error("기본 가족 설정에 실패했습니다");
-        return;
-      }
 
+      // 액션이 성공하면 서버는 이미 새 가족으로 저장한다. 세션 갱신이 실패했다고 이전 가족을 보이면 화면과 저장이 어긋난다
       setCurrentDefaultFamily(selectedFamily);
-      toast.success("기본 가족이 설정되었습니다");
+      if (await refreshSession(selectedFamily).catch(() => false)) {
+        toast.success("기본 가족이 설정되었습니다");
+      } else {
+        toast.error(
+          "기본 가족은 바꿨지만 화면을 갱신하지 못했습니다. 이전 가족이 보이면 새로고침해 주세요."
+        );
+      }
       router.refresh();
     } catch (error) {
       console.error("Failed to set default family:", error);
-      toast.error("기본 가족 설정에 실패했습니다");
+      // 응답을 못 받았어도 서버는 가족을 바꿨을 수 있다. 화면을 서버의 선택에 맞춘다
+      toast.error(
+        "기본 가족이 바뀌었는지 확인하지 못했습니다. 새로고침해 지금 가족을 확인해 주세요."
+      );
+      router.refresh();
     } finally {
       setIsSaving(false);
     }

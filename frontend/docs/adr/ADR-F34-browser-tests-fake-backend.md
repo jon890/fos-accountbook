@@ -13,4 +13,4 @@
 - **결과**:
   - 얻는 것: 로그인 뒤 화면을 폭별로 열어 `boundingBox()` 와 `getComputedStyle()` 로 여백을 숫자로 확인한다. 백엔드 없이 PR 마다 돈다.
   - 감당할 것: 가짜 백엔드 응답은 백엔드 계약을 손으로 따라 쓴 것이라 계약이 바뀌면 함께 고쳐야 한다. 가짜 백엔드가 모르는 경로를 받으면 테스트를 실패시켜, 화면이 새 API 를 부르기 시작한 것을 놓치지 않는다.
-- **적용 범위**: `frontend/browser/`, `.github/workflows/frontend-ci.yml` 의 browser job.
+- **적용 범위**: `frontend/browser/`, `.github/workflows/frontend-ci.yml` 의 browser job. `frontend/e2e/` 와 e2e job 도 같은 가짜 백엔드와 세션을 쓴다.

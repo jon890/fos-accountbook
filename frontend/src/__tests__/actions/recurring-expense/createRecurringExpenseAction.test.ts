@@ -73,7 +73,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(true);
     expect(mockCreateRecurringExpense).toHaveBeenCalledWith("family-1", {
@@ -92,7 +92,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 29,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockCreateRecurringExpense).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 0,
       dayOfMonth: 15,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockCreateRecurringExpense).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockRequireAuth).toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockCreateRecurringExpense).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockCreateRecurringExpense).toHaveBeenCalled();

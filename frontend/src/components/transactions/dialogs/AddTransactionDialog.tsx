@@ -22,10 +22,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useScreenFamily } from "@/components/families/screen-family";
+import {
+  closeOnFamilyMismatch,
+  toRecurringFailure,
+} from "@/components/transactions/dialogs/family-mismatch";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTransactionSheetViewport } from "@/hooks/useTransactionSheetViewport";
 import { toLocalDateInput } from "@/lib/utils/format";
+import type { WithErrorCode } from "@/actions/_form-state";
 import type { CreateExpenseFormState } from "@/types/expense";
 import type { CreateIncomeFormState } from "@/types/income";
 import type { CategoryResponse } from "@/types/category";
@@ -44,18 +50,18 @@ interface AddTransactionDialogProps {
 }
 
 // recurring action 시그니처 비호환 처리용 공용 FormState
-type FormState = {
+type FormState = WithErrorCode<{
   success: boolean;
   errors: Record<string, string[]>;
   message: string;
-};
+}>;
 
-const initialExpenseState: CreateExpenseFormState = {
+const initialExpenseState: WithErrorCode<CreateExpenseFormState> = {
   message: "",
   errors: {},
   success: false,
 };
-const initialIncomeState: CreateIncomeFormState = {
+const initialIncomeState: WithErrorCode<CreateIncomeFormState> = {
   message: "",
   errors: {},
   success: false,
@@ -93,14 +99,13 @@ async function createRecurringWrapper(
     }
     return { success: false, errors, message: "" };
   }
-  const result = await createRecurringExpenseAction(parsed.data);
+  const result = await createRecurringExpenseAction(
+    parsed.data,
+    String(fd.get("familyUuid") ?? ""),
+  );
   return result.success
     ? { success: true, errors: {}, message: "정기 지출이 등록되었습니다" }
-    : {
-        success: false,
-        errors: { _form: [result.error?.message ?? "등록 실패"] },
-        message: "",
-      };
+    : toRecurringFailure(result.error, "등록 실패");
 }
 
 type RecurringKind = "expense" | "income";
@@ -137,14 +142,13 @@ async function createRecurringIncomeWrapper(
     }
     return { success: false, errors, message: "" };
   }
-  const result = await createRecurringIncomeAction(parsed.data);
+  const result = await createRecurringIncomeAction(
+    parsed.data,
+    String(fd.get("familyUuid") ?? ""),
+  );
   return result.success
     ? { success: true, errors: {}, message: "정기 수입이 등록되었습니다" }
-    : {
-        success: false,
-        errors: { _form: [result.error?.message ?? "등록 실패"] },
-        message: "",
-      };
+    : toRecurringFailure(result.error, "등록 실패");
 }
 
 export function AddTransactionDialog({
@@ -213,6 +217,14 @@ function AddTransactionDialogBody({
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
 
+  // 입력한 내용은 창을 연 때의 가족 것이다. 그 뒤 화면이 다른 가족으로 바뀌어도 처음 가족을 보내 서버가 거절하게 한다
+  const screenFamilyUuid = useScreenFamily();
+  const [familyUuid, setFamilyUuid] = useState(screenFamilyUuid);
+  if (familyUuid === null && screenFamilyUuid !== null) {
+    setFamilyUuid(screenFamilyUuid);
+  }
+  const closeDialog = () => onOpenChange(false);
+
   // 공용 필드
   const [amount, setAmount] = useState(0);
   const [categoryUuid, setCategoryUuid] = useState<string | null>(null);
@@ -229,17 +241,23 @@ function AddTransactionDialogBody({
   const [lastDay, setLastDay] = useState(false);
 
   const [expenseState, expenseFormAction, isExpensePending] = useActionState(
-    createExpenseAction,
+    closeOnFamilyMismatch(createExpenseAction, closeDialog),
     initialExpenseState,
   );
   const [incomeState, incomeFormAction, isIncomePending] = useActionState(
-    createIncomeAction,
+    closeOnFamilyMismatch(createIncomeAction, closeDialog),
     initialIncomeState,
   );
   const [recurringState, recurringFormAction, isRecurringPending] =
-    useActionState(createRecurringWrapper, initialFormState);
+    useActionState(
+      closeOnFamilyMismatch(createRecurringWrapper, closeDialog),
+      initialFormState,
+    );
   const [recurringIncomeState, recurringIncomeFormAction, isRecurringIncomePending] =
-    useActionState(createRecurringIncomeWrapper, initialFormState);
+    useActionState(
+      closeOnFamilyMismatch(createRecurringIncomeWrapper, closeDialog),
+      initialFormState,
+    );
 
   useEffect(() => {
     let cancelled = false;
@@ -351,6 +369,7 @@ function AddTransactionDialogBody({
 
   return (
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+      <input type="hidden" name="familyUuid" value={familyUuid ?? ""} />
       <fieldset disabled={isPending} className="contents">
         <div className="space-y-5 overflow-y-auto min-h-0 flex-1 px-5 py-4 md:p-0">
           {/* 3 segmented 토글 */}

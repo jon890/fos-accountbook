@@ -1,9 +1,9 @@
 "use server";
 
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { toFormFailure, type WithErrorCode } from "@/actions/_form-state";
+import { ActionError } from "@/lib/errors";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
+import { requireScreenFamily } from "@/lib/server/auth/screen-family";
 import { updateExpense } from "@/services/expense/expense-service";
 import type { UpdateExpenseFormState } from "@/types/expense";
 import { revalidateTransactionPaths } from "@/lib/server/revalidate-transaction-paths";
@@ -21,9 +21,9 @@ const updateExpenseSchema = z.object({
 });
 
 export async function updateExpenseAction(
-  prevState: UpdateExpenseFormState,
+  prevState: WithErrorCode<UpdateExpenseFormState>,
   formData: FormData
-): Promise<UpdateExpenseFormState> {
+): Promise<WithErrorCode<UpdateExpenseFormState>> {
   try {
     await requireAuth();
 
@@ -49,16 +49,10 @@ export async function updateExpenseAction(
       };
     }
 
-    const { expenseUuid, familyUuid, amount, description, categoryId, date, excludeFromBudget } =
+    const { expenseUuid, familyUuid: screenFamilyUuid, amount, description, categoryId, date, excludeFromBudget } =
       validatedFields.data;
 
-    const sessionFamilyUuid = await getSelectedFamilyUuid();
-    if (!sessionFamilyUuid) {
-      return { success: false, message: "가족 정보를 찾을 수 없습니다.", errors: {} };
-    }
-    if (familyUuid !== sessionFamilyUuid) {
-      return { success: false, message: "권한이 없습니다.", errors: {} };
-    }
+    const familyUuid = await requireScreenFamily(screenFamilyUuid);
 
     const hasExpenseChanges =
       Boolean(categoryId) ||
@@ -84,7 +78,10 @@ export async function updateExpenseAction(
     revalidateTransactionPaths();
 
     return { success: true, message: "지출이 수정되었습니다" };
-  } catch {
+  } catch (error) {
+    if (error instanceof ActionError) {
+      return { ...toFormFailure(error, error.message), errors: {} };
+    }
     return {
       success: false,
       message: "지출 수정 중 오류가 발생했습니다. 다시 시도해주세요.",

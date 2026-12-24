@@ -92,7 +92,7 @@ wrapper 가 `next/dynamic` 의 `ssr: false` 로 본체를 지연 로드해 recha
 ```
 Action
   └─ requireAuth()                    세션 없으면 에러 반환 (리다이렉트 안 함)
-       └─ getSelectedFamilyUuid()     JWT에 캐싱된 defaultFamilyUuid 반환
+       └─ getSelectedFamilyUuid()     전용 쿠키에 고른 가족, 없으면 JWT에 캐싱된 defaultFamilyUuid 반환 (ADR-F03)
 ```
 
 **규칙**: Action 은 `redirect()` 를 부르지 않는다. `redirect()` 는 예외를 던지므로 Action 의 `catch` 가 삼켜 내부 문구가 사용자에게 보이고, 시트에 적던 입력도 사라진다. 이동은 Page 와 `proxy.ts` 가 맡는다.
@@ -117,6 +117,7 @@ src/
 ```
 
 `src/` 밖의 `browser/` 는 Playwright 브라우저 테스트다. 테스트 설정, 가짜 백엔드, 세션 쿠키를 만드는 fixture, 화면별 `*.spec.ts` 를 둔다([ADR-F34](adr/ADR-F34-browser-tests-fake-backend.md)).
+`e2e/` 는 같은 서버 앞에 응답을 늦추는 프록시를 두고, 가족을 바꾸는 중의 화면과 저장을 확인한다.
 
 ---
 

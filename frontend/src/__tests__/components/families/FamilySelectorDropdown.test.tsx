@@ -18,9 +18,10 @@ jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 import { getFamiliesAction } from "@/actions/family/get-families-action";
 import { getSelectedFamilyAction } from "@/actions/family/get-selected-family-action";
 import { selectFamilyAction } from "@/actions/family/select-family-action";
+import { useScreenFamily } from "@/components/families/screen-family";
 import { FamilySelectorDropdown } from "@/components/families/FamilySelectorDropdown";
 import { useAppRouter } from "@/lib/client/navigation";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
@@ -140,6 +141,27 @@ describe("FamilySelectorDropdown", () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith("/transactions?tab=expenses");
     });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("화면을 그린 가족을 알리고, 다른 탭이 바꾼 가족의 화면을 받으면 이전 가족의 카테고리 필터를 지운다", async () => {
+    window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    const { result: screenFamily } = renderHook(() => useScreenFamily());
+
+    const view = render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
+    await screen.findByRole("combobox", { name: "가족 선택" });
+    expect(screenFamily.current).toBe("family-1");
+    expect(router.replace).not.toHaveBeenCalled();
+
+    // 저장을 거절한 응답은 이 탭이 전환하지 않아도 헤더의 가족을 바꾼다
+    jest.mocked(getSelectedFamilyAction).mockResolvedValue({ success: true, data: "family-2" });
+    view.rerender(<FamilySelectorDropdown selectedFamilyUuid="family-2" />);
+    expect(await screen.findByText("다른 가족")).toBeInTheDocument();
+
+    expect(screenFamily.current).toBe("family-2");
+    expect(router.replace).toHaveBeenCalledWith("/transactions?tab=expenses");
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 

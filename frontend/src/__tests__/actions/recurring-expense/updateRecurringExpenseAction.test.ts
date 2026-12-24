@@ -69,7 +69,7 @@ describe("updateRecurringExpenseAction", () => {
     const result = await updateRecurringExpenseAction("recurring-1", {
       name: "유튜브 프리미엄",
       amount: 14900,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(true);
     expect(mockUpdateRecurringExpense).toHaveBeenCalledWith(
@@ -84,7 +84,7 @@ describe("updateRecurringExpenseAction", () => {
   it("uuid 빈 값이면 실패, service 미호출", async () => {
     const result = await updateRecurringExpenseAction("", {
       name: "유튜브 프리미엄",
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockUpdateRecurringExpense).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe("updateRecurringExpenseAction", () => {
 
     const result = await updateRecurringExpenseAction("recurring-1", {
       dayOfMonth: 10,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(true);
     expect(mockUpdateRecurringExpense).toHaveBeenCalledWith(
@@ -108,7 +108,7 @@ describe("updateRecurringExpenseAction", () => {
   it("dayOfMonth 29이면 Zod 검증 실패", async () => {
     const result = await updateRecurringExpenseAction("recurring-1", {
       dayOfMonth: 29,
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockUpdateRecurringExpense).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("updateRecurringExpenseAction", () => {
 
     const result = await updateRecurringExpenseAction("recurring-1", {
       name: "유튜브 프리미엄",
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockRequireAuth).toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe("updateRecurringExpenseAction", () => {
 
     const result = await updateRecurringExpenseAction("recurring-1", {
       name: "유튜브 프리미엄",
-    });
+    }, "family-1");
 
     expect(result.success).toBe(false);
     expect(mockUpdateRecurringExpense).not.toHaveBeenCalled();
