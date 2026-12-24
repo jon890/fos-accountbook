@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { EditCategoryDialog } from "@/app/(authenticated)/categories/_components/EditCategoryDialog";
 import { updateCategoryAction } from "@/actions/category/update-category-action";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { toast } from "sonner";
 
 jest.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: jest.fn(),
@@ -100,8 +101,30 @@ describe("EditCategoryDialog", () => {
         mockCategory.uuid,
         expect.objectContaining({
           excludeFromBudget: false,
-        })
+        }),
+        mockCategory.familyUuid,
       );
     });
+  });
+
+  it("가족이 달라 거절되면 알리고 창을 닫는다", async () => {
+    const message = "다른 곳에서 가족을 바꿔 저장하지 않았습니다";
+    jest.mocked(updateCategoryAction).mockResolvedValue({ success: false, error: { code: "F003", message } });
+    const user = userEvent.setup();
+    render(
+      <EditCategoryDialog
+        open={true}
+        onOpenChange={mockOnOpenChange}
+        category={mockCategory}
+        onSuccess={mockOnSuccess}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "수정" }));
+
+    await waitFor(() => expect(mockOnOpenChange).toHaveBeenCalledWith(false));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(message);
+    expect(mockOnSuccess).not.toHaveBeenCalled();
   });
 });

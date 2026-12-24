@@ -5,6 +5,8 @@ import {
   endRecurringIncomeAction,
   updateRecurringIncomeAction,
 } from "@/actions/recurring-income";
+import { useFamilyAtOpen } from "@/components/families/screen-family";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -89,6 +91,7 @@ function EditRecurringIncomeBody({
   onOpenChange: (open: boolean) => void;
 }) {
   const initial = recurringIncome;
+  const familyAtOpen = useFamilyAtOpen();
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [name, setName] = useState(initial.name);
@@ -156,11 +159,11 @@ function EditRecurringIncomeBody({
     }
     setIsSaving(true);
     try {
-      const result = await updateRecurringIncomeAction(initial.uuid, changes);
+      const result = await updateRecurringIncomeAction(initial.uuid, changes, familyAtOpen);
       if (result.success) {
         toast.success("정기 수입이 수정되었습니다");
         onOpenChange(false);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
       }
     } catch {
