@@ -53,12 +53,24 @@ export function AnalyticsClient({
   initialBreakdown,
   initialTrend,
 }: AnalyticsClientProps) {
-  const [year, setYear] = useState(initialYear);
-  const [month, setMonth] = useState(initialMonth);
-  const [stats, setStats] = useState(initialStats);
-  const [dailyStats, setDailyStats] = useState(initialDailyStats);
-  const [expenses, setExpenses] = useState(initialExpenses);
-  const [totalElements, setTotalElements] = useState(initialTotalElements);
+  const initialView = {
+    year: initialYear,
+    month: initialMonth,
+    stats: initialStats,
+    dailyStats: initialDailyStats,
+    expenses: initialExpenses,
+    totalElements: initialTotalElements,
+  };
+  const [view, setView] = useState(initialView);
+  // 거래를 추가하면 서버가 이번 달 값을 새로 내려준다. 이번 달을 보고 있으면 새 값으로 바꾸고, 지난달이면 그대로 둔다
+  const [syncedDailyStats, setSyncedDailyStats] = useState(initialDailyStats);
+  if (initialDailyStats !== syncedDailyStats) {
+    setSyncedDailyStats(initialDailyStats);
+    if (view.year === initialYear && view.month === initialMonth) {
+      setView(initialView);
+    }
+  }
+  const { year, month, stats, dailyStats, expenses, totalElements } = view;
   const [isPending, setIsPending] = useState(false);
   const isNavigationPending = useNavigationPending();
   const isBusy = isPending || isNavigationPending;
@@ -95,16 +107,20 @@ export function AnalyticsClient({
           isNewCurrentMonth ? getDashboardStatsAction() : Promise.resolve(null),
         ]);
 
-        setYear(newYear);
-        setMonth(newMonth);
-        setDailyStats(daily.success ? daily.data : []);
-        setExpenses(exps.success ? exps.data.items : []);
-        setTotalElements(exps.success ? exps.data.totalElements : 0);
-        if (isNewCurrentMonth) {
-          setStats(dashboardStats && dashboardStats.success ? dashboardStats.data : null);
-        } else {
-          setStats(null);
+        // 실패를 빈 값으로 바꾸면 쓴 돈이 0원으로 보인다. 보던 달을 그대로 두고 알린다
+        if (!daily.success || !exps.success || (dashboardStats && !dashboardStats.success)) {
+          toast.error("데이터를 불러오는데 실패했습니다.");
+          return;
         }
+
+        setView({
+          year: newYear,
+          month: newMonth,
+          stats: dashboardStats ? dashboardStats.data : null,
+          dailyStats: daily.data,
+          expenses: exps.data.items,
+          totalElements: exps.data.totalElements,
+        });
       } catch {
         toast.error("데이터를 불러오는데 실패했습니다.");
       } finally {
