@@ -94,6 +94,8 @@ export function AmountInput({
           className="sr-only"
           aria-label="금액 직접 입력"
           min={0}
+          // 소수로 기록된 금액도 고치지 않은 채 저장할 수 있게 한다
+          step="any"
         />
       </div>
 

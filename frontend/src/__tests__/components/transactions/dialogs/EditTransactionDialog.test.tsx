@@ -817,6 +817,23 @@ describe("EditTransactionDialog", () => {
     });
   });
 
+  it.each([
+    ["지출", "expense", { ...mockExpense, amount: 155610.5, netAmount: 155610.5 }, mockUpdateExpense],
+    [
+      "고정지출",
+      "recurring",
+      { ...mockRecurring, categoryUuid: "a1b2c3d4-e5f6-4890-abcd-ef1234567890", amount: 155610.5 },
+      mockUpdateRecurring,
+    ],
+  ] as const)("소수 금액인 %s도 금액을 그대로 둔 채 저장할 수 있다", async (label, type, transaction, update) => {
+    update.mockResolvedValueOnce({ success: true, message: "", errors: {}, data: undefined } as never);
+    render(<EditTransactionDialog open onOpenChange={onOpenChange} type={type} transaction={transaction} />);
+    await screen.findByRole("radio", { name: "식비" });
+
+    await userEvent.setup().click(screen.getByRole("button", { name: `${label} 수정` }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  });
+
   describe("환급", () => {
     // 한국 시간 2026-12-06 00:30. UTC 로는 아직 12월 5일이다
     const now = new Date("2026-12-05T15:30:00Z");

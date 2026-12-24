@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { BACKEND_BASE_URL } from "./settings";
+import { BACKEND_BASE_URL, FAMILY_UUID } from "./settings";
 
 const surface = '[data-slot="dialog-content"], [data-slot="sheet-content"]';
 
@@ -60,3 +60,25 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await row.innerText()).toBe(rowBefore);
   });
 }
+
+test("결제 금액이 소수인 지출도 환급을 적어 저장하고, 저장에 실패하면 적은 환급이 칸에 남는다", async ({ page, request }) => {
+  const expensesPath = `${BACKEND_BASE_URL}/api/v1/families/${FAMILY_UUID}/expenses`;
+  const { data } = await (await request.get(expensesPath)).json();
+  const lunch = data.items.find((item: { description: string }) => item.description === "점심 식사");
+  await request.put(`${expensesPath}/${lunch.uuid}`, { data: { amount: 155610.5 } });
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: /점심 식사/ }).click();
+  const refundInput = page.getByLabel("환급받은 금액(선택)");
+  await refundInput.fill("10000");
+
+  // Enter 는 숫자 칸에 포커스를 둔 채 저장한다. 실패 뒤 폼이 초기화돼도 칸이 비지 않아야 한다
+  await request.post(`${BACKEND_BASE_URL}/__test/reject-expense-update`);
+  await refundInput.press("Enter");
+  await expect(page.getByText("환급액은 결제 금액보다 클 수 없습니다")).toBeVisible();
+  await expect(refundInput).toHaveValue("10000");
+
+  await page.getByRole("button", { name: "지출 수정" }).click();
+  await expect(page.getByRole("heading", { name: "지출 수정" })).toHaveCount(0);
+  const writes = await (await request.get(`${BACKEND_BASE_URL}/__test/created-transactions`)).json();
+  expect(writes.at(-1).body).toMatchObject({ amount: 155610.5, refundAmount: 10000 });
+});
