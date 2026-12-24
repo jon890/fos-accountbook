@@ -1180,4 +1180,35 @@ class DashboardControllerTest extends AbstractControllerTest {
             .build();
     return incomeRepository.save(income);
   }
+
+  @Test
+  @DisplayName("카테고리별 요약은 종료일 23:59:59 뒤 밀리초 지출을 넣고 다음 날 0시 지출은 뺀다")
+  void getCategoryExpenseSummary_EndDateCoversWholeLastDay() throws Exception {
+    Family family = fixtures.getDefaultFamily();
+    Category category = fixtures.categories.category(family).build();
+    fixtures
+        .expenses
+        .expense(family, category)
+        .amount(BigDecimal.valueOf(1000))
+        .date(LocalDateTime.of(2026, 3, 31, 23, 59, 59, 500_000_000))
+        .build();
+    fixtures
+        .expenses
+        .expense(family, category)
+        .amount(BigDecimal.valueOf(20))
+        .date(LocalDateTime.of(2026, 4, 1, 0, 0))
+        .build();
+
+    mockMvc
+        .perform(
+            get(
+                    "/api/v1/families/{familyUuid}/dashboard/expenses/by-category",
+                    family.getUuid().getValue())
+                .param("startDate", "2026-03-01")
+                .param("endDate", "2026-03-31"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.totalExpense").value(1000))
+        .andExpect(jsonPath("$.data.categoryStats.length()").value(1))
+        .andExpect(jsonPath("$.data.categoryStats[0].totalAmount").value(1000));
+  }
 }

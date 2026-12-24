@@ -48,8 +48,8 @@ public class ExpenseSummarySearchRequest {
       try {
         // 날짜만 있는 경우 파싱
         LocalDate date = LocalDate.parse(dateStr);
-        // 시작일: 00:00:00, 종료일: 23:59:59
-        return isStartDate ? date.atStartOfDay() : date.atTime(23, 59, 59);
+        // 시작일: 00:00:00, 종료일: 23:59:59.999. 종료 시각은 조회에 포함되고 지출 날짜는 밀리초까지 저장된다
+        return isStartDate ? date.atStartOfDay() : date.atTime(23, 59, 59, 999_000_000);
       } catch (DateTimeParseException ex) {
         throw new IllegalArgumentException("날짜 형식이 올바르지 않습니다: " + dateStr);
       }
