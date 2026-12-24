@@ -577,6 +577,7 @@ export class AccountbookTools {
     const categories = await this.categories(root);
     const names = new Map(categories.map((item) => [item.uuid, item.name]));
     const budgetExcluded = new Map(categories.map((item) => [item.uuid, item.excludeFromBudget]));
+    // 목록 파일(JSONL)의 칸이다. 칸의 뜻은 docs/contracts/mcp-tools.md 「목록 파일」이 갖고, 스킬의 계산 스크립트가 이 칸을 읽는다.
     const columns = [
       "uuid",
       "date",
