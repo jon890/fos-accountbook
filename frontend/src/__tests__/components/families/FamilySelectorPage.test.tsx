@@ -22,6 +22,7 @@ import { getFamiliesAction } from "@/actions/family/get-families-action";
 import { setDefaultFamilyAction } from "@/actions/user/set-default-family-action";
 import { getUserProfileAction } from "@/actions/user/get-user-profile-action";
 import { FamilySelectorPage } from "@/components/families/FamilySelectorPage";
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
 import { useAppRouter } from "@/lib/client/navigation";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -158,6 +159,20 @@ describe("FamilySelectorPage", () => {
       expect(toast.error).toHaveBeenCalledWith("가족 선택에 실패했습니다.");
     });
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("가족을 고른 뒤 화면 새로 받기만 실패하면 선택 실패로 알리지 않고 달력으로 보낸다", async () => {
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(setDefaultFamilyAction).mockResolvedValue({ success: true, data: undefined });
+    jest.mocked(refreshFamilyViewsAction).mockRejectedValueOnce(new Error("network"));
+
+    render(<FamilySelectorPage />);
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith("/calendar");
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

@@ -16,6 +16,7 @@ jest.mock("sonner", () => ({
 
 import { createFamilyAction } from "@/actions/family/create-family-action";
 import CreateFamilyPage from "@/app/(authenticated)/families/create/page";
+import { refreshFamilyViewsAction } from "@/actions/family/refresh-family-views-action";
 import { useAppRouter } from "@/lib/client/navigation";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -104,6 +105,27 @@ describe("CreateFamilyPage", () => {
     await waitFor(() => {
       expect(router.push).toHaveBeenCalledWith("/families/select");
     });
+  });
+
+  it("가족을 만든 뒤 화면 새로 받기만 실패하면 생성 성공으로 알리고 이동한다", async () => {
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
+    jest.mocked(createFamilyAction).mockResolvedValue({
+      success: true,
+      data: { uuid: "family-1", name: "우리 가족" },
+    });
+    jest.mocked(refreshFamilyViewsAction).mockRejectedValueOnce(new Error("network"));
+    render(<CreateFamilyPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("가족 이름"), "우리 가족");
+    await user.click(screen.getByRole("button", { name: "가족 만들기" }));
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith("/families/select");
+    });
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

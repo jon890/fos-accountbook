@@ -29,7 +29,8 @@ export function FamilySelectorPage() {
           return;
         }
 
-        await refreshFamilyViewsAction();
+        // 가족은 이미 골랐다. 화면을 새로 받지 못해도 선택 실패로 알리지 않는다
+        await refreshFamilyViewsAction().catch(() => undefined);
         router.push("/calendar");
       } catch {
         toast.error("가족 선택에 실패했습니다.");
