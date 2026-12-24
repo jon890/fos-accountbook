@@ -21,6 +21,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+/** 매달 정한 날에 지출을 만드는 설정. 고치면 다음 생성부터 새 값을 쓴다 (ADR-B13). */
 @Entity
 @Table(
     name = "recurring_expenses",
@@ -48,6 +49,7 @@ public class RecurringExpense {
   @Column(name = "category_uuid", nullable = false, length = 36)
   private String categoryUuid;
 
+  /** 처음 등록한 사람. 자동으로 만든 지출의 등록자가 된다. */
   @Column(name = "user_uuid", nullable = false, length = 36)
   private String userUuid;
 
@@ -57,6 +59,7 @@ public class RecurringExpense {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;
 
+  /** 1~28. 달마다 없는 날이 생기지 않게 29~31 은 받지 않는다. */
   @Column(name = "day_of_month", nullable = false, columnDefinition = "TINYINT")
   private int dayOfMonth;
 

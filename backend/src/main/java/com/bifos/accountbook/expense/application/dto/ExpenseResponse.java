@@ -17,7 +17,10 @@ public class ExpenseResponse {
 
   private String uuid;
   private String familyUuid;
+
+  /** 등록한 사용자. 이름과 사진은 담지 않는다. 화면이 구성원 목록에서 찾고, 가족을 떠난 구성원은 목록에 없다. */
   private String userUuid;
+
   private String categoryUuid;
   private CategoryInfo category;
   private BigDecimal amount;

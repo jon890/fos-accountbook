@@ -23,6 +23,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+/** 매달 정한 날에 수입을 만드는 설정. 종료해도 행은 ENDED 로 남는다 (ADR-B28). */
 @Entity
 @Table(
     name = "recurring_incomes",
@@ -46,6 +47,7 @@ public class RecurringIncome {
   @Column(name = "category_uuid", nullable = false, length = 36)
   private CustomUuid categoryUuid;
 
+  /** 처음 등록한 사람. 자동으로 만든 수입의 등록자가 된다. */
   @Column(name = "user_uuid", nullable = false, length = 36, updatable = false)
   private CustomUuid userUuid;
 
@@ -55,9 +57,11 @@ public class RecurringIncome {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;
 
+  /** 1~31 은 지정일, 0 은 말일이다. */
   @Column(name = "day_of_month", nullable = false, columnDefinition = "TINYINT")
   private int dayOfMonth;
 
+  /** 지금 일정을 적용하기 시작하는 한국 업무 날짜. 등록하거나 일정을 바꾼 다음 날이다. */
   @Column(name = "effective_from", nullable = false)
   private LocalDate effectiveFrom;
 

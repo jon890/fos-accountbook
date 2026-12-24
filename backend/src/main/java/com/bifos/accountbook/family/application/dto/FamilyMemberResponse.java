@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/** 가족의 활성 구성원 한 명. 목록은 가입 시각 오름차순이다. name 과 image 는 null 일 수 있다. */
 @Getter
 @Builder
 @NoArgsConstructor
