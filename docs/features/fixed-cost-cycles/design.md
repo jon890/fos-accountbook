@@ -125,10 +125,10 @@ ALTER TABLE recurring_expenses
 
 ### MCP
 
-- `list_recurring_expenses` 가 새 항목 필드와 `pendingConfirmations` 를 내보낸다. 항목 스키마의 `dayOfMonth` 는 0~31 로 넓혀, 되돌린 백엔드가 0 을 주어도 목록 전체가 실패하지 않게 한다. 새 필드가 없는 응답도 읽는다.
+- `list_recurring_expenses` 가 새 항목 필드와 `pendingConfirmations` 를 내보낸다. 항목 스키마의 `dayOfMonth` 는 0~31 로 넓혀, 되돌린 백엔드가 0 을 주어도 목록 전체가 실패하지 않게 한다. 새 필드가 없는 응답도 읽는다. 이때 항목의 새 필드는 기본값이 아니라 `null`(모름)로, 확인 대기는 빈 목록으로 내보낸다.
 - `update_recurring_expense` 에 `dayOfMonth` 1~31, `lastDay`, `payMonths`, `recordMode` 를 더한다.
 - 새 도구 `confirm_recurring_expense` 는 `recurringExpenseUuid`, `yearMonth`, `amount`, 선택 `date`, `confirmed: true` 를 받는다. 위험도와 승인 값은 `create_expense` 와 같게 둔다.
-- `SKILL.md` 에 고정비를 냈다는 말이면 확인 대기를 먼저 찾아 이 도구로 기록하라고 적는다. 대기가 없으면 그 항목의 `monthStatus` 를 보고, `RECORDED` 면 이미 기록했다고 알리고 새로 등록하지 않는다. 가족이 먼저 확인한 고정비를 한 번 더 적지 않게 하려는 것이다.
+- `SKILL.md` 에 고정비를 냈다는 말이면 확인 대기를 먼저 찾아 이 도구로 기록하라고 적는다. 대기가 없으면 지난달, 이번 달, 다음 달을 조회해 낸 날과 예정일이 가까운 달의 `monthStatus` 를 본다. 1월 3일 예정 건을 12월에 먼저 확인했으면 이번 달만 봐서는 기록된 것을 알 수 없기 때문이다. `RECORDED` 면 이미 기록했다고 알리고 새로 등록하지 않는다. 가족이 먼저 확인한 고정비를 한 번 더 적지 않게 하려는 것이다. `SCHEDULED` 면 나중에 기록되거나 확인할 수 있다고 알리고 따로 적을지 묻는다.
 - 오류 응답의 `code` 가 `RE003` 이면 이미 기록한 달, `RE004` 면 지금 확인할 수 없는 달이라고 안내한다. 도구의 오류 코드는 `ACCOUNTBOOK_BAD_REQUEST` 그대로다.
 
 ## 실패와 일관성

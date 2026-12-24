@@ -34,7 +34,7 @@ MCP 서버와 단일 스킬을 설치 없이 실행할 수 있는 배포 단위�
 
 - 수정은 현재 기록을 보여 주고 사용자 확인을 거친다. 확인하지 않은 수정은 실행하지 않는다.
 - 삭제는 한 건씩 현재 기록을 다시 조회하고 매번 대화에서 확인받는다.
-- 반복지출이 만든 기록은 그 달 기록만 지워지며 다음 달 생성은 계속된다고 삭제 전에 알린다.
+- 반복지출이 만든 기록은 그 달 기록만 지워지며 다음 납부 달의 생성은 계속된다고 삭제 전에 알린다.
 
 금융 데이터와 실행 환경은 다음을 지킨다.
 
@@ -66,6 +66,7 @@ MCP 서버와 단일 스킬을 설치 없이 실행할 수 있는 배포 단위�
 - [월 소비 리포트](features/monthly-report/spec.md)
 - [월말 지출 리뷰와 절감 목표](../../docs/features/spending-review/design.md)
 - [반복 수입](../../docs/features/recurring-income/spec.md)
+- [고정비 납부 주기](../../docs/features/fixed-cost-cycles/spec.md)
 - [지출 환급액](../../docs/features/expense-reimbursement/spec.md)
 - [지출의 결제수단](../../docs/features/payment-method/spec.md)
 
