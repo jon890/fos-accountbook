@@ -35,6 +35,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -42,6 +43,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 @Import(BusinessClockIntegrationTest.FixedClockConfig.class)
 class BusinessClockIntegrationTest extends AbstractControllerTest {
@@ -153,7 +155,9 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                                 BigDecimal.valueOf(200),
                                 "기본 날짜 지출",
                                 null,
-                                false))))
+                                false,
+                                null,
+                                null))))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.data.date").value("2026-04-01T01:00:00"))
             .andReturn()
@@ -176,7 +180,9 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                             BigDecimal.valueOf(400),
                             "명시 날짜 지출",
                             LocalDateTime.of(2026, 3, 15, 10, 0),
-                            false))))
+                            false,
+                            null,
+                            null))))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.date").value("2026-03-15T10:00:00"));
 
@@ -241,6 +247,38 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
         .andExpect(jsonPath("$.data.month").value(3))
         .andExpect(jsonPath("$.data.monthlyExpense").value(400))
         .andExpect(jsonPath("$.data.monthlyIncome").value(500));
+  }
+
+  @Test
+  @DisplayName("UTC 로는 어제인 시각에도 환급받은 날짜의 기본값과 상한은 한국 시간 오늘이다")
+  void usesBusinessTodayForRefundDate() throws Exception {
+    fixtures.getDefaultUser();
+    Family family = fixtures.getDefaultFamily();
+    Expense expense =
+        fixtures
+            .expenses
+            .expense(family, fixtures.getDefaultCategory())
+            .amount(BigDecimal.valueOf(1000))
+            .build();
+
+    updateRefund(family, expense, "{\"refundAmount\": 400}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.refundedOn").value("2026-04-01"));
+    updateRefund(family, expense, "{\"refundAmount\": 500, \"refundedOn\": \"2026-04-01\"}")
+        .andExpect(status().isOk());
+    updateRefund(family, expense, "{\"refundAmount\": 500, \"refundedOn\": \"2026-04-02\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("E003"));
+  }
+
+  private ResultActions updateRefund(Family family, Expense expense, String body) throws Exception {
+    return mockMvc.perform(
+        put(
+                "/api/v1/families/{familyUuid}/expenses/{expenseUuid}",
+                family.getUuid().getValue(),
+                expense.getUuid().getValue())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body));
   }
 
   @Test

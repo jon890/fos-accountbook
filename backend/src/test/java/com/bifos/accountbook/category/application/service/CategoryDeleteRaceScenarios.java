@@ -117,7 +117,8 @@ abstract class CategoryDeleteRaceScenarios {
                     ownerUuid,
                     familyUuid,
                     expense,
-                    new UpdateExpenseRequest(expenseCategory.getValue(), null, null, null, null))));
+                    new UpdateExpenseRequest(
+                        expenseCategory.getValue(), null, null, null, null, null, null))));
     assertThat(categoryOf("expenses", expense)).isEqualTo(original.getValue());
   }
 
@@ -134,7 +135,7 @@ abstract class CategoryDeleteRaceScenarios {
                         ownerUuid,
                         familyUuid,
                         expense,
-                        new UpdateExpenseRequest(null, NEW_AMOUNT, null, null, null))))
+                        new UpdateExpenseRequest(null, NEW_AMOUNT, null, null, null, null, null))))
         .isNull();
     assertMovedWithNewAmount("expenses", expense, CategoryType.EXPENSE);
   }
@@ -392,7 +393,8 @@ abstract class CategoryDeleteRaceScenarios {
             .createExpense(
                 ownerUuid,
                 familyUuid,
-                new CreateExpenseRequest(categoryUuid.getValue(), AMOUNT, "경합", DATE, null))
+                new CreateExpenseRequest(
+                    categoryUuid.getValue(), AMOUNT, "경합", DATE, null, null, null))
             .getUuid());
   }
 

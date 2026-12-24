@@ -307,7 +307,7 @@ class SpendingReviewMysqlTest {
               userUuid,
               familyUuid,
               CustomUuid.from(base),
-              new UpdateExpenseRequest(null, new BigDecimal("200"), null, null, null));
+              new UpdateExpenseRequest(null, new BigDecimal("200"), null, null, null, null, null));
       case CREATE -> create("100");
       case DELETE -> expenseService.deleteExpense(userUuid, familyUuid, CustomUuid.from(base));
       default -> throw new IllegalStateException();
@@ -324,6 +324,8 @@ class SpendingReviewMysqlTest {
                 new BigDecimal(amount),
                 "경합",
                 LocalDateTime.of(2026, 11, 5, 12, 0),
+                null,
+                null,
                 null))
         .getUuid();
   }

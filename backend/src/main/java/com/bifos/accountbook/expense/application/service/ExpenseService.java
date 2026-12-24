@@ -124,6 +124,8 @@ public class ExpenseService {
       expense.setExcludeFromBudget(request.getExcludeFromBudget());
     }
 
+    expense.updateRefund(request.getRefundAmount(), request.getRefundedOn(), businessToday());
+
     expense = expenseRepository.save(expense);
 
     // 이벤트 발행 - 예산 알림 체크를 트리거
@@ -245,14 +247,7 @@ public class ExpenseService {
     CustomUuid oldCategoryUuid = expense.getCategoryUuid();
     boolean oldExcludeFromBudget = expense.isExcludeFromBudget();
 
-    // 지출 정보 업데이트
-    expense.update(
-        categoryCustomUuid, request.getAmount(), request.getDescription(), request.getDate());
-
-    // 예산 제외 플래그 업데이트
-    if (request.getExcludeFromBudget() != null) {
-      expense.setExcludeFromBudget(request.getExcludeFromBudget());
-    }
+    applyChanges(expense, categoryCustomUuid, request);
 
     // 이벤트 발행 - 금액, 날짜, 카테고리, 예산 제외가 바뀌면 그 달 예산 합계가 달라지므로 예산 알림 체크를 트리거
     boolean budgetAffected =
@@ -272,6 +267,16 @@ public class ExpenseService {
     }
 
     return ExpenseResponse.fromWithoutCategory(expense);
+  }
+
+  /** 요청의 값을 모두 적용한다. 환급액은 바뀐 결제 금액으로 상한을 검사하고, 어긋나면 먼저 남긴 이력까지 함께 되돌린다. */
+  private void applyChanges(
+      Expense expense, CustomUuid categoryUuid, UpdateExpenseRequest request) {
+    expense.update(categoryUuid, request.getAmount(), request.getDescription(), request.getDate());
+    expense.updateRefund(request.getRefundAmount(), request.getRefundedOn(), businessToday());
+    if (request.getExcludeFromBudget() != null) {
+      expense.setExcludeFromBudget(request.getExcludeFromBudget());
+    }
   }
 
   /** 지출 삭제 (Soft Delete) */
@@ -310,6 +315,11 @@ public class ExpenseService {
       throw new BusinessException(ErrorCode.ACCESS_DENIED);
     }
     return expense;
+  }
+
+  /** 한국 시간 오늘 (ADR-B21). */
+  private LocalDate businessToday() {
+    return LocalDate.now(clock.withZone(BusinessTime.ZONE));
   }
 
   /** 지금 트랜잭션이 정한 지출 시각으로 바꾸기 직전 값을 한 줄 남긴다. */

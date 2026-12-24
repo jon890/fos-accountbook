@@ -53,6 +53,10 @@ public class ExpenseRevision {
   @Column(nullable = false, precision = 15, scale = 2, updatable = false)
   private BigDecimal amount;
 
+  @Column(name = "refund_amount", nullable = false, precision = 15, scale = 2, updatable = false)
+  @Builder.Default
+  private BigDecimal refundAmount = BigDecimal.ZERO;
+
   @Column(nullable = false, updatable = false)
   private LocalDateTime date;
 
@@ -72,6 +76,7 @@ public class ExpenseRevision {
         .familyUuid(expense.getFamilyUuid())
         .changedAt(changedAt)
         .amount(expense.getAmount())
+        .refundAmount(expense.getRefundAmount())
         .date(expense.getDate())
         .categoryUuid(expense.getCategoryUuid())
         .excludeFromBudget(expense.isExcludeFromBudget())

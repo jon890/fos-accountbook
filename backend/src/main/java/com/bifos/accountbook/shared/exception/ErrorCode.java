@@ -61,6 +61,7 @@ public enum ErrorCode {
   INVALID_EXPENSE_AMOUNT(HttpStatus.BAD_REQUEST, "E002", "지출 금액이 올바르지 않습니다"),
   INVALID_EXPENSE_DATE(HttpStatus.BAD_REQUEST, "E003", "지출 날짜가 올바르지 않습니다"),
   EXPENSE_ALREADY_EXISTS(HttpStatus.CONFLICT, "E004", "이미 존재하는 지출입니다"),
+  INVALID_REFUND_AMOUNT(HttpStatus.BAD_REQUEST, "E005", "환급액은 결제 금액보다 클 수 없습니다"),
 
   // ============================================
   // Income Errors (6500~6599)

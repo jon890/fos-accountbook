@@ -82,16 +82,22 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
     final Category temporary = fixtures.categories.category(family).name("임시").build();
 
     String a = createAt(1, food, "1000");
-    updateAt(2, a, new UpdateExpenseRequest(null, new BigDecimal("2000"), null, null, null));
+    updateAt(
+        2, a, new UpdateExpenseRequest(null, new BigDecimal("2000"), null, null, null, null, null));
     String b = createAt(3, food, "500");
     updateAt(
         4,
         a,
-        new UpdateExpenseRequest(null, null, null, LocalDateTime.of(2026, 10, 15, 9, 0), null));
-    updateAt(5, b, new UpdateExpenseRequest(excluded.getUuid().getValue(), null, null, null, null));
+        new UpdateExpenseRequest(
+            null, null, null, LocalDateTime.of(2026, 10, 15, 9, 0), null, null, null));
+    updateAt(
+        5,
+        b,
+        new UpdateExpenseRequest(
+            excluded.getUuid().getValue(), null, null, null, null, null, null));
     String c = createAt(6, temporary, "300");
-    updateAt(7, c, new UpdateExpenseRequest(null, null, null, null, true));
-    updateAt(8, c, new UpdateExpenseRequest(null, null, null, null, false));
+    updateAt(7, c, new UpdateExpenseRequest(null, null, null, null, true, null, null));
+    updateAt(8, c, new UpdateExpenseRequest(null, null, null, null, false, null, null));
     clock.setTo(T0.plusMinutes(9));
     categoryService.deleteCategory(
         user.getUuid(), family.getUuid(), temporary.getUuid().getValue());
@@ -154,7 +160,7 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
   @DisplayName("설명만 고쳐도 이력이 남아 앞 시각을 되짚는다. 이력 없이 수정 시각만 오르면 tracked 가 false 다")
   void descriptionOnlyUpdateStaysTracked() throws Exception {
     String a = createAt(1, food, "1000");
-    updateAt(2, a, new UpdateExpenseRequest(null, null, "설명만", null, null));
+    updateAt(2, a, new UpdateExpenseRequest(null, null, "설명만", null, null, null, null));
     clock.setTo(T0.plusMinutes(3));
     assertTotal(1, "1000");
 
@@ -200,7 +206,7 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
         user.getUuid(),
         family.getUuid(),
         CustomUuid.from(a),
-        new UpdateExpenseRequest(null, new BigDecimal("200"), null, null, null));
+        new UpdateExpenseRequest(null, new BigDecimal("200"), null, null, null, null, null));
 
     assertThat(query("2026-11", readAt).get("total").decimalValue()).isEqualByComparingTo("100");
     JsonNode next = query("2026-11", null);
@@ -266,6 +272,8 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
                 new BigDecimal(amount),
                 "지출",
                 LocalDateTime.of(2026, 11, 5, 12, 0),
+                null,
+                null,
                 null))
         .getUuid();
   }

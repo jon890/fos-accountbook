@@ -2,6 +2,8 @@ package com.bifos.accountbook.expense.domain.entity;
 
 import com.bifos.accountbook.expense.domain.value.ExpenseStatus;
 import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.shared.exception.BusinessException;
+import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,6 +18,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -68,8 +71,18 @@ public class Expense {
   @Column(name = "user_uuid", nullable = false, length = 36)
   private CustomUuid userUuid;
 
+  /** 결제 금액. 환급을 적어도 바뀌지 않는다 */
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;
+
+  /** 돌려받은 금액의 합계. 0 이면 환급이 없다 */
+  @Column(name = "refund_amount", nullable = false, precision = 12, scale = 2)
+  @Builder.Default
+  private BigDecimal refundAmount = BigDecimal.ZERO;
+
+  /** 마지막으로 환급받은 날짜. 환급이 없으면 null 이다 */
+  @Column(name = "refunded_on")
+  private LocalDate refundedOn;
 
   @Column(columnDefinition = "TEXT")
   private String description;
@@ -125,6 +138,11 @@ public class Expense {
     return family != null ? family.getUuid() : null;
   }
 
+  /** 실부담액. 결제 금액에서 환급액을 뺀 값이고 저장하지 않는다. 지출 합계는 모두 이 값을 더한다 */
+  public BigDecimal getNetAmount() {
+    return amount.subtract(refundAmount);
+  }
+
   // ========== 비즈니스 메서드 ==========
 
   /** 지출 정보 수정 */
@@ -145,6 +163,39 @@ public class Expense {
     if (date != null) {
       this.date = date;
     }
+  }
+
+  /**
+   * 환급액과 환급받은 날짜를 적는다. null 인 값은 보내지 않은 것으로 본다. 결제 금액도 함께 고치면 {@link #update} 를 먼저 부른다. 바뀐 결제 금액으로
+   * 상한을 검사하기 때문이다.
+   *
+   * <p>환급액 0 은 환급을 지운다. 환급액만 보내면 저장된 값과 같을 때는 날짜를 유지하고, 다르면 오늘로 적는다.
+   *
+   * @param today 한국 시간 오늘. 환급받은 날짜의 상한이다
+   * @throws BusinessException 환급액이 결제 금액보다 크면 INVALID_REFUND_AMOUNT, 환급받은 날짜가 미래이거나 환급이 없는데 날짜를 보내면
+   *     INVALID_EXPENSE_DATE
+   */
+  public void updateRefund(BigDecimal refundAmount, LocalDate refundedOn, LocalDate today) {
+    BigDecimal newRefundAmount = refundAmount != null ? refundAmount : this.refundAmount;
+
+    if (refundedOn != null && newRefundAmount.signum() == 0) {
+      throw new BusinessException(ErrorCode.INVALID_EXPENSE_DATE, "환급액이 없으면 환급받은 날짜를 적을 수 없습니다");
+    }
+    if (refundedOn != null && refundedOn.isAfter(today)) {
+      throw new BusinessException(ErrorCode.INVALID_EXPENSE_DATE, "환급받은 날짜는 오늘까지만 적을 수 있습니다");
+    }
+    if (newRefundAmount.compareTo(this.amount) > 0) {
+      throw new BusinessException(ErrorCode.INVALID_REFUND_AMOUNT);
+    }
+
+    if (newRefundAmount.signum() == 0) {
+      this.refundedOn = null;
+    } else if (refundedOn != null) {
+      this.refundedOn = refundedOn;
+    } else if (newRefundAmount.compareTo(this.refundAmount) != 0) {
+      this.refundedOn = today;
+    }
+    this.refundAmount = newRefundAmount;
   }
 
   /** 예산 제외 여부 설정 */

@@ -113,7 +113,7 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
   private String createExpenseBody(Category category, String amount) throws Exception {
     return objectMapper.writeValueAsString(
         new CreateExpenseRequest(
-            category.getUuid().getValue(), new BigDecimal(amount), "점심", null, false));
+            category.getUuid().getValue(), new BigDecimal(amount), "점심", null, false, null, null));
   }
 
   private ApiToken storedToken() {
@@ -149,7 +149,8 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     objectMapper.writeValueAsString(
-                        new UpdateExpenseRequest(null, new BigDecimal("15000"), null, null, null))),
+                        new UpdateExpenseRequest(
+                            null, new BigDecimal("15000"), null, null, null, null, null))),
             tokenA.getToken())
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.amount").value(15000));
