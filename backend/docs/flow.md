@@ -80,6 +80,7 @@ RecurringExpense 템플릿 저장 (status=ACTIVE)
             │
             ▼
         가족의 ACTIVE 구성원마다 Notification 생성 (RECURRING_EXPENSE_CREATED, userUuid = 구성원)
+        같은 업무 날짜에 만든 알림이 있으면 건너뜀
 ```
 
 스케줄러는 트랜잭션 밖에서 이벤트를 발행한다. `@TransactionalEventListener` 는 기본값으로 트랜잭션 밖 이벤트를 버리므로, 이 리스너는 `fallbackExecution = true` 로 받는다.
