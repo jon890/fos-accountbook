@@ -42,6 +42,7 @@ class RecurringExpenseGenerationIntegrationTest extends TestFixturesSupport {
   @Autowired private MutableClock clock;
   @Autowired private RecurringExpenseScheduler scheduler;
   @Autowired private RecurringExpenseGenerator generator;
+  @Autowired private RecurringExpenseDueNotifier dueNotifier;
   @Autowired private RecurringExpenseService service;
   @Autowired private RecurringExpenseRepository repository;
   @Autowired private ExpenseService expenseService;
@@ -270,7 +271,9 @@ class RecurringExpenseGenerationIntegrationTest extends TestFixturesSupport {
   void disabledSwitchSkipsBothEntries() {
     final CustomUuid uuid = create(setting().dayOfMonth(15));
     at(LocalDate.of(2026, 5, 15));
-    var disabled = new RecurringExpenseScheduler(repository, generator, eventPublisher, false);
+    var disabled =
+        new RecurringExpenseScheduler(
+            repository, generator, dueNotifier, eventPublisher, false, false);
 
     disabled.runDaily();
     disabled.runAfterStartup();
@@ -312,7 +315,8 @@ class RecurringExpenseGenerationIntegrationTest extends TestFixturesSupport {
   }
 
   private RecurringExpenseScheduler enabledScheduler() {
-    return new RecurringExpenseScheduler(repository, generator, eventPublisher, true);
+    return new RecurringExpenseScheduler(
+        repository, generator, dueNotifier, eventPublisher, true, false);
   }
 
   private void runOn(LocalDate date) {

@@ -145,6 +145,54 @@ class RecurringExpenseTest {
         .isEqualTo(RecurringExpenseMonthStatus.NOT_APPLIED);
   }
 
+  @ParameterizedTest(name = "오늘 {0}: {1} 건 예정 알림 {2}")
+  @CsvSource({
+    "2026-12-26, 2027-01, false",
+    "2026-12-27, 2027-01, true",
+    "2027-01-03, 2027-01, true",
+    "2027-01-04, 2027-01, false",
+    "2026-12-27, 2026-12, false",
+  })
+  @DisplayName("1월 3일 건은 전년 12월 27일부터 예정일까지 알릴 수 있다")
+  void needsDueNoticeAcrossYearEnd(LocalDate today, YearMonth month, boolean expected) {
+    for (RecurringExpenseSchedule schedule :
+        List.of(
+            RecurringExpenseSchedule.create(3, null, List.of(1), AUTO),
+            RecurringExpenseSchedule.create(3, null, List.of(1), CONFIRM))) {
+      assertThat(register(schedule, EFFECTIVE_FROM).needsDueNotice(month, today))
+          .isEqualTo(expected);
+    }
+  }
+
+  @ParameterizedTest(name = "{1} 말일 건은 {0} 부터")
+  @CsvSource({"2027-02-21, 2027-02", "2028-02-22, 2028-02", "2026-06-23, 2026-06"})
+  @DisplayName("말일 설정의 예정 알림은 그 달의 마지막 날에서 7일을 센다")
+  void dueNoticeCountsFromLastDayOfMonth(LocalDate firstDay, YearMonth month) {
+    RecurringExpense setting =
+        register(RecurringExpenseSchedule.create(null, true, null, CONFIRM), EFFECTIVE_FROM);
+
+    assertThat(setting.needsDueNotice(month, firstDay.minusDays(1))).isFalse();
+    assertThat(setting.needsDueNotice(month, firstDay)).isTrue();
+  }
+
+  @Test
+  @DisplayName("매달 자동 기록하는 설정, 적용 시작일 앞의 예정일, 이미 알린 달은 예정 알림을 보내지 않는다")
+  void doesNotNeedDueNotice() {
+    LocalDate today = LocalDate.of(2026, 5, 10);
+    YearMonth may = YearMonth.of(2026, 5);
+    RecurringExpenseSchedule confirm = MONTHLY_15.change(null, null, null, CONFIRM);
+
+    assertThat(register(MONTHLY_15, EFFECTIVE_FROM).needsDueNotice(may, today)).isFalse();
+    assertThat(register(MONTHLY_15, null).needsDueNotice(may, today)).isFalse();
+    assertThat(register(confirm, LocalDate.of(2026, 5, 16)).needsDueNotice(may, today)).isFalse();
+
+    RecurringExpense setting = register(confirm, EFFECTIVE_FROM);
+    assertThat(setting.needsDueNotice(may, today)).isTrue();
+    setting.markDueNotified(may, today);
+    assertThat(setting.needsDueNotice(may, today)).isFalse();
+    assertThat(setting.needsDueNotice(YearMonth.of(2026, 6), LocalDate.of(2026, 6, 8))).isTrue();
+  }
+
   @Test
   @DisplayName("적용 시작일이 없는 설정은 예정일 당일에만, 있는 설정은 같은 달의 지난 예정일도 자동 기록한다")
   void autoRecordDateDependsOnEffectiveDate() {
