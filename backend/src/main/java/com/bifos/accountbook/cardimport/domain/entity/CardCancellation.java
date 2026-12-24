@@ -122,7 +122,9 @@ public class CardCancellation {
   // ========== 비즈니스 메서드 ==========
 
   /** 다시 물은 취소를 다시 끝낸다. */
-  public void closeAgain(CardRecordType type, CustomUuid record, LocalDateTime at) {
+  public void closeAgain(
+      CustomUuid user, CardRecordType type, CustomUuid record, LocalDateTime at) {
+    this.userUuid = user;
     this.recordType = type;
     this.recordUuid = record;
     this.closedAt = at;

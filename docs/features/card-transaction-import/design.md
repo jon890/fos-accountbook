@@ -50,7 +50,7 @@
 
 | 칸 | 내용 |
 | --- | --- |
-| `id`, `uuid`, `family_uuid`, `user_uuid`, `created_at` | 기본 칸. `user_uuid` 는 끝냈다고 답한 사람이다 |
+| `id`, `uuid`, `family_uuid`, `user_uuid`, `created_at` | 기본 칸. `user_uuid` 는 마지막으로 끝냈다고 답한 사람이다 |
 | `transaction_number VARCHAR(100)` | 취소의 거래 번호. 유일 키 `(family_uuid, transaction_number)` |
 | `card_company`, `approval_number`, `card_ref`, `amount`, `foreign_currency`, `foreign_amount`, `merchant` | `card_transactions` 와 형식이 같다 |
 | `cancellation_date DATE`, `cancellation_time TIME NULL` | 취소한 날과 시각. 인덱스 `(family_uuid, cancellation_date)` |
