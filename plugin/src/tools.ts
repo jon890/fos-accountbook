@@ -14,6 +14,12 @@ import {
   configuredValue,
 } from "./client.ts";
 import {
+  cardInputMessage,
+  cardTransactionToolDefinitions,
+  previewCardTransactions,
+  submitCardTransactions,
+} from "./card-transactions.ts";
+import {
   ScreenshotImportError,
   screenshotImport,
   screenshotToolDefinitions,
@@ -189,6 +195,7 @@ export const toolDefinitions = {
     schema: z.strictObject({ ...familyShape, month }),
   },
   ...screenshotToolDefinitions,
+  ...cardTransactionToolDefinitions,
   ...monthlyGoalToolDefinitions,
 };
 
@@ -369,7 +376,9 @@ export class AccountbookTools {
       if (!parsed.success)
         throw new SelectionError(
           "ACCOUNTBOOK_INVALID_INPUT",
-          "요청 필드와 날짜, 금액, 확인 여부를 확인해 주세요.",
+          Object.hasOwn(cardTransactionToolDefinitions, name)
+            ? cardInputMessage(parsed.error)
+            : "요청 필드와 날짜, 금액, 확인 여부를 확인해 주세요.",
         );
       const args = parsed.data as Record<string, unknown>;
       if (!this.familyConfigValid)
@@ -420,6 +429,14 @@ export class AccountbookTools {
       // 접미사 분기로 내려가면 수입 목록 경로로 떨어지므로 이름으로 먼저 고른다.
       if (name === "get_budget_summary")
         return this.success(await this.budgetSummary(root, String(args.month)));
+      if (name === "preview_card_transactions")
+        return this.success(await previewCardTransactions(
+          this.client, root, args as Parameters<typeof previewCardTransactions>[2], () => this.categories(root),
+        ));
+      if (name === "submit_card_transactions")
+        return this.success(await submitCardTransactions(
+          this.client, root, args as Parameters<typeof submitCardTransactions>[2], () => this.categories(root),
+        ));
       if (name.endsWith("_screenshot_import"))
         return this.success(
           await screenshotImport(

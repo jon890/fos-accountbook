@@ -2,7 +2,7 @@
 
 플러그인의 모든 흐름은 같은 세 자리를 지난다. 에이전트가 스킬을 따라 사용자와 대화하고, MCP 도구가 검증하고, 가계부 API 가 저장한다.
 
-에이전트는 화면에서 거래를 읽고 사용자의 확인을 받지만 등록할 수 있는지는 판정하지 않는다. 그 판정은 MCP 도구가 한다([ADR-P01](adr/ADR-P01-vision-extraction-deterministic-validation.md)).
+에이전트는 화면에서 거래를 읽고 사용자의 확인을 받지만 등록할 수 있는지는 판정하지 않는다. 그 판정은 MCP 도구가 한다([ADR-P01](adr/ADR-P01-vision-extraction-deterministic-validation.md)). 카드 내역만 가계부 API 가 판정하고 저장한다.
 폴더별 책임은 [구조 문서](code-architecture.md#디렉터리-배치)에 있다.
 
 ## 주요 상호작용
@@ -71,6 +71,8 @@ sequenceDiagram
 | --- | --- |
 | 화면 읽기, 사용자 확인, 오류별 대응 절차 | [accountbook-api 스킬](../skills/accountbook-api/SKILL.md) |
 | 화면 가져오기의 입력, 차단 사유, 중복 대조, 부분 실패 | [화면 가져오기 계약](contracts/screenshot-import.md) |
+| 카드 내역의 분류, 등록과 취소 | [카드 거래 가져오기 설계](../../docs/features/card-transaction-import/design.md) |
+| 카드 내역 도구의 오류와 다시 보내기 | [카드 거래 가져오기 계약](contracts/card-transactions.md) |
 | 나머지 도구의 입력과 결과, 오류 코드 | [MCP 도구 계약](contracts/mcp-tools.md) |
 | 월 리포트의 절차, 실패 대응과 계산 규칙 | [월 소비 리포트 스펙](features/monthly-report/spec.md) |
 | 월말 리뷰와 월 목표 | [월말 지출 리뷰 설계](../../docs/features/spending-review/design.md) |
@@ -82,7 +84,7 @@ sequenceDiagram
 ## 공통 상태와 실패 처리
 
 - MCP 서버는 사용자별 프로필마다 별도 프로세스로 돈다. 토큰과 기본 가족을 공유하지 않는다.
-- 쓰기 요청에는 자동 재시도가 없다. 네트워크 오류나 서버 오류로 결과를 모르면 다시 부르기 전에 내역을 조회해 확인한다.
+- 쓰기 요청에는 자동 재시도가 없다. 네트워크 오류나 서버 오류로 결과를 모르면 다시 부르기 전에 내역을 조회해 확인한다. 카드 내역 등록만 서버가 같은 거래를 한 번만 저장하므로 같은 입력을 그대로 다시 보낸다.
 - 수입과 지출의 수정과 삭제에는 동시 수정 잠금이나 멱등 키가 없다. 확인하는 사이 다른 요청이 같은 기록을 바꿀 수 있어, 스킬이 확인받기 직전에 현재 기록을 다시 조회한다. 월 목표만 서버 버전으로 낡은 저장을 막는다.
 - 오류 코드의 뜻은 [MCP 도구 계약](contracts/mcp-tools.md#오류)이 갖는다.
 
