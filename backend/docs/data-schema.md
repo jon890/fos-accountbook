@@ -130,6 +130,8 @@ CREATE TABLE expenses (
     status                   VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE',
     created_at               DATETIME(3)     NOT NULL,
     updated_at               DATETIME(3)     NOT NULL,
+    refund_amount            DECIMAL(12, 2)  NOT NULL DEFAULT 0,  -- 지금까지 환급받은 총액. 0 = 환급 없음
+    refunded_on              DATE,                       -- 마지막으로 환급받은 날짜. 환급이 없으면 NULL
     FOREIGN KEY (family_uuid) REFERENCES families(uuid),
     UNIQUE KEY uq_recurring_month (recurring_expense_uuid, year_month),  -- NULL 허용 (MySQL NULL != NULL)
     INDEX idx_expense_family_date  (family_uuid, date),
@@ -139,6 +141,7 @@ CREATE TABLE expenses (
 ```
 
 - `created_at`, `updated_at` 은 `Clock` 빈에서 받는다. 지출 쓰기는 가족 행을 잠근 뒤 정한 시각 하나를 감사 시각과 고치기 전 값의 `changed_at` 에 함께 쓴다 (ADR-B31)
+- `amount` 는 결제 금액이고, 지출 합계는 모두 실부담액 `amount - refund_amount` 를 더한다. 실부담액은 저장하지 않는다. `refund_amount <= amount` 는 DB 제약이 아니라 서비스가 검사한다. 이유와 API 규칙은 [지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#인터페이스와-데이터)가 갖는다
 
 ### [expense] expense_revisions, expense_history_guarantees
 
@@ -155,6 +158,7 @@ CREATE TABLE expense_revisions (
     category_uuid       VARCHAR(36)     NOT NULL,
     exclude_from_budget BOOLEAN         NOT NULL,
     status              VARCHAR(20)     NOT NULL,
+    refund_amount       DECIMAL(15, 2)  NOT NULL DEFAULT 0,
     INDEX idx_expense_revisions_expense_changed (expense_uuid, changed_at),
     INDEX idx_expense_revisions_family_changed (family_uuid, changed_at)
 );
@@ -424,6 +428,7 @@ CREATE TABLE installments (
 | V20261201_1200 | notifications 에 processed_date 와 일별 유일 키 추가 ([ADR-B29](adr/ADR-B29-recurring-income-notification.md)) |
 | V20261202_1200 | families 에 expense_history_cutoff, expense_revisions·expense_history_guarantees 테이블, expenses 의 (family_uuid, updated_at) 색인 추가 ([ADR-B31](adr/ADR-B31-expense-revisions.md)) |
 | V20261202_1300 | monthly_goals, monthly_goal_items 테이블 생성 ([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
+| V20261225_1200 | expenses 에 refund_amount·refunded_on, expense_revisions 에 refund_amount 추가 ([지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#마이그레이션)) |
 
 ---
 
@@ -599,6 +604,7 @@ GET    /families/{uuid}/monthly-goals/{YYYY-MM}/progress      카테고리별 �
 | `items[]` | `{ budgetItemUuid, name, limit, spent }` | ACTIVE 항목. 만든 순서. `limit` 0 = 한도 없음 |
 
 합계 규칙은 [ADR-B25](adr/ADR-B25-budget-items.md) 와 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md) 이 정한다.
+지출마다 더하는 값은 결제 금액에서 환급액을 뺀 실부담액이다.
 고정지출은 지출의 예산 제외 표시가 있거나, 카테고리가 예산 제외이거나, `recurring_expense_uuid` 가 있는 지출이다.
 
 | 합계 | 더하는 지출 |
@@ -629,5 +635,5 @@ GET    /families/{uuid}/monthly-goals/{YYYY-MM}/progress      카테고리별 �
 | `dailyStats[].memberExpenses[]` | `{ userUuid, amount }` | 그날 지출이 있는 등록자만. `userUuid` 오름차순 |
 | `totalIncome`, `totalExpense` | 숫자 | 그 달 가족 전체 합계 |
 
-합계는 삭제되지 않은(`ACTIVE`) 지출과 수입을 모두 더한다. 예산 제외 표시는 보지 않는다.
+합계는 삭제되지 않은(`ACTIVE`) 지출과 수입을 모두 더한다. 지출은 실부담액을 더한다. 예산 제외 표시는 보지 않는다.
 그 달 등록자별 누적 합계와 등록자별 수입 합계는 담지 않는다. 홈은 누적 금액 대신 예산 카드를 보여 준다. 달력은 등록자별로 지출만 비교하고, 수입은 날짜를 눌러 목록에서 본다.

@@ -2,6 +2,7 @@
 
 - **status**: `accepted`
 - **결정**: `families.monthly_budget` 은 가족의 전체 예산이다. 예산 합계는 고정지출을 뺀 모든 지출이고, 예산 항목의 지출도 포함한다.
+  더하는 값은 결제 금액에서 환급액을 뺀 실부담액이다(2026-12-25). 돌려받은 돈은 쓴 돈이 아니기 때문이다. 배경은 [지출 환급액 설계](../../../docs/features/expense-reimbursement/design.md)가 갖는다.
   생활비는 따로 저장하지 않는다. 쓴 금액은 예산 합계에서 항목 카테고리의 지출을 뺀 것이고, 한도는 월 예산에서 ACTIVE 항목 한도의 합을 뺀 것이다. 뺀 값이 0 보다 작으면 0 이다.
   월 통계의 `monthlyExpense` 와 예산 알림은 예산 합계를 쓴다.
   [ADR-B25](ADR-B25-budget-items.md) 의 「생활비 한도는 `monthly_budget`」 과 「`monthlyExpense` 와 예산 알림은 생활비 합계」 를 대체한다.
