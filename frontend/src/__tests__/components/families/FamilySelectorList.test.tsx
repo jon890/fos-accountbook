@@ -151,7 +151,7 @@ describe("FamilySelectorList", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("가족은 바꿨지만 세션에 반영되지 않으면 전환 실패를 알리고 시트를 닫지 않는다", async () => {
+  it("가족을 바꾼 뒤 세션 갱신이 실패해도 저장될 가족인 새 가족으로 화면을 바꾼다", async () => {
     const router = createRouter();
     const onSelected = jest.fn();
     jest.mocked(useAppRouter).mockReturnValue(router);
@@ -162,10 +162,10 @@ describe("FamilySelectorList", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "우리 가족" }));
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
+      expect(onSelected).toHaveBeenCalledWith("family-1");
     });
-    expect(router.refresh).not.toHaveBeenCalled();
-    expect(onSelected).not.toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

@@ -143,7 +143,7 @@ describe("FamilySelectorDropdown", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("가족은 바꿨지만 세션에 반영되지 않으면 이전 선택을 복구하고 오류를 표시한다", async () => {
+  it("가족을 바꾼 뒤 세션 갱신이 실패해도 저장될 가족인 새 가족을 보인다", async () => {
     const router = createRouter();
     jest.mocked(useAppRouter).mockReturnValue(router);
     jest.mocked(selectFamilyAction).mockResolvedValue({ success: true, data: undefined });
@@ -153,11 +153,36 @@ describe("FamilySelectorDropdown", () => {
     await selectFamily(userEvent.setup(), "다른 가족");
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
+      expect(router.refresh).toHaveBeenCalledTimes(1);
     });
-    expect(mockRefreshSession).toHaveBeenCalledWith("family-2");
-    expect(screen.getByRole("combobox", { name: "가족 선택" })).toHaveTextContent("우리 가족");
-    expect(router.refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox", { name: "가족 선택" })).toHaveTextContent("다른 가족");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  describe("다른 탭", () => {
+    const channel = { postMessage: jest.fn(), close: jest.fn(), onmessage: null as ((event: { data: string }) => void) | null };
+
+    beforeEach(() => {
+      Object.assign(globalThis, { BroadcastChannel: jest.fn(() => channel) });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(globalThis, "BroadcastChannel");
+    });
+
+    it("보고 있는 가족을 알리고, 다른 탭이 다른 가족을 알리면 화면을 새로 받는다", async () => {
+      const router = createRouter();
+      jest.mocked(useAppRouter).mockReturnValue(router);
+      render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
+      await screen.findByRole("combobox", { name: "가족 선택" });
+      expect(channel.postMessage).toHaveBeenCalledWith("family-1");
+
+      channel.onmessage?.({ data: "family-1" });
+      expect(router.refresh).not.toHaveBeenCalled();
+
+      channel.onmessage?.({ data: "family-2" });
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("전환 action이 실패하면 이전 선택을 복구하고 오류를 표시한다", async () => {
@@ -183,8 +208,9 @@ describe("FamilySelectorDropdown", () => {
     expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
   });
 
-  it("전환 action이 예외를 던지면 이전 선택을 복구하고 오류를 표시한다", async () => {
-    jest.mocked(useAppRouter).mockReturnValue(createRouter());
+  it("전환 action이 예외를 던지면 이전 선택을 복구하고 오류를 알린 뒤 화면을 서버의 선택에 맞춘다", async () => {
+    const router = createRouter();
+    jest.mocked(useAppRouter).mockReturnValue(router);
     jest.mocked(selectFamilyAction).mockRejectedValue(new Error("network"));
 
     render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
@@ -201,6 +227,7 @@ describe("FamilySelectorDropdown", () => {
     expect(selectFamilyAction).toHaveBeenCalledWith("family-2");
     expect(mockRefreshSession).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("가족 전환에 실패했습니다.");
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });
 
