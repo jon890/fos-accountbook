@@ -117,7 +117,7 @@ test("삭제 스킬은 재조회·확인 뒤 한 건씩·반복지출 경고를 
   expect(section).toContain("get_income");
   expect(section).toContain("한 건");
   expect(section).toContain("확인");
-  expect(section).toContain("다음 납부 달에 다시 생성");
+  expect(section).toContain("다시 기록되지 않으며, 설정은 남아 다음 납부 달부터 이어진다");
   expect(section).toContain("delete_expense");
   expect(section).toContain("delete_income");
   expect(skill).not.toContain("삭제는 지원하지 않는다");
@@ -161,11 +161,14 @@ test("고정비를 냈다는 말이면 확인 대기를 먼저 찾고, 이미 �
   expect(skill.split("\n---\n")[0]).toContain("자동차세 냈어");
   const section = skill.split("## 고정비 납부")[1]!.split("\n## ")[0]!;
   expect(section).toMatch(
-    /먼저 `list_recurring_expenses`[\s\S]*pendingConfirmations[\s\S]*확인받아 `confirm_recurring_expense`[\s\S]*일반 지출로 등록/,
+    /먼저 `list_recurring_expenses`[\s\S]*RECORDED[\s\S]*pendingConfirmations[\s\S]*확인받아 `confirm_recurring_expense`[\s\S]*SCHEDULED[\s\S]*일반 지출로 등록/,
   );
   // 다음 달 예정 건을 가족이 먼저 확인했으면 이번 달 상태만으로는 알 수 없다.
   expect(section).toContain("지난달·이번 달·다음 달");
-  expect(section).toMatch(/`RECORDED`면 이미 기록했다고 알리고 새로 등록하지 않는다/);
+  expect(section).toMatch(/`RECORDED`면 `list_expenses`에서 `recurringExpenseUuid`가 같은 기록을 보여 주고 새로 등록하지 않는다/);
+  // 낸 달은 이미 기록했고 다른 달만 대기로 남았을 때, 기록을 지운 달일 때도 묻는다.
+  expect(section).toContain("다른 달 대기가 있으면 그것을 적을지 묻는다");
+  expect(section).toContain("지운 달이라고 알리고 일반 지출로 적을지 묻는다");
   expect(connector.tools.create_expense.description).toContain("list_recurring_expenses의 확인 대기를 먼저 찾는다");
   const { risk, approval, outbound } = connector.tools.create_expense;
   expect(connector.tools.confirm_recurring_expense).toMatchObject({ risk, approval, outbound });

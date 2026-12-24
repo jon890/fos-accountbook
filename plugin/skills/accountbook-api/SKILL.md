@@ -8,7 +8,6 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 월말 지출 리뷰와 절감 목표는 [월말 리뷰 절차](references/month-end-review.md)를 따른다.
 
 `accountbook` MCP 도구로 가계부를 조회하고 변경한다.
-통계는 코드 실행 도구(`execute_code`)로 목록 결과 파일을 읽어 계산한다.
 셸, 임의 파일 쓰기와 HTTP 직접 호출을 사용하지 않는다.
 토큰을 대화에서 묻거나 받지 않는다.
 
@@ -54,8 +53,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 두 번 읽는다.
 
 1. 화면 전체에서 월, 일자별 요약, 날짜 제목과 다음 날짜 제목의 위치를 읽는다.
-2. 거래 행의 금액과 설명을 다시 읽는다.
-3. 두 결과가 다른 행은 그 행만 다시 본다.
+2. 거래 행의 금액과 설명을 다시 읽고, 결과가 다른 행만 또 본다.
 
 두 번 읽은 값이 같으면 `high`, 한 번만 읽었으면 `medium`, 끝내 엇갈리면 `low`로 적는다.
 색상만으로 수입과 지출을 정하지 않는다.
@@ -68,13 +66,13 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 - 날짜 제목부터 다음 날짜 제목 직전까지가 한 날짜의 거래다.
   제목만 보이고 거래가 잘린 날짜는 `partial`이다.
 - 다음 날짜 제목이나 목록 끝이 보이면 `complete`다.
-  보이지 않아도 읽은 수입 합계와 지출 합계가 화면의 일별 요약과 둘 다 정확히 같으면 `complete`다.
+  보이지 않아도 읽은 수입과 지출 합계가 일별 요약과 둘 다 정확히 같으면 `complete`다.
   둘 다 아니면 `partial`이다.
 - 거래 행은 금액 한 줄과 바로 아래 설명 한 줄이다.
   `-N원`은 `expense`, 양수와 수입 문맥은 `income`이며 `amount`에는 양의 원 단위 정수를 넣는다.
 - 금액이 회색인 행은 토스가 일별 합계에서 뺀 거래(내 계좌 사이 이체, 카드 대금 납부)다.
   `transactions`에 넣지 않고, 미리보기에서 제외한 행으로 알린다.
-- 취소선이 그어진 금액 옆에 다른 금액이 있으면 취소선이 없는 금액을 쓴다.
+- 취소선이 그어진 금액은 쓰지 않고 옆의 금액을 쓴다.
 - `가맹점 | 결제수단`이면 왼쪽을 `description`, 오른쪽을 `paymentMethod`에 넣는다.
   `출발지 → 도착지`는 전체를 `description`에 두고 `paymentMethod`는 `null`이다.
 - 같은 날짜에서 화면 위부터 `rowIndex`를 1부터 매긴다.
@@ -85,7 +83,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 - 화면에 없는 거래 시각과 거래를 지어내지 않는다.
 
 한 날짜가 여러 장에 걸치면 화면 순서대로 합친다. 겹쳐 찍힌 행은 한 번만 넣는다.
-합친 합계가 화면 요약과 다르면 장 사이에 빠진 구간의 화면을 다시 요청한다.
+합친 합계가 화면 요약과 다르면 빠진 구간의 화면을 다시 요청한다.
 
 ### 미리보기
 
@@ -129,7 +127,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 등록된 지출·수입 건수를 알린다.
 등록한 수입에 보험금이나 환불이 있으면 `list_expenses`를 지난달들까지 넓혀 `refundedOn`이 가까운 지출을 찾는다. 이미 환급액으로 적은 돈일 수 있으면 보여 주고 수입을 지울지 묻는다.
 `ACCOUNTBOOK_IMPORT_PARTIAL`이나 `ACCOUNTBOOK_IMPORT_CONFIRMATION_MISMATCH`이면 같은 요청을 다시 보내지 않는다.
-`preview_screenshot_import`를 다시 호출해 남은 거래를 보여 주고, 사용자 확인 뒤 새 묶음 ID로 등록한다.
+미리보기를 다시 만들어 남은 거래를 확인받고 새 묶음 ID로 등록한다.
 `ACCOUNTBOOK_IMPORT_IN_PROGRESS`이면 기다렸다가 미리보기를 다시 만든다.
 
 ## 등록과 조회
@@ -140,7 +138,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 - 등록하기 전에 `list_expenses`(수입은 `list_incomes`)로 같은 날짜의 내역을 조회해 금액이 같은 기록을 찾는다.
   있으면 보여 주고, 더 넣겠다고 한 건만 등록한다.
 - "점심 12000원 식비"처럼 내용이 확정돼도 날짜와 종류를 포함한 후보를 보여 주고 등록 확인을 받는다.
-  확인을 받으면 `create_expense` 또는 `create_income`을 한 번 호출한다.
+  확인받으면 `create_expense` 또는 `create_income`을 한 번 호출한다.
 - 여러 건이면 등록할 목록을 한 번 보여 주고 확인받은 뒤 차례로 등록한다.
   이미 고른 목록을 등록하라고 했으면 다시 묻지 않는다.
 - 최근 내역은 `list_expenses` 또는 `list_incomes`로 기간과 개수(기본 20, 최대 100)를 정해 조회한다.
@@ -148,7 +146,7 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
   날짜, 금액, 설명과 카테고리를 보여 주되 불필요한 개인정보는 가린다.
   지출의 `amount`는 결제 금액, `netAmount`는 환급액을 뺀 실부담액이다. 환급이 있으면 둘 다 보이고, 합계는 `netAmount`로 낸다.
 - 합계와 통계는 `list_expenses` 또는 `list_incomes`에 `output: "file"`, `startDate`, `endDate`를 전달한다.
-  스크립트로 응답의 `file`(JSONL)을 읽어 행 수가 `count`와 같은지 확인한 뒤 계산한다.
+  코드 실행 도구(`execute_code`)로 응답의 `file`(JSONL)을 읽어 행 수가 `count`와 같은지 확인한 뒤 계산한다.
   [카테고리별 합계 예시](references/category-totals.md)를 참고한다.
   예산 대상 판정은 `countsTowardBudget`과 `get_budget_summary`로만 한다. 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」고 말하지 않는다.
   `get_budget_summary`가 `ACCOUNTBOOK_FORBIDDEN`이면 연동 토큰이 아직 예산을 읽을 수 없다고 알리고, 예산 금액을 묻지 않고 한도 없이 답한다.
@@ -159,15 +157,14 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 
 ## 수정과 삭제
 
-1. 목록에서 사용자가 고른 기록의 UUID와 가족, 수입·지출 종류를 확인한다.
-   대상을 추정하지 않는다.
+1. 목록에서 사용자가 고른 기록의 UUID와 가족, 수입·지출 종류를 확인하고 추정하지 않는다.
 2. `get_expense` 또는 `get_income`으로 현재 기록을 다시 읽는다.
 3. 현재 내용과 바꿀 필드를 보여 주고 확인받은 뒤에만
    `update_expense` 또는 `update_income`을 `confirmed: true`와 바꾼 필드만으로 호출한다.
 
 삭제도 재조회한 한 건의 날짜·금액·내용·카테고리를 보여 준다.
 여러 건이면 한 건의 결과를 받은 뒤 다음 건을 확인받는다.
-`recurringExpenseUuid`가 있으면 그 달 기록만 지워지고 다음 납부 달에 다시 생성된다고 알린다.
+`recurringExpenseUuid`가 있으면 그 달 기록만 지워지고 다시 기록되지 않으며, 설정은 남아 다음 납부 달부터 이어진다고 알린다.
 확인 뒤 `delete_expense` 또는 `delete_income`에 조회값 `transactionUuid`, `familyUuid`,
 `date`, 숫자 `amount`(결제 금액), `description`, `categoryName`, `confirmed: true`를 보낸다.
 없는 설명·카테고리는 `null`이다. 지출은 `recurringExpenseUuid`도 필수이며 없으면 `null`이다.
@@ -188,13 +185,12 @@ description: 토스 소비 내역 스크린샷을 검증해 가족 가계부 등
 
 ## 고정비 납부
 
-「자동차세 냈어」처럼 고정비를 냈다는 말이면 먼저 `list_recurring_expenses`를 부른다.
+「자동차세 냈어」처럼 고정비를 냈다는 말이면 먼저 `list_recurring_expenses`로 지난달·이번 달·다음 달(`month`)을 조회해, 그 항목의 `dueDate`가 낸 날과 가장 가까운 달을 본다.
 
-1. `pendingConfirmations`에 그 항목이 있으면 예정한 달, 금액, 날짜(말하지 않으면 예정일)를 보여 주고 확인받아 `confirm_recurring_expense`로 기록한다. 여럿이면 고르게 한다.
-2. 대기가 없으면 `month`로 지난달·이번 달·다음 달을 조회해 낸 날과 `dueDate`가 가까운 달의 `monthStatus`를 본다.
-   `RECORDED`면 이미 기록했다고 알리고 새로 등록하지 않는다.
-   `SCHEDULED`면 `AUTO`는 예정일에 자동 기록되고 `CONFIRM`은 7일 전부터 확인한다고 알리고 따로 적을지 묻는다.
-3. 그 밖이거나 설정이 없으면 일반 지출로 등록한다.
+1. `monthStatus`가 `RECORDED`면 `list_expenses`에서 `recurringExpenseUuid`가 같은 기록을 보여 주고 새로 등록하지 않는다. 다른 달 대기가 있으면 그것을 적을지 묻는다. 기록이 없으면 지운 달이라고 알리고 일반 지출로 적을지 묻는다.
+2. 아니고 `pendingConfirmations`에 그 항목이 있으면 예정한 달, 금액, 날짜(말하지 않으면 예정일)를 보여 주고 확인받아 `confirm_recurring_expense`로 기록한다. 여럿이면 고르게 한다.
+3. 대기도 없이 `SCHEDULED`면 `AUTO`는 예정일에 자동 기록되고 `CONFIRM`은 7일 전부터 확인한다고 알리고 따로 적을지 묻는다.
+4. 그 밖이거나 설정이 없으면 일반 지출로 등록한다.
 
 ## 반복지출 수정과 반복 수입 설정
 

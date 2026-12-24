@@ -151,7 +151,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 `confirm_recurring_expense` 는 확인 대기 한 건을 고정지출로 기록하고 지출 기록을 반환한다.
 
 - `recurringExpenseUuid`, `yearMonth`(예정한 달), `amount`(실제로 낸 금액), `confirmed: true` 가 필수다. `date`(`YYYY-MM-DD`)를 생략하면 예정일로 기록한다.
-- 이미 기록했거나 기록한 지출을 지운 달(서버 코드 `RE003`)과 지금 확인할 수 없는 달(`RE004`)은 `ACCOUNTBOOK_BAD_REQUEST` 이고 `message` 가 그 이유를 알린다.
+- 이미 기록했거나 기록한 지출을 지운 달(서버 코드 `RE003`)과 지금 확인할 수 없는 달(`RE004`)은 `ACCOUNTBOOK_BAD_REQUEST` 이고 `message` 가 그 이유를 알린다. 지운 달은 다시 확인할 수 없고 일반 지출로만 적는다.
 - 위험도와 승인 값은 `create_expense` 와 같다.
 
 ### 반복 수입

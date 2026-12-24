@@ -41,7 +41,7 @@
 | 대상 | 규칙 |
 | --- | --- |
 | 읽기 도구 | `list_`, `get_`, `preview_` 로 시작한다. 서버가 이 접두사로 읽기 전용 표시를 붙인다 |
-| 쓰기 도구 | `create_`, `update_`, `delete_`, `submit_` 으로 시작한다 |
+| 쓰기 도구 | `create_`, `update_`, `delete_`, `submit_`, `confirm_` 으로 시작한다 |
 | 오류 코드 | `ACCOUNTBOOK_` 으로 시작한다 |
 | 테스트 | `*.test.ts` |
 
