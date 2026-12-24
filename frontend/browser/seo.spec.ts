@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { WEB_BASE_URL } from "./settings";
 
-const invitationToken = "55555555-5555-4555-8555-555555555555";
+const invitationToken = "BrowserInviteToken0123456789abcd";
 const privatePaths = [
   "/calendar",
   "/transactions",

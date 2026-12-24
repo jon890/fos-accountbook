@@ -273,7 +273,8 @@ const installments = [
   },
 ];
 
-const invitationToken = "55555555-5555-4555-8555-555555555555";
+// 백엔드 InvitationService 가 만드는 토큰과 같은 형식(영문 대소문자와 숫자 32자)
+const invitationToken = "BrowserInviteToken0123456789abcd";
 
 const invitation = {
   uuid: "66666666-6666-4666-8666-666666666666",

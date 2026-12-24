@@ -54,7 +54,9 @@ export function InvitePageClient({
 
         if (result.success) {
           toast.success("초대를 수락했습니다");
-          router.push("/calendar");
+          // 백엔드는 수락한 가족을 기본 가족으로 정하지 않는다. 기본 가족이 없는 사용자를 달력으로 바로 보내면
+          // 가족 만들기 화면으로 넘어가므로, 기본 가족을 정하고 달력으로 보내는 가족 선택 화면을 거친다.
+          router.push("/families/select");
           return;
         }
 
