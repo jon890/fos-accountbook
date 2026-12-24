@@ -52,6 +52,8 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
 
   @Autowired private RecurringExpenseGenerator generator;
 
+  @Autowired private RecurringExpenseService recurringExpenseService;
+
   @MockitoSpyBean private RecurringExpenseGenerator recurringExpenseGenerator;
 
   @Autowired private ExpenseRepository expenseRepository;
@@ -183,6 +185,23 @@ class RecurringExpenseSchedulerTest extends TestFixturesSupport {
             family.getUuid(), FIXED_DATE.atStartOfDay(), FIXED_DATE.plusDays(1).atStartOfDay());
 
     assertThat(expenses).isEmpty();
+  }
+
+  @Test
+  @DisplayName("설정 목록을 읽은 뒤 종료된 반복 지출은 지출을 만들지 않는다")
+  void shouldNotGenerateWhenEndedAfterListing() {
+    RecurringExpense listed =
+        fixtures
+            .recurringExpenses
+            .recurringExpense(family, category)
+            .dayOfMonth(FIXED_DATE.getDayOfMonth())
+            .build();
+    recurringExpenseService.delete(user.getUuid(), family.getUuid(), listed.getUuid());
+
+    assertThat(generator.generate(listed, "2025-03", FIXED_DATE)).isFalse();
+
+    assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM expenses", Integer.class))
+        .isZero();
   }
 
   @Test
