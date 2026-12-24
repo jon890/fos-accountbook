@@ -1,5 +1,6 @@
 /**
- * 할부 관련 타입 (frontend/docs/data-schema.md 「Installment」)
+ * 할부 관련 타입. 계산 필드는 백엔드가 서울 기준 이번 달로 채운다.
+ * 계산 규칙은 backend 의 installment 도메인 InstallmentSchedule 이 정한다.
  */
 
 import { installmentInputSchema } from "@/lib/schemas/installment";

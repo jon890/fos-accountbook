@@ -17,10 +17,12 @@
 
 | 내용 유형 | 단일 소스 | 다른 문서 |
 |---|---|---|
-| 제품 목적 / 기능 범위 | `docs/prd.md` | flow 는 흐름만 재언급 |
-| 사용자 흐름 / 화면 전환 | `docs/flow.md` | prd 는 목표만, ADR 은 결정만 |
-| DB 스키마 / TypeScript 타입 / API 구조 | `docs/data-schema.md` | ADR 은 결정 근거만 |
-| 디렉터리 / 레이어 분리 / API 전략 | `docs/code-architecture.md` | ADR 은 결정 근거만 |
+| 제품 목적 / 범위 / 성공 기준 | `docs/prd.md` | 기능별 요구는 기능 문서 |
+| 여러 기능이 지나는 흐름 | `docs/flow.md` | prd 는 목표만, ADR 은 결정만 |
+| 화면과 기능 하나의 동작 | `docs/features/<기능>/design.md` | flow 는 링크만 |
+| 저장소에서만 쓰는 말 | `docs/glossary.md` | — |
+| TypeScript 타입 / 검증 스키마 | `src/types/`, `src/lib/schemas/` 의 코드와 주석 | `docs/data-schema.md` 는 목차만 |
+| 폴더 배치 / 의존 방향 / 이름 규칙 | `docs/code-architecture.md` | ADR 은 결정 근거만 |
 | 테스트 범위·전략·우선순위 | `docs/testing-strategy.md` | — |
 | 기술 결정 근거 (왜) | `docs/adr/ADR-FNN-{slug}.md` 파일 하나와 `docs/adr/INDEX.md` 한 줄 | 다른 docs 는 해당 ADR 파일 링크 |
 
