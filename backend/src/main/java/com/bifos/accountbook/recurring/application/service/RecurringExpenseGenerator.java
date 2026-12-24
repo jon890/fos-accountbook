@@ -25,9 +25,25 @@ public class RecurringExpenseGenerator {
   private final FamilyRepository familyRepository;
   private final ExpenseHistoryClock expenseHistoryClock;
 
+  /**
+   * 설정 하나로 이번 달 지출을 만든다. 넘겨받은 설정은 가족을 잠그기 전에 읽은 값이라 식별자만 쓰고, 첫 조회로 가족을 잠근 뒤 설정을 다시 읽는다. 그 사이 카테고리
+   * 삭제가 설정을 기본 카테고리로 옮겼거나 설정이 끝났을 수 있다.
+   */
   @Transactional
-  public boolean generate(RecurringExpense template, String yearMonth, LocalDate today) {
-    String recurringUuid = template.getUuid().getValue();
+  public boolean generate(RecurringExpense listed, String yearMonth, LocalDate today) {
+    String recurringUuid = listed.getUuid().getValue();
+    Family family =
+        familyRepository.lockActiveByUuid(CustomUuid.from(listed.getFamilyUuid())).orElse(null);
+    if (family == null) {
+      log.warn("Family not found for recurring expense: familyUuid={}", listed.getFamilyUuid());
+      return false;
+    }
+    RecurringExpense template =
+        recurringExpenseRepository.findActiveByUuid(listed.getUuid()).orElse(null);
+    if (template == null) {
+      log.info("Recurring expense ended before generation: recurringUuid={}", recurringUuid);
+      return false;
+    }
 
     if (recurringExpenseRepository.existsByRecurringExpenseUuidAndYearMonth(
         recurringUuid, yearMonth)) {
@@ -38,14 +54,7 @@ public class RecurringExpenseGenerator {
       return false;
     }
 
-    Family family =
-        familyRepository.findActiveByUuid(CustomUuid.from(template.getFamilyUuid())).orElse(null);
-    if (family == null) {
-      log.warn("Family not found for recurring expense: familyUuid={}", template.getFamilyUuid());
-      return false;
-    }
-
-    // 가족을 잠그고 만든 시각을 정한다 (ADR-B31)
+    // 만든 시각을 정한다 (ADR-B31)
     expenseHistoryClock.beginWrite(family.getUuid());
 
     LocalDateTime expenseDate = today.atTime(0, 0);

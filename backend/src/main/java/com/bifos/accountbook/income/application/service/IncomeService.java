@@ -10,6 +10,7 @@ import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
 import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.income.application.dto.CreateIncomeRequest;
 import com.bifos.accountbook.income.application.dto.IncomeResponse;
 import com.bifos.accountbook.income.application.dto.IncomeSearchRequest;
@@ -46,7 +47,8 @@ public class IncomeService {
 
   private final IncomeRepository incomeRepository;
   private final CategoryRepository categoryRepository;
-  private final CategoryService categoryService; // 카테고리 조회 (캐시 활용)
+  private final CategoryService categoryService; // 카테고리 조회와 검증
+  private final FamilyRepository familyRepository; // 가족 행 잠금
   private final UserService userService; // 사용자 조회
   private final FamilyValidationService familyValidationService;
   private final Clock clock;
@@ -57,14 +59,18 @@ public class IncomeService {
       CustomUuid userUuid, CustomUuid familyUuid, CreateIncomeRequest request) {
     CustomUuid categoryCustomUuid = CustomUuid.from(request.getCategoryUuid());
 
+    // 카테고리 삭제와 줄을 서도록 다른 조회보다 먼저 가족을 잠근다. 가족이 없을 때의 오류는 아래 검증이 정한다
+    familyRepository.lockActiveByUuid(familyUuid);
+
     // 사용자 확인
     User user = userService.getUser(userUuid);
 
     // 권한 확인 + Family 엔티티 조회 (DB 조회 1번으로 최적화)
     var family = familyValidationService.validateAndGetFamily(userUuid, familyUuid);
 
-    // 카테고리 확인 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
-    categoryService.validateAndFindCached(familyUuid, categoryCustomUuid, CategoryType.INCOME);
+    // 카테고리 확인 + 가족 소속 검증 (가족을 잠근 뒤 DB 에서 확인)
+    categoryService.validateAndFindAfterFamilyLock(
+        familyUuid, categoryCustomUuid, CategoryType.INCOME);
 
     Income income =
         Income.builder()
@@ -158,6 +164,9 @@ public class IncomeService {
       CustomUuid familyUuid,
       CustomUuid incomeUuid,
       UpdateIncomeRequest request) {
+    // 카테고리 삭제가 옮긴 값을 옛 값으로 덮어쓰지 않도록 수입을 읽기 전에 가족을 잠근다
+    familyRepository.lockActiveByUuid(familyUuid);
+
     Income income =
         incomeRepository
             .findActiveByUuid(incomeUuid)
@@ -174,11 +183,11 @@ public class IncomeService {
     // 권한 확인
     familyValidationService.validateFamilyAccess(userUuid, income.getFamilyUuid());
 
-    // 카테고리 변경 검증 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
+    // 카테고리 변경 검증 + 가족 소속 검증 (가족을 잠근 뒤 DB 에서 확인)
     CustomUuid categoryCustomUuid = null;
     if (request.getCategoryUuid() != null) {
       categoryCustomUuid = CustomUuid.from(request.getCategoryUuid());
-      categoryService.validateAndFindCached(
+      categoryService.validateAndFindAfterFamilyLock(
           income.getFamilyUuid(), categoryCustomUuid, CategoryType.INCOME);
     }
 

@@ -19,6 +19,7 @@ import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
 import com.bifos.accountbook.family.application.service.ExpenseHistoryClock;
+import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.utils.BusinessTime;
@@ -48,7 +49,8 @@ public class ExpenseService {
 
   private final ExpenseRepository expenseRepository;
   private final CategoryRepository categoryRepository;
-  private final CategoryService categoryService; // 카테고리 조회 (캐시 활용)
+  private final CategoryService categoryService; // 카테고리 검증
+  private final FamilyRepository familyRepository; // 가족 행 잠금
   private final UserService userService; // 사용자 조회
   private final FamilyValidationService familyValidationService; // 가족 검증 로직
   private final ApplicationEventPublisher eventPublisher; // 이벤트 발행
@@ -88,16 +90,20 @@ public class ExpenseService {
       CustomUuid userUuid, CustomUuid familyUuid, CreateExpenseRequest request) {
     CustomUuid categoryCustomUuid = CustomUuid.from(request.getCategoryUuid());
 
+    // 카테고리 삭제와 줄을 서도록 다른 조회보다 먼저 가족을 잠근다. 가족이 없을 때의 오류는 아래 검증이 정한다
+    familyRepository.lockActiveByUuid(familyUuid);
+
     // 사용자 확인
     User user = userService.getUser(userUuid);
 
     // 권한 확인 + Family 엔티티 조회 (DB 조회 1번으로 최적화)
     var family = familyValidationService.validateAndGetFamily(userUuid, familyUuid);
 
-    // 카테고리 확인 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
-    categoryService.validateAndFindCached(familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
+    // 카테고리 확인 + 가족 소속 검증 (가족을 잠근 뒤 DB 에서 확인)
+    categoryService.validateAndFindAfterFamilyLock(
+        familyUuid, categoryCustomUuid, CategoryType.EXPENSE);
 
-    // 가족을 잠그고 만든 시각을 정한다 (ADR-B31)
+    // 만든 시각을 정한다 (ADR-B31)
     expenseHistoryClock.beginWrite(familyUuid);
 
     Expense expense =
@@ -222,11 +228,11 @@ public class ExpenseService {
       UpdateExpenseRequest request) {
     Expense expense = lockExpenseForWrite(userUuid, familyUuid, expenseUuid);
 
-    // 카테고리 변경 검증 + 가족 소속 검증 (캐시 활용, DB 조회 없음)
+    // 카테고리 변경 검증 + 가족 소속 검증 (가족을 잠근 뒤 DB 에서 확인)
     CustomUuid categoryCustomUuid = null;
     if (request.getCategoryUuid() != null) {
       categoryCustomUuid = CustomUuid.from(request.getCategoryUuid());
-      categoryService.validateAndFindCached(
+      categoryService.validateAndFindAfterFamilyLock(
           expense.getFamilyUuid(), categoryCustomUuid, CategoryType.EXPENSE);
     }
 
@@ -278,12 +284,16 @@ public class ExpenseService {
   }
 
   /**
-   * 가족 권한을 확인하고 가족을 잠근 뒤 지출 행을 잠가 최신 값을 읽는다 (ADR-B31). 가족 잠금이 지출 잠금보다 먼저다.
+   * 가족을 잠그고 권한을 확인한 뒤 지출 행을 잠가 최신 값을 읽는다 (ADR-B31). 가족 잠금이 지출 잠금보다 먼저다.
+   *
+   * <p>가족 잠금은 트랜잭션의 첫 조회여야 한다. Hibernate 는 지출 행을 잠근 뒤 잠금 없이 다시 읽으므로, 권한을 먼저 조회하면 MySQL 의 옛 스냅샷에서
+   * 카테고리 삭제로 옮겨지기 전 값을 읽는다.
    *
    * @throws BusinessException 지출이 없으면 EXPENSE_NOT_FOUND, URL 의 가족과 다르면 ACCESS_DENIED
    */
   private Expense lockExpenseForWrite(
       CustomUuid userUuid, CustomUuid familyUuid, CustomUuid expenseUuid) {
+    familyRepository.lockActiveByUuid(familyUuid);
     familyValidationService.validateFamilyAccess(userUuid, familyUuid);
     expenseHistoryClock.beginWrite(familyUuid);
 
