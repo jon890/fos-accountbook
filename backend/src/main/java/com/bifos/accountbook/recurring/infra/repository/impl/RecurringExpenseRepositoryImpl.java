@@ -7,10 +7,14 @@ import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseReposit
 import com.bifos.accountbook.recurring.domain.value.RecurringExpenseStatus;
 import com.bifos.accountbook.recurring.infra.repository.jpa.RecurringExpenseJpaRepository;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.math.BigDecimal;
+import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -40,18 +44,41 @@ public class RecurringExpenseRepositoryImpl implements RecurringExpenseRepositor
         .where(
             recurringExpense.familyUuid.eq(familyUuid),
             recurringExpense.status.eq(RecurringExpenseStatus.ACTIVE))
-        .orderBy(recurringExpense.dayOfMonth.asc())
+        .orderBy(recurringExpense.id.asc())
         .fetch();
   }
 
   @Override
-  public List<RecurringExpense> findAllActiveByDayOfMonth(int dayOfMonth) {
+  public Optional<RecurringExpense> findActiveByFamilyUuidAndUuid(
+      CustomUuid familyUuid, CustomUuid uuid) {
+    return findActiveByUuid(uuid)
+        .filter(found -> found.getFamilyUuid().equals(familyUuid.getValue()));
+  }
+
+  @Override
+  public List<ActiveKey> findAllActiveKeys() {
+    return findActiveKeys(null);
+  }
+
+  @Override
+  public List<ActiveKey> findActiveKeysWithEffectiveFrom() {
+    return findActiveKeys(recurringExpense.effectiveFrom.isNotNull());
+  }
+
+  private List<ActiveKey> findActiveKeys(BooleanExpression condition) {
     return queryFactory
-        .selectFrom(recurringExpense)
-        .where(
-            recurringExpense.dayOfMonth.eq(dayOfMonth),
-            recurringExpense.status.eq(RecurringExpenseStatus.ACTIVE))
-        .fetch();
+        .select(recurringExpense.familyUuid, recurringExpense.uuid)
+        .from(recurringExpense)
+        .where(recurringExpense.status.eq(RecurringExpenseStatus.ACTIVE), condition)
+        .orderBy(recurringExpense.id.asc())
+        .fetch()
+        .stream()
+        .map(
+            row ->
+                new ActiveKey(
+                    CustomUuid.from(row.get(recurringExpense.familyUuid)),
+                    row.get(recurringExpense.uuid)))
+        .toList();
   }
 
   @Override
@@ -72,17 +99,27 @@ public class RecurringExpenseRepositoryImpl implements RecurringExpenseRepositor
   }
 
   @Override
-  public BigDecimal sumActiveAmountByFamilyUuid(String familyUuid) {
-    BigDecimal sum =
-        queryFactory
-            .select(recurringExpense.amount.sum())
-            .from(recurringExpense)
-            .where(
-                recurringExpense.familyUuid.eq(familyUuid),
-                recurringExpense.status.eq(RecurringExpenseStatus.ACTIVE))
-            .fetchOne();
+  public Set<RecordedMonth> findRecordedMonths(
+      Collection<CustomUuid> uuids, Collection<YearMonth> months) {
+    if (uuids.isEmpty() || months.isEmpty()) {
+      return Set.of();
+    }
+    QExpense expense = QExpense.expense;
 
-    return sum != null ? sum : BigDecimal.ZERO;
+    return queryFactory
+        .select(expense.recurringExpenseUuid, expense.yearMonth)
+        .from(expense)
+        .where(
+            expense.recurringExpenseUuid.in(uuids.stream().map(CustomUuid::getValue).toList()),
+            expense.yearMonth.in(months.stream().map(YearMonth::toString).toList()))
+        .fetch()
+        .stream()
+        .map(
+            row ->
+                new RecordedMonth(
+                    CustomUuid.from(row.get(expense.recurringExpenseUuid)),
+                    YearMonth.parse(row.get(expense.yearMonth))))
+        .collect(Collectors.toSet());
   }
 
   @Override

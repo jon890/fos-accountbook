@@ -84,7 +84,9 @@ public enum ErrorCode {
   // Recurring Expense Errors (6500~6599)
   // ============================================
   RECURRING_EXPENSE_NOT_FOUND(HttpStatus.NOT_FOUND, "RE001", "반복 지출을 찾을 수 없습니다"),
-  INVALID_DAY_OF_MONTH(HttpStatus.BAD_REQUEST, "RE002", "반복일은 1~28 사이여야 합니다"),
+  INVALID_DAY_OF_MONTH(HttpStatus.BAD_REQUEST, "RE002", "반복일은 1~31 사이여야 합니다"),
+  RECURRING_EXPENSE_ALREADY_RECORDED(HttpStatus.CONFLICT, "RE003", "이미 기록한 달의 반복 지출입니다"),
+  RECURRING_EXPENSE_NOT_CONFIRMABLE(HttpStatus.BAD_REQUEST, "RE004", "지금 확인해서 기록할 수 없는 반복 지출입니다"),
   RECURRING_INCOME_NOT_FOUND(HttpStatus.NOT_FOUND, "RI001", "반복 수입을 찾을 수 없습니다"),
 
   // ============================================
