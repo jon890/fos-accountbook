@@ -130,9 +130,10 @@ export function AnalyticsClient({
   };
 
 
+  // 지출 목록은 1000건까지만 받으므로 더하지 않는다. 서버가 더한 일별 합계를 쓴다 (ADR-F30)
   const totalExpense = useMemo(
-    () => expenses.reduce((s, e) => s + Number(e.amount), 0),
-    [expenses]
+    () => dailyStats.reduce((s, d) => s + d.expense, 0),
+    [dailyStats]
   );
   const totalIncome = useMemo(
     () => dailyStats.reduce((s, d) => s + d.income, 0),
