@@ -6,7 +6,7 @@
 화면 가져오기 도구는 [화면 가져오기 계약](screenshot-import.md)이 따로 갖는다.
 
 Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사용해 `mcp__accountbook__<도구>` 로 노출한다.
-`list_`, `get_`, `preview_` 로 시작하는 도구는 읽기 전용으로 표시한다. 기록을 바꾸는 도구는 `create_`, `update_`, `delete_`, `submit_` 이다.
+`list_`, `get_`, `preview_` 로 시작하는 도구는 읽기 전용으로 표시한다. 기록을 바꾸는 도구는 `create_`, `update_`, `delete_`, `submit_`, `confirm_` 이다.
 
 ## 가족과 카테고리
 
@@ -120,13 +120,39 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 
 ### 반복지출
 
-- `list_recurring_expenses` 는 선택 입력 `month`(`YYYY-MM`, 생략하면 이번 달)를 받아 `{ month, items }` 를 반환한다.
+- `list_recurring_expenses` 는 선택 입력 `month`(`YYYY-MM`, 생략하면 이번 달)를 받아 `{ month, items, pendingConfirmations }` 를 반환한다.
 - `month` 를 생략하면 응답의 `month` 는 `null` 이고, 가계부 서버가 정한 이번 달이 `generatedThisMonth` 의 기준이다.
-- 각 항목은 `uuid`, `name`, `amount`, `dayOfMonth`, `categoryUuid`, `categoryName`, `generatedThisMonth` 다. 사용자 식별자는 이름과 이어지지 않으므로 내보내지 않는다.
-- 지출 기록의 `recurringExpenseUuid` 는 그 기록을 생성한 반복지출의 `uuid` 다. 직접 등록한 지출은 `null` 이다.
-- `update_recurring_expense` 는 `recurringExpenseUuid` 와 `confirmed: true`, 바꿀 칸(`name` 100자 이하, `amount`, `dayOfMonth` 1부터 28까지, 지출 카테고리 UUID 또는 이름)을 받는다.
-- 수정은 다음 생성분부터 반영되고 이미 생성된 그 달 지출은 바뀌지 않는다. 그 달 기록은 `update_expense` 로 따로 고친다.
+- 결과에는 `pendingConfirmations` 도 있다. `month` 와 관계없이 오늘 확인할 수 있는 예정 건이며 예정일 순서다.
 - 연동 토큰이 반복지출 경로를 허용받기 전에는 `ACCOUNTBOOK_FORBIDDEN` 이다.
+- 사용자 식별자는 이름과 이어지지 않으므로 내보내지 않는다.
+- 지출 기록의 `recurringExpenseUuid` 는 자동 기록이나 확인으로 그 기록을 만든 반복지출의 `uuid` 다. 직접 등록한 지출은 `null` 이다.
+
+각 항목은 `uuid`, `name`, `amount`, `categoryUuid`, `categoryName`, `generatedThisMonth` 와 다음 칸이다. 예정일과 상태는 서버가 계산하며 뜻은 [고정비 납부 주기 설계](../../../docs/features/fixed-cost-cycles/design.md#api)를 따른다.
+
+| 칸 | 값 |
+| --- | --- |
+| `dayOfMonth`, `lastDay` | 납부일 1~31과 말일 여부. 말일이면 `dayOfMonth` 는 31 이다 |
+| `payMonths` | 내는 달 1~12의 오름차순 목록 |
+| `recordMode` | `AUTO`(자동 기록) 또는 `CONFIRM`(확인하고 기록) |
+| `dueDate` | 조회한 달의 예정일. 내지 않는 달이면 `null` 이다 |
+| `monthStatus` | 조회한 달의 상태. `NOT_DUE`, `RECORDED`, `NOT_APPLIED`, `PENDING`, `SCHEDULED`, `MISSED` 가운데 하나다 |
+
+확인 대기 한 건은 `recurringExpenseUuid`, `name`, `amount`(설정 금액), `categoryUuid`, `categoryName`, `yearMonth`(예정한 달), `dueDate` 다.
+
+이 칸들이 없던 백엔드로 되돌리면 도구가 `null` 과 빈 `pendingConfirmations` 로 채운다. 기본값으로 채우지 않는 것은 확인 항목을 자동 기록으로 잘못 알리지 않기 위해서다. 그 백엔드는 매달 1~28일 자동 기록이 아닌 설정의 `dayOfMonth` 를 0 으로 주며, 도구는 그대로 전달한다.
+
+`update_recurring_expense` 는 `recurringExpenseUuid` 와 `confirmed: true`, 바꿀 칸을 받는다.
+
+- 바꿀 칸은 `name`(100자 이하), `amount`, `dayOfMonth`(1~31), `lastDay`, `payMonths`(1~12의 겹치지 않는 값 하나 이상), `recordMode`, 지출 카테고리 UUID 또는 이름이다.
+- `lastDay: true` 와 `dayOfMonth` 를 함께 보내면 `ACCOUNTBOOK_INVALID_INPUT` 이다. 말일을 풀 때는 `dayOfMonth` 를 보낸다. 말일 설정에 `lastDay: false` 만 보내면 서버가 거절해 `ACCOUNTBOOK_BAD_REQUEST` 다.
+- 이름, 금액, 카테고리는 바로 반영된다. 납부일, 내는 달, 기록 방식이 바뀌면 다음 날부터 적용되고 바꾸기 전의 확인 대기는 사라진다.
+- 이미 기록된 지출은 바뀌지 않는다. 그 달 기록은 `update_expense` 로 따로 고친다.
+
+`confirm_recurring_expense` 는 확인 대기 한 건을 고정지출로 기록하고 지출 기록을 반환한다.
+
+- `recurringExpenseUuid`, `yearMonth`(예정한 달), `amount`(실제로 낸 금액), `confirmed: true` 가 필수다. `date`(`YYYY-MM-DD`)를 생략하면 예정일로 기록한다.
+- 이미 기록했거나 기록한 지출을 지운 달(서버 코드 `RE003`)과 지금 확인할 수 없는 달(`RE004`)은 `ACCOUNTBOOK_BAD_REQUEST` 이고 `message` 가 그 이유를 알린다. 지운 달은 다시 확인할 수 없고 일반 지출로만 적는다.
+- 위험도와 승인 값은 `create_expense` 와 같다.
 
 ### 반복 수입
 
