@@ -47,6 +47,13 @@ export const ErrorCode = {
   INVALID_INCOME_DATE: "IC003",
 
   // ============================================
+  // Recurring Expense Errors (RE001~RE099)
+  // ============================================
+  RECURRING_EXPENSE_NOT_FOUND: "RE001",
+  RECURRING_EXPENSE_ALREADY_RECORDED: "RE003",
+  RECURRING_EXPENSE_NOT_CONFIRMABLE: "RE004",
+
+  // ============================================
   // Payment Method Errors (PM001~PM099)
   // ============================================
   PAYMENT_METHOD_NOT_FOUND: "PM001",
@@ -103,6 +110,11 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   IC001: "수입 내역을 찾을 수 없습니다",
   IC002: "수입 금액이 올바르지 않습니다",
   IC003: "수입 날짜가 올바르지 않습니다",
+
+  // Recurring Expense
+  RE001: "종료했거나 없는 고정지출이에요",
+  RE003: "이미 기록한 항목이에요",
+  RE004: "지금은 확인해서 기록할 수 없는 항목이에요",
 
   // Payment Method
   PM001: "결제수단을 찾을 수 없습니다",

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { AmountInput } from "@/components/expenses/forms/AmountInput";
 import { CategoryGrid } from "@/components/expenses/forms/CategoryGrid";
 import { PaymentMethodFormFields } from "@/components/transactions/forms/PaymentMethodFormFields";
+import { PayDayFields } from "@/components/transactions/forms/PayDayFields";
+import { RecurringExpenseScheduleFormFields } from "@/components/transactions/forms/RecurringExpenseScheduleFormFields";
 import { RefundFormFields } from "@/components/transactions/forms/RefundFormFields";
 import { toLocalDateInput } from "@/lib/utils/format";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +16,7 @@ import type { TransactionType } from "@/types/transaction";
 import type { FocusEvent } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { PaymentMethodField } from "@/hooks/usePaymentMethodField";
+import type { RecurringExpenseScheduleFields } from "@/hooks/useRecurringExpenseSchedule";
 import type { RefundFields } from "@/hooks/useRefundFields";
 
 interface TransactionFormFieldsProps {
@@ -39,12 +42,16 @@ interface TransactionFormFieldsProps {
   // recurring 만
   name?: string;
   onNameChange?: (s: string) => void;
+  // 정기 등록의 종류. 수입이면 수입 카테고리를 보인다
+  recurringKind?: "expense" | "income";
+  // 정기 수입의 1~31일·말일 일정
   dayOfMonth?: number;
   onDayOfMonthChange?: (n: number | undefined) => void;
-  // 정기 등록의 종류. 수입이면 수입 카테고리와 1~31일·말일 일정을 받는다
-  recurringKind?: "expense" | "income";
   lastDay?: boolean;
   onLastDayChange?: (value: boolean) => void;
+  // 정기 지출의 납부하는 달, 납부일, 기록 방식. 수정 창은 바꾼 값만 보낸다
+  expenseSchedule?: RecurringExpenseScheduleFields;
+  submitChangedScheduleOnly?: boolean;
   // 공통
   isLoadingCategories: boolean;
   errors?: Record<string, string[] | undefined>;
@@ -73,6 +80,8 @@ export function TransactionFormFields({
   recurringKind = "expense",
   lastDay = false,
   onLastDayChange,
+  expenseSchedule,
+  submitChangedScheduleOnly = false,
   isLoadingCategories,
   errors,
 }: TransactionFormFieldsProps) {
@@ -175,37 +184,15 @@ export function TransactionFormFields({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="dayOfMonth">매월 기록일 *</Label>
-            <div className="relative">
-              <Input
-                id="dayOfMonth"
-                name="dayOfMonth"
-                type="number"
-                placeholder="25"
-                min={1}
-                max={31}
-                className="pr-8"
-                disabled={lastDay}
-                value={lastDay ? "" : (dayOfMonth ?? "")}
-                onChange={(e) =>
-                  onDayOfMonthChange?.(
-                    e.target.value === "" ? undefined : Number(e.target.value),
-                  )
-                }
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">
-                일
-              </span>
-            </div>
-            <div className="flex min-h-11 items-center justify-between gap-4">
-              <Label htmlFor="lastDay">매월 말일</Label>
-              <Switch
-                id="lastDay"
-                checked={lastDay}
-                onClick={() => onLastDayChange?.(!lastDay)}
-              />
-            </div>
-            <input type="hidden" name="lastDay" value={String(lastDay)} />
+            <PayDayFields
+              label="매월 기록일"
+              lastDayLabel="매월 말일"
+              placeholder="25"
+              dayOfMonth={dayOfMonth}
+              onDayOfMonthChange={onDayOfMonthChange}
+              lastDay={lastDay}
+              onLastDayChange={onLastDayChange}
+            />
             <p className="text-xs text-fg-subtle">
               {lastDay
                 ? "달마다 마지막 날에 기록돼요"
@@ -218,15 +205,15 @@ export function TransactionFormFields({
         </>
       )}
 
-      {/* 정기 지출: 이름 + 결제일 */}
-      {isRecurring && !isRecurringIncome && (
+      {/* 정기 지출: 이름 + 납부하는 달, 납부일, 기록 방식 */}
+      {isRecurring && !isRecurringIncome && expenseSchedule && (
         <>
           <div className="space-y-2">
             <Label htmlFor="name">이름 *</Label>
             <Input
               id="name"
               name="name"
-              placeholder="예: 넷플릭스, 월세"
+              placeholder="예: 월세, 자동차세"
               value={name ?? ""}
               onChange={(e) => onNameChange?.(e.target.value)}
               required
@@ -234,32 +221,11 @@ export function TransactionFormFields({
             {errors?.name && <p className="text-sm text-expense">{errors.name[0]}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="dayOfMonth">매월 결제일 *</Label>
-            <div className="relative">
-              <Input
-                id="dayOfMonth"
-                name="dayOfMonth"
-                type="number"
-                placeholder="1"
-                min={1}
-                max={28}
-                className="pr-8"
-                value={dayOfMonth ?? ""}
-                onChange={(e) =>
-                  onDayOfMonthChange?.(
-                    e.target.value === "" ? undefined : Number(e.target.value),
-                  )
-                }
-                required
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">
-                일
-              </span>
-            </div>
-            <p className="text-xs text-fg-subtle">1~28일까지 선택 가능합니다</p>
-            {errors?.dayOfMonth && <p className="text-sm text-expense">{errors.dayOfMonth[0]}</p>}
-          </div>
+          <RecurringExpenseScheduleFormFields
+            schedule={expenseSchedule}
+            submitChangedOnly={submitChangedScheduleOnly}
+            errors={errors}
+          />
         </>
       )}
 

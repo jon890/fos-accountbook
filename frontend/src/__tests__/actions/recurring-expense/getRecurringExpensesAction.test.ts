@@ -50,12 +50,17 @@ const mockResponse: GetRecurringExpensesResponse = {
       name: "넷플릭스",
       amount: 17000,
       dayOfMonth: 15,
+      lastDay: false,
+      payMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      recordMode: "AUTO",
+      dueDate: "2026-01-15",
+      monthStatus: "SCHEDULED",
       status: "ACTIVE",
-      generatedThisMonth: false,
       createdAt: "2026-01-01T00:00:00Z",
       updatedAt: "2026-01-01T00:00:00Z",
     },
   ],
+  pendingConfirmations: [],
 };
 
 describe("getRecurringExpensesAction", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, AlertCircle, TrendingUp, XCircle } from "lucide-react";
+import { AlertTriangle, AlertCircle, CalendarClock, TrendingUp, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/client/utils";
 import { useAppRouter } from "@/lib/client/navigation";
@@ -18,14 +18,13 @@ interface NotificationItemProps {
   onNavigate?: () => void;
 }
 
-const BUDGET_NOTIFICATION_TYPES: readonly NotificationType[] = [
-  "BUDGET_50_EXCEEDED",
-  "BUDGET_80_EXCEEDED",
-  "BUDGET_100_EXCEEDED",
-];
-
-const isBudgetNotification = (type: NotificationType) =>
-  BUDGET_NOTIFICATION_TYPES.includes(type);
+/** 누르면 이동할 화면. 없는 종류는 읽음으로만 바꾼다 */
+const DESTINATION: Partial<Record<NotificationType, string>> = {
+  BUDGET_50_EXCEEDED: "/budget",
+  BUDGET_80_EXCEEDED: "/budget",
+  BUDGET_100_EXCEEDED: "/budget",
+  RECURRING_EXPENSE_DUE: "/transactions?tab=recurring",
+};
 
 // 2단계 톤 매핑
 type NotificationTone = "warning" | "expense" | "brand";
@@ -58,6 +57,8 @@ const getNotificationIcon = (type: NotificationType) => {
       return <AlertCircle className={`w-5 h-5 ${fgClass}`} />;
     case "BUDGET_100_EXCEEDED":
       return <XCircle className={`w-5 h-5 ${fgClass}`} />;
+    case "RECURRING_EXPENSE_DUE":
+      return <CalendarClock aria-hidden="true" data-icon="recurring-expense-due" className={`w-5 h-5 ${fgClass}`} />;
     case "RECURRING_INCOME_CREATED":
       return <TrendingUp aria-hidden="true" data-icon="recurring-income" className={`w-5 h-5 ${fgClass}`} />;
     default:
@@ -98,11 +99,11 @@ export function NotificationItem({
   const handleClick = async () => {
     if (isBusy) return;
 
-    const shouldNavigate = isBudgetNotification(notification.type);
+    const destination = DESTINATION[notification.type];
 
     if (notification.isRead) {
-      if (shouldNavigate) {
-        router.push("/budget");
+      if (destination) {
+        router.push(destination);
         onNavigate?.();
       }
       return;
@@ -125,9 +126,9 @@ export function NotificationItem({
       setIsReading(false);
     }
 
-    // 읽음 처리가 실패해도 예산 화면으로는 보낸다. 사용자가 가려던 곳은 예산이다.
-    if (shouldNavigate) {
-      router.push("/budget");
+    // 읽음 처리가 실패해도 이동은 한다. 사용자가 가려던 곳은 그 화면이다.
+    if (destination) {
+      router.push(destination);
       onNavigate?.();
     }
   };

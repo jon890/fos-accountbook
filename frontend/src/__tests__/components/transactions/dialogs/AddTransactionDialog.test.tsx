@@ -284,7 +284,7 @@ describe("AddTransactionDialog", () => {
     }
   });
 
-  it("정기 등록 토글 클릭 → 정기 지출 추가 버튼 + 이름/결제일 필드 표시", async () => {
+  it("정기 등록 토글 클릭 → 정기 지출 추가 버튼 + 이름/납부일 필드 표시", async () => {
     const user = userEvent.setup();
     render(
       <AddTransactionDialog open={true} onOpenChange={onOpenChange} defaultType="expense" />,
@@ -298,7 +298,7 @@ describe("AddTransactionDialog", () => {
 
     expect(screen.getByRole("button", { name: /정기 지출 추가/ })).toBeInTheDocument();
     expect(screen.getByLabelText(/이름/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/매월 결제일/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/납부일/)).toBeInTheDocument();
   });
 
   it("카테고리 로드 실패 시 에러 토스트를 표시한다", async () => {
@@ -368,7 +368,7 @@ describe("AddTransactionDialog", () => {
     expect(mockCreateRecurring).toBeDefined();
   });
 
-  it("빈 결제일 제출은 고정지출 등록 action을 호출하지 않고 오류를 반환한다", async () => {
+  it("빈 납부일 제출은 고정지출 등록 action을 호출하지 않고 오류를 반환한다", async () => {
     const { useActionState } = jest.requireMock("react");
     useActionState.mockClear();
 
@@ -378,14 +378,93 @@ describe("AddTransactionDialog", () => {
     await screen.findByRole("button", { name: "정기 지출 추가" });
 
     const recurringWrapper = useActionState.mock.calls[2][0];
-    const result = await recurringWrapper({ success: false, errors: {}, message: "" }, new FormData());
+    const formWithEmptyDay = new FormData();
+    formWithEmptyDay.set("dayOfMonth", "");
+    const result = await recurringWrapper({ success: false, errors: {}, message: "" }, formWithEmptyDay);
 
     expect(result).toEqual({
       success: false,
-      errors: { dayOfMonth: ["결제일을 1~28 중에서 입력해 주세요"] },
+      errors: { dayOfMonth: ["납부일을 1~31 중에서 입력해 주세요"] },
       message: "",
     });
     expect(mockCreateRecurring).not.toHaveBeenCalled();
+  });
+
+  describe("정기 지출 등록", () => {
+    const CATEGORY = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+    const form = (values: Record<string, string>) => {
+      const fd = new FormData();
+      const base = { name: "자동차세", categoryUuid: CATEGORY, amount: "150000", familyUuid: "family-1" };
+      for (const [key, value] of Object.entries({ ...base, ...values })) fd.set(key, value);
+      return fd;
+    };
+
+    async function submit(values: Record<string, string>) {
+      const { useActionState } = jest.requireMock("react");
+      useActionState.mockClear();
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} defaultType="recurring" />);
+      await screen.findByRole("button", { name: "정기 지출 추가" });
+      return useActionState.mock.calls[2][0]({ success: false, errors: {}, message: "" }, form(values));
+    }
+
+    beforeEach(() => {
+      mockCreateRecurring.mockReset();
+      mockCreateRecurring.mockResolvedValue({ success: true } as Awaited<
+        ReturnType<typeof createRecurringExpenseAction>
+      >);
+    });
+
+    it("6월과 12월 31일, 확인하고 기록으로 등록하면 그 값을 보낸다", async () => {
+      const result = await submit({
+        dayOfMonth: "31", lastDay: "false", payMonths: "6,12", recordMode: "CONFIRM",
+      });
+
+      expect(result.success).toBe(true);
+      expect(mockCreateRecurring).toHaveBeenCalledWith(
+        {
+          name: "자동차세", categoryUuid: CATEGORY, amount: 150000,
+          dayOfMonth: 31, payMonths: [6, 12], recordMode: "CONFIRM",
+        },
+        "family-1",
+      );
+    });
+
+    it("말일을 고르면 날짜 없이 말일만 보낸다", async () => {
+      await submit({ lastDay: "true", payMonths: "2", recordMode: "AUTO" });
+
+      expect(mockCreateRecurring.mock.calls[0][0]).toEqual({
+        name: "자동차세", categoryUuid: CATEGORY, amount: 150000,
+        lastDay: true, payMonths: [2], recordMode: "AUTO",
+      });
+    });
+
+    it("달을 하나도 고르지 않고 보내면 저장하지 않고 오류를 돌려준다", async () => {
+      const result = await submit({
+        dayOfMonth: "15", lastDay: "false", payMonths: "", recordMode: "AUTO",
+      });
+
+      expect(result.errors).toEqual({ payMonths: ["납부하는 달을 하나 이상 골라 주세요"] });
+      expect(mockCreateRecurring).not.toHaveBeenCalled();
+    });
+
+    it("달을 하나도 고르지 않으면 이유를 보이고 저장 버튼을 막는다", async () => {
+      const user = userEvent.setup();
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} defaultType="recurring" />);
+      await user.click(await screen.findByRole("button", { name: "+10,000" }));
+      await user.click(await screen.findByRole("radio", { name: "식비" }));
+      await user.type(screen.getByLabelText("이름 *"), "자동차세");
+      await user.type(screen.getByLabelText("납부일 *"), "15");
+      const save = screen.getByRole("button", { name: "정기 지출 추가" });
+      expect(save).toBeEnabled();
+
+      await user.click(screen.getByRole("radio", { name: "달 고르기" }));
+
+      expect(save).toBeDisabled();
+      expect(screen.getByText("납부하는 달을 하나 이상 골라 주세요")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "6월" }));
+      expect(save).toBeEnabled();
+    });
   });
 
   describe("결제수단", () => {

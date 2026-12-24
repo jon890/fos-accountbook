@@ -50,8 +50,12 @@ const mockRecurringExpense: RecurringExpense = {
   name: "넷플릭스",
   amount: 17000,
   dayOfMonth: 15,
+  lastDay: false,
+  payMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  recordMode: "AUTO",
+  dueDate: "2026-01-15",
+  monthStatus: "SCHEDULED",
   status: "ACTIVE",
-  generatedThisMonth: false,
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
 };
@@ -73,6 +77,8 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(true);
@@ -81,17 +87,38 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/transactions");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/analytics");
   });
 
-  it("dayOfMonth 29 이상이면 Zod 검증 실패", async () => {
+  it("말일로 등록하면 날짜 없이 말일만 보낸다", async () => {
+    mockCreateRecurringExpense.mockResolvedValue(mockRecurringExpense);
+    const lastDayExpense = {
+      name: "자동차세",
+      categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      amount: 150000,
+      lastDay: true,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
+    };
+
+    const result = await createRecurringExpenseAction(lastDayExpense, "family-1");
+
+    expect(result.success).toBe(true);
+    expect(mockCreateRecurringExpense).toHaveBeenCalledWith("family-1", lastDayExpense);
+  });
+
+  it("dayOfMonth 32 이상이면 Zod 검증 실패", async () => {
     const result = await createRecurringExpenseAction({
       name: "넷플릭스",
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
-      dayOfMonth: 29,
+      dayOfMonth: 32,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(false);
@@ -104,6 +131,8 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 0,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(false);
@@ -118,6 +147,8 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(false);
@@ -133,6 +164,8 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(false);
@@ -147,6 +180,8 @@ describe("createRecurringExpenseAction", () => {
       categoryUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       amount: 17000,
       dayOfMonth: 15,
+      payMonths: [6, 12],
+      recordMode: "CONFIRM",
     }, "family-1");
 
     expect(result.success).toBe(false);
