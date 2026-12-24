@@ -18,6 +18,7 @@ jest.mock("@/services/income/income-service");
 jest.mock("@/services/category/category-service");
 jest.mock("@/services/budget-item/budget-item-service");
 jest.mock("@/services/installment/installment-service");
+jest.mock("@/services/payment-method/payment-method-service");
 jest.mock("@/services/recurring-expense/recurring-expense-service");
 jest.mock("@/services/recurring-income/recurring-income-service");
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -32,6 +33,8 @@ import { createIncomeAction } from "@/actions/income/create-income-action";
 import { updateIncomeAction } from "@/actions/income/update-income-action";
 import { createInstallmentAction } from "@/actions/installment/create-installment-action";
 import { updateInstallmentAction } from "@/actions/installment/update-installment-action";
+import { createPaymentMethodAction } from "@/actions/payment-method/create-payment-method-action";
+import { updatePaymentMethodAction } from "@/actions/payment-method/update-payment-method-action";
 import {
   createRecurringExpenseAction,
   updateRecurringExpenseAction,
@@ -47,6 +50,7 @@ import * as categoryService from "@/services/category/category-service";
 import * as expenseService from "@/services/expense/expense-service";
 import * as incomeService from "@/services/income/income-service";
 import * as installmentService from "@/services/installment/installment-service";
+import * as paymentMethodService from "@/services/payment-method/payment-method-service";
 import * as recurringExpenseService from "@/services/recurring-expense/recurring-expense-service";
 import * as recurringIncomeService from "@/services/recurring-income/recurring-income-service";
 
@@ -90,6 +94,8 @@ const dataActions = [
   ["예산 항목 수정", () => updateBudgetItemAction(UUID, budgetItem, SCREEN_FAMILY), budgetItemService.updateBudgetItem],
   ["할부 등록", () => createInstallmentAction(installment, SCREEN_FAMILY), installmentService.createInstallment],
   ["할부 수정", () => updateInstallmentAction(UUID, installment, SCREEN_FAMILY), installmentService.updateInstallment],
+  ["결제수단 추가", () => createPaymentMethodAction("생활비 카드", SCREEN_FAMILY), paymentMethodService.createPaymentMethod],
+  ["결제수단 이름 변경", () => updatePaymentMethodAction(UUID, "생활비 카드", SCREEN_FAMILY), paymentMethodService.updatePaymentMethod],
   ["고정 지출 등록", () => createRecurringExpenseAction(recurringExpense, SCREEN_FAMILY), recurringExpenseService.createRecurringExpense],
   ["고정 지출 수정", () => updateRecurringExpenseAction(UUID, recurringExpense, SCREEN_FAMILY), recurringExpenseService.updateRecurringExpense],
   ["고정 수입 등록", () => createRecurringIncomeAction(recurringIncome, SCREEN_FAMILY), recurringIncomeService.createRecurringIncome],
