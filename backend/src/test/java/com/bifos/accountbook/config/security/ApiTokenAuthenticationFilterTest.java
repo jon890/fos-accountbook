@@ -28,13 +28,19 @@ import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.infra.repository.jpa.FamilyJpaRepository;
 import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
+import com.bifos.accountbook.recurring.domain.value.RecurringExpenseRecordMode;
+import com.bifos.accountbook.recurring.domain.value.RecurringExpenseSchedule;
+import com.bifos.accountbook.recurring.presentation.dto.ConfirmRecurringExpenseRequest;
 import com.bifos.accountbook.recurring.presentation.dto.CreateRecurringExpenseRequest;
 import com.bifos.accountbook.recurring.presentation.dto.UpdateRecurringExpenseRequest;
 import com.bifos.accountbook.shared.AbstractControllerTest;
+import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import com.bifos.accountbook.user.domain.value.UserStatus;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -107,7 +113,8 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
 
   private String updateRecurringExpenseBody(String name, String amount) throws Exception {
     return objectMapper.writeValueAsString(
-        new UpdateRecurringExpenseRequest(null, name, new BigDecimal(amount), null));
+        new UpdateRecurringExpenseRequest(
+            null, name, new BigDecimal(amount), null, null, null, null));
   }
 
   private String createExpenseBody(Category category, String amount) throws Exception {
@@ -258,6 +265,44 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
   }
 
   @Test
+  @DisplayName("토큰 주인으로 확인 대기를 기록하고, 멤버가 아닌 가족의 확인은 403 F003 이다")
+  void ownerCanConfirmRecurringExpense() throws Exception {
+    LocalDate today = LocalDate.now(BusinessTime.ZONE);
+    RecurringExpense setting =
+        fixtures
+            .recurringExpenses
+            .recurringExpense(familyA, categoryA)
+            .user(userA)
+            .schedule(
+                RecurringExpenseSchedule.create(
+                    today.getDayOfMonth(), null, null, RecurringExpenseRecordMode.CONFIRM),
+                today)
+            .build();
+    String path = "/" + setting.getUuid().getValue() + "/confirm";
+    String body =
+        objectMapper.writeValueAsString(
+            new ConfirmRecurringExpenseRequest(
+                YearMonth.from(today).toString(), new BigDecimal("155610"), null));
+
+    Family otherFamily = fixtures.families.family().owner(fixtures.users.user().build()).build();
+    perform(
+            post(recurringExpensesUrl(otherFamily) + path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body),
+            tokenA.getToken())
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("F003"));
+    perform(
+            post(recurringExpensesUrl(familyA) + path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body),
+            tokenA.getToken())
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.amount").value(155610))
+        .andExpect(jsonPath("$.data.userUuid").value(userA.getUuid().getValue()));
+  }
+
+  @Test
   @DisplayName("연동 토큰으로 반복 지출을 등록하거나 종료하면 403 A005 이다")
   void recurringExpenseCreateAndDeleteAreForbidden() throws Exception {
     RecurringExpense template =
@@ -269,7 +314,13 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         new CreateRecurringExpenseRequest(
-                            categoryA.getUuid().getValue(), "고정비 C", new BigDecimal("1000"), 1))),
+                            categoryA.getUuid().getValue(),
+                            "고정비 C",
+                            new BigDecimal("1000"),
+                            1,
+                            null,
+                            null,
+                            null))),
             tokenA.getToken())
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value("A005"));
