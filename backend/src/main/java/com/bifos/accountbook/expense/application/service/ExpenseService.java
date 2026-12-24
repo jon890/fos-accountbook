@@ -233,8 +233,11 @@ public class ExpenseService {
     // 바꾸기 직전 값을 남긴다. 설명만 고쳐도 남긴다 (ADR-B31)
     saveRevision(expense);
 
-    // 이벤트 발행을 위해 기존 금액 저장
+    // 예산 합계가 바뀌는 수정인지 판단하려고 바꾸기 전 값을 둔다
     BigDecimal oldAmount = expense.getAmount();
+    LocalDateTime oldDate = expense.getDate();
+    CustomUuid oldCategoryUuid = expense.getCategoryUuid();
+    boolean oldExcludeFromBudget = expense.isExcludeFromBudget();
 
     // 지출 정보 업데이트
     expense.update(
@@ -245,8 +248,13 @@ public class ExpenseService {
       expense.setExcludeFromBudget(request.getExcludeFromBudget());
     }
 
-    // 이벤트 발행 - 금액이 변경된 경우 예산 알림 체크를 트리거
-    if (request.getAmount() != null && !oldAmount.equals(request.getAmount())) {
+    // 이벤트 발행 - 금액, 날짜, 카테고리, 예산 제외가 바뀌면 그 달 예산 합계가 달라지므로 예산 알림 체크를 트리거
+    boolean budgetAffected =
+        oldAmount.compareTo(expense.getAmount()) != 0
+            || !oldDate.equals(expense.getDate())
+            || !oldCategoryUuid.equals(expense.getCategoryUuid())
+            || oldExcludeFromBudget != expense.isExcludeFromBudget();
+    if (budgetAffected) {
       eventPublisher.publishEvent(
           new ExpenseUpdatedEvent(
               expense.getUuid(),

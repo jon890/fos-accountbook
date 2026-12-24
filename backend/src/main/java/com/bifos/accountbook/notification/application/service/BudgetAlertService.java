@@ -36,13 +36,15 @@ public class BudgetAlertService {
    *
    * <p>REQUIRES_NEW: TransactionalEventListener에서 호출되므로 새로운 트랜잭션 필요
    *
+   * <p>첫 문장에서 가족 행을 잠근다. 지출 여러 건이 동시에 저장돼도 중복 확인과 저장을 차례로 하게 하려는 것이다. 알림 테이블에는 예산 알림의 유일 키가 없다.
+   *
    * @param familyUuid 가족 UUID
    * @param date 지출 날짜
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void checkAndCreateBudgetAlert(CustomUuid familyUuid, LocalDateTime date) {
-    // 1. 가족 조회
-    Family family = familyRepository.findActiveByUuid(familyUuid).orElse(null);
+    // 1. 가족 조회 (잠금)
+    Family family = familyRepository.lockActiveByUuid(familyUuid).orElse(null);
     if (family == null) {
       log.debug("Family not found or inactive: {}", familyUuid);
       return;
@@ -58,10 +60,11 @@ public class BudgetAlertService {
     // 3. 해당 월의 지출 합계 계산
     YearMonth targetMonth = YearMonth.from(date);
     LocalDateTime startOfMonth = targetMonth.atDay(1).atStartOfDay();
-    LocalDateTime endOfMonth = targetMonth.atEndOfMonth().atTime(23, 59, 59);
+    LocalDateTime startOfNextMonth = targetMonth.plusMonths(1).atDay(1).atStartOfDay();
 
     BigDecimal totalExpense =
-        expenseRepository.sumAmountByFamilyUuidAndDateBetween(familyUuid, startOfMonth, endOfMonth);
+        expenseRepository.sumAmountByFamilyUuidAndDateBetween(
+            familyUuid, startOfMonth, startOfNextMonth);
 
     if (totalExpense == null) {
       totalExpense = BigDecimal.ZERO;
@@ -75,7 +78,7 @@ public class BudgetAlertService {
         familyUuid, targetMonth, totalExpense, family.getMonthlyBudget(), percentage);
 
     // 5. 알림 타입 결정
-    NotificationType alertType = determineAlertType(percentage);
+    NotificationType alertType = determineAlertType(totalExpense, family.getMonthlyBudget());
 
     if (alertType == null) {
       log.debug("No alert needed - Percentage: {}%", percentage);
@@ -86,7 +89,7 @@ public class BudgetAlertService {
     createAlertIfNotExists(family, targetMonth, alertType, percentage, totalExpense);
   }
 
-  /** 예산 대비 사용률 계산 */
+  /** 예산 대비 사용률 계산. 반올림한 값이라 메시지에만 쓴다. */
   private BigDecimal calculatePercentage(BigDecimal totalExpense, BigDecimal budget) {
     if (budget.compareTo(BigDecimal.ZERO) == 0) {
       return BigDecimal.ZERO;
@@ -98,16 +101,24 @@ public class BudgetAlertService {
         .setScale(2, RoundingMode.HALF_UP);
   }
 
-  /** 예산 사용률에 따른 알림 타입 결정 */
-  private NotificationType determineAlertType(BigDecimal percentage) {
-    if (percentage.compareTo(BigDecimal.valueOf(100)) > 0) {
+  /** 예산 사용률에 따른 알림 타입 결정. 반올림한 사용률로 비교하면 조금 넘긴 지출을 놓치므로 금액으로 비교한다. */
+  private NotificationType determineAlertType(BigDecimal totalExpense, BigDecimal budget) {
+    if (exceeds(totalExpense, budget, 100)) {
       return NotificationType.BUDGET_100_EXCEEDED;
-    } else if (percentage.compareTo(BigDecimal.valueOf(80)) > 0) {
+    } else if (exceeds(totalExpense, budget, 80)) {
       return NotificationType.BUDGET_80_EXCEEDED;
-    } else if (percentage.compareTo(BigDecimal.valueOf(50)) > 0) {
+    } else if (exceeds(totalExpense, budget, 50)) {
       return NotificationType.BUDGET_50_EXCEEDED;
     }
     return null; // 알림 불필요
+  }
+
+  /** 지출이 예산의 threshold% 를 넘는지 나눗셈 없이 비교한다. */
+  private static boolean exceeds(BigDecimal totalExpense, BigDecimal budget, int threshold) {
+    return totalExpense
+            .multiply(BigDecimal.valueOf(100))
+            .compareTo(budget.multiply(BigDecimal.valueOf(threshold)))
+        > 0;
   }
 
   /** 중복되지 않은 경우에만 알림 생성 가족의 모든 활성 구성원에게 각각 알림을 생성합니다. */

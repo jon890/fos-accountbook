@@ -98,12 +98,12 @@ public interface ExpenseJpaRepository extends JpaRepository<Expense, Long> {
           + "LEFT JOIN Category c ON e.categoryUuid = c.uuid AND c.status = com.bifos.accountbook.category.domain.value.CategoryStatus.ACTIVE "
           + "WHERE e.family.uuid = :familyUuid "
           + "AND e.status = com.bifos.accountbook.expense.domain.value.ExpenseStatus.ACTIVE "
-          + "AND e.date BETWEEN :startDate AND :endDate "
+          + "AND e.date >= :startDate AND e.date < :endDateExclusive "
           + "AND e.excludeFromBudget = false "
           + "AND (c.excludeFromBudget IS NULL OR c.excludeFromBudget = false) "
           + "AND e.recurringExpenseUuid IS NULL")
   BigDecimal sumAmountByFamilyUuidAndDateBetween(
       @Param("familyUuid") CustomUuid familyUuid,
       @Param("startDate") LocalDateTime startDate,
-      @Param("endDate") LocalDateTime endDate);
+      @Param("endDateExclusive") LocalDateTime endDateExclusive);
 }

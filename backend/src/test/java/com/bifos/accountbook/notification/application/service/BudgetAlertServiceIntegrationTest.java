@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bifos.accountbook.budgetitem.application.dto.BudgetItemRequest;
 import com.bifos.accountbook.budgetitem.application.service.BudgetItemService;
+import com.bifos.accountbook.category.application.dto.UpdateCategoryRequest;
+import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.repository.CategoryRepository;
 import com.bifos.accountbook.expense.application.dto.CreateExpenseRequest;
+import com.bifos.accountbook.expense.application.dto.UpdateExpenseRequest;
 import com.bifos.accountbook.expense.application.service.ExpenseService;
 import com.bifos.accountbook.family.application.dto.CreateFamilyRequest;
 import com.bifos.accountbook.family.application.dto.FamilyResponse;
@@ -24,6 +27,12 @@ import com.bifos.accountbook.user.domain.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -409,4 +418,189 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
 
   // 헬퍼 레코드
   private record TestData(User testUser, FamilyResponse testFamily, Category testCategory) {}
+
+  @Test
+  @DisplayName("예산을 0.01% 보다 적게 넘겨도 100% 초과 알림이 생성된다")
+  void shouldCreate100Notification_WhenExceededByTinyAmount() {
+    // Given: 월 예산 100만원
+    TestData data = createTestFamilyWithBudget();
+
+    // When: 예산을 10원 넘긴다 (100.001%)
+    createExpense(data, "1000010", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+
+    // Then
+    assertThat(alertCodes(data)).containsExactly("BUDGET_100_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("예산을 정확히 다 쓰면 100% 초과 알림이 아니라 80% 초과 알림이 생성된다")
+  void shouldCreate80Notification_WhenExactlySpent() {
+    TestData data = createTestFamilyWithBudget();
+
+    createExpense(data, "1000000", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("말일 23:59:59 뒤 밀리초 지출은 그 달 알림에 들어가고 다음 달 0시 지출은 들어가지 않는다")
+  void shouldCountLastSecondOfMonth() {
+    // Given: 다음 달 첫 순간의 지출은 3월 합계에 들어가지 않는다
+    TestData data = createTestFamilyWithBudget();
+    createExpense(data, "400000", LocalDateTime.of(2026, 4, 1, 0, 0), null);
+
+    // When: 3월 마지막 순간에 예산의 55% 를 쓴다
+    createExpense(data, "550000", LocalDateTime.of(2026, 3, 31, 23, 59, 59, 500_000_000), null);
+
+    // Then
+    assertThat(notificationRepository.findByFamily(familyUuid(data)))
+        .singleElement()
+        .satisfies(
+            alert -> {
+              assertThat(alert.getType().getCode()).isEqualTo("BUDGET_50_EXCEEDED");
+              assertThat(alert.getYearMonth()).isEqualTo("2026-03");
+            });
+  }
+
+  @Test
+  @DisplayName("지출 날짜만 다른 달로 옮겨 그 달 예산을 넘기면 알림이 생성된다")
+  void shouldCreateNotification_WhenOnlyDateChanged() {
+    // Given: 3월과 4월에 각각 40% 를 쓴다
+    TestData data = createTestFamilyWithBudget();
+    createExpense(data, "400000", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+    String moved = createExpense(data, "400000", LocalDateTime.of(2026, 4, 10, 12, 0), null);
+    assertThat(alertCodes(data)).isEmpty();
+
+    // When: 4월 지출을 3월로 옮긴다
+    updateExpense(
+        data,
+        moved,
+        new UpdateExpenseRequest(null, null, null, LocalDateTime.of(2026, 3, 11, 12, 0), null));
+
+    // Then: 3월이 80% 가 된다. 80% 를 넘지는 않아 50% 초과 알림이다
+    assertThat(alertCodes(data)).containsExactly("BUDGET_50_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("지출의 예산 제외를 풀어 예산을 넘기면 알림이 생성된다")
+  void shouldCreateNotification_WhenExclusionRemoved() {
+    TestData data = createTestFamilyWithBudget();
+    String excluded = createExpense(data, "900000", LocalDateTime.of(2026, 3, 10, 12, 0), true);
+    assertThat(alertCodes(data)).isEmpty();
+
+    updateExpense(data, excluded, new UpdateExpenseRequest(null, null, null, null, false));
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("예산 제외 카테고리의 지출을 예산 대상 카테고리로 옮겨 예산을 넘기면 알림이 생성된다")
+  void shouldCreateNotification_WhenMovedToBudgetCategory() {
+    // Given: 예산 제외 카테고리에 90% 를 쓴다
+    TestData data = createTestFamilyWithBudget();
+    Category excludedCategory =
+        applicationContext
+            .getBean(CategoryRepository.class)
+            .findAllByFamilyUuid(familyUuid(data))
+            .get(1);
+    applicationContext
+        .getBean(CategoryService.class)
+        .updateCategory(
+            data.testUser.getUuid(),
+            familyUuid(data),
+            excludedCategory.getUuid().getValue(),
+            new UpdateCategoryRequest(null, null, null, true));
+    String expenseUuid =
+        expenseService
+            .createExpense(
+                data.testUser.getUuid(),
+                familyUuid(data),
+                new CreateExpenseRequest(
+                    excludedCategory.getUuid().getValue(),
+                    new BigDecimal("900000"),
+                    "보험",
+                    LocalDateTime.of(2026, 3, 10, 12, 0),
+                    null))
+            .getUuid();
+    assertThat(alertCodes(data)).isEmpty();
+
+    // When
+    updateExpense(
+        data,
+        expenseUuid,
+        new UpdateExpenseRequest(data.testCategory.getUuid().getValue(), null, null, null, null));
+
+    // Then
+    assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("여러 요청이 동시에 예산 알림을 검사해도 구성원에게 같은 알림은 하나만 생성된다")
+  void shouldCreateSingleNotification_WhenCheckedConcurrently() throws Exception {
+    // Given: 예산의 90% 를 쓴 가족. 알림은 아직 없다
+    TestData data = createTestFamilyWithBudget();
+    LocalDateTime date = LocalDateTime.of(2026, 3, 10, 12, 0);
+    var family =
+        applicationContext
+            .getBean(FamilyRepository.class)
+            .findByUuid(familyUuid(data))
+            .orElseThrow();
+    fixtures
+        .expenses
+        .expense(family, data.testCategory)
+        .user(data.testUser)
+        .amount(new BigDecimal("900000"))
+        .date(date)
+        .build();
+
+    // When
+    int requests = 6;
+    CyclicBarrier start = new CyclicBarrier(requests);
+    Callable<Void> check =
+        () -> {
+          start.await();
+          budgetAlertService.checkAndCreateBudgetAlert(familyUuid(data), date);
+          return null;
+        };
+    try (ExecutorService executor = Executors.newFixedThreadPool(requests)) {
+      List<Future<Void>> results =
+          IntStream.range(0, requests).mapToObj(i -> executor.submit(check)).toList();
+      for (Future<Void> result : results) {
+        result.get();
+      }
+    }
+
+    // Then
+    assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
+  }
+
+  private static CustomUuid familyUuid(TestData data) {
+    return CustomUuid.from(data.testFamily.getUuid());
+  }
+
+  private String createExpense(
+      TestData data, String amount, LocalDateTime date, Boolean excludeFromBudget) {
+    return expenseService
+        .createExpense(
+            data.testUser.getUuid(),
+            familyUuid(data),
+            new CreateExpenseRequest(
+                data.testCategory.getUuid().getValue(),
+                new BigDecimal(amount),
+                "지출",
+                date,
+                excludeFromBudget))
+        .getUuid();
+  }
+
+  private void updateExpense(TestData data, String expenseUuid, UpdateExpenseRequest request) {
+    expenseService.updateExpense(
+        data.testUser.getUuid(), familyUuid(data), CustomUuid.from(expenseUuid), request);
+  }
+
+  private List<String> alertCodes(TestData data) {
+    return notificationRepository.findByFamily(familyUuid(data)).stream()
+        .map(notification -> notification.getType().getCode())
+        .toList();
+  }
 }

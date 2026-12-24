@@ -125,8 +125,9 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
 
   @Override
   public BigDecimal sumAmountByFamilyUuidAndDateBetween(
-      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDate) {
-    return jpaRepository.sumAmountByFamilyUuidAndDateBetween(familyUuid, startDate, endDate);
+      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDateExclusive) {
+    return jpaRepository.sumAmountByFamilyUuidAndDateBetween(
+        familyUuid, startDate, endDateExclusive);
   }
 
   @Override

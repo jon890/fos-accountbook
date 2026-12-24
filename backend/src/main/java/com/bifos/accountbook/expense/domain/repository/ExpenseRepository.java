@@ -45,9 +45,9 @@ public interface ExpenseRepository {
   /** 가족 UUID로 지출 개수 조회 (삭제되지 않은) */
   int countByFamilyUuid(CustomUuid familyUuid);
 
-  /** 가족 UUID와 날짜 범위로 지출 금액 합계 조회 예산 알림 체크용 */
+  /** 가족 UUID와 날짜 범위로 지출 금액 합계 조회 예산 알림 체크용. 끝 시각은 포함하지 않는다. */
   BigDecimal sumAmountByFamilyUuidAndDateBetween(
-      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDate);
+      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDateExclusive);
 
   /**
    * 특정 카테고리의 모든 지출을 다른 카테고리로 이동 카테고리 삭제 시 호출됨
