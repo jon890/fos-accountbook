@@ -16,6 +16,8 @@ export interface TxBase {
   description: string | null;
   date?: string | null;
   excludeFromBudget?: boolean;
+  /** 지출만 갖는 결제수단 이름. 삭제한 결제수단이어도 온다 */
+  paymentMethodName?: string | null;
   category: {
     uuid: string;
     name: string;
@@ -65,6 +67,9 @@ export function TransactionRow({
         }
       : undefined,
     displayDetail ? { label: displayDetail, showCreatorMarker: false, hideOnDesktop: false } : undefined,
+    kind === "expense" && tx.paymentMethodName
+      ? { label: tx.paymentMethodName, showCreatorMarker: false, hideOnDesktop: false }
+      : undefined,
     isBudgetExcluded
       ? { label: "예산 제외", showCreatorMarker: false, hideOnDesktop: false }
       : undefined,

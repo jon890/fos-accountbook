@@ -32,6 +32,7 @@ interface HeaderProps {
 
 const backButtonPaths = [
   "/categories",
+  "/payment-methods",
   "/budget",
   "/notifications",
   "/settings",

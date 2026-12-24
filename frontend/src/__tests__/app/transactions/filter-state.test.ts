@@ -17,12 +17,13 @@ jest.mock("@/lib/utils/date-timezone", () => ({
 const TZ = "Asia/Seoul";
 
 describe("readFilterDraft", () => {
-  it("주소에 값이 없으면 이번 달, 전체 카테고리, 금액 없음이다", () => {
+  it("주소에 값이 없으면 이번 달, 전체 카테고리, 전체 결제수단, 금액 없음이다", () => {
     expect(readFilterDraft(new URLSearchParams(""), TZ)).toEqual({
       range: "thisMonth",
       startDate: "2026-10-01",
       endDate: "2026-10-31",
       categoryId: "all",
+      paymentMethodId: "all",
       amountMin: "",
       amountMax: "",
     });
@@ -43,6 +44,19 @@ describe("readFilterDraft", () => {
       endDate: "2026-10-31",
     });
     expect(draft).toMatchObject({ range: "thisMonth", categoryId: "c1", amountMin: "5000" });
+  });
+});
+
+describe("결제수단 필터", () => {
+  it("주소의 결제수단을 읽어 하나로 세고, 적용하면 주소에 남긴다", () => {
+    const draft = readFilterDraft(new URLSearchParams("paymentMethodId=p1"), TZ);
+    expect(draft.paymentMethodId).toBe("p1");
+    expect(countActiveFilters(draft)).toBe(1);
+    expect(buildFilterUrl("tab=expenses", draft)).toBe("/transactions?tab=expenses&paymentMethodId=p1");
+  });
+
+  it("초기화하면 주소에서 결제수단을 지운다", () => {
+    expect(buildFilterUrl("paymentMethodId=p1", resetFilterDraft(TZ))).toBe("/transactions");
   });
 });
 

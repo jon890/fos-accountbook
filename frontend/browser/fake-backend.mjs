@@ -209,6 +209,8 @@ const RECURRING_INCOME_UUID = "66666666-6666-4666-8666-666666666661";
 let recurringIncomes = [];
 // 수정 요청을 반영한 지출. transactions.expenses 는 초기값이다
 let expenses = transactions.expenses;
+// 삭제한 것도 남긴다. 지난 지출은 삭제한 결제수단의 이름을 계속 보인다
+let paymentMethods = [];
 
 function toRecurringIncome(body, previous) {
   const categoryUuid = body?.categoryUuid ?? previous?.categoryUuid;
@@ -224,6 +226,33 @@ function toRecurringIncome(body, previous) {
       : previous?.schedule,
     processedForMonth: previous?.processedForMonth ?? false,
   };
+}
+
+/** 백엔드처럼 활성 결제수단만 이름순으로 준다 */
+function listPaymentMethods() {
+  return paymentMethods
+    .filter((method) => !method.deleted)
+    .map(({ uuid, name }) => ({ uuid, name }))
+    .sort((left, right) => left.name.localeCompare(right.name, "ko"));
+}
+
+/** 같은 이름이면 있는 것을 주고, 삭제한 것이면 되살린다 */
+function addPaymentMethod(name) {
+  const same = paymentMethods.find((method) => method.name.toLowerCase() === name.toLowerCase());
+  if (same) {
+    const restored = same.deleted ? { uuid: same.uuid, name } : same;
+    paymentMethods = paymentMethods.map((method) => (method.uuid === same.uuid ? restored : method));
+    return { uuid: restored.uuid, name: restored.name, created: false };
+  }
+  const uuid = `99999999-9999-4999-8999-${String(paymentMethods.length + 1).padStart(12, "0")}`;
+  paymentMethods = [...paymentMethods, { uuid, name }];
+  return { uuid, name, created: true };
+}
+
+/** 지출에는 UUID 만 저장하고 이름은 읽을 때 채운다. 이름을 바꾸면 지난 지출에도 새 이름이 보인다 */
+function withPaymentMethodName(expense) {
+  const method = paymentMethods.find(({ uuid }) => uuid === expense.paymentMethodUuid);
+  return { ...expense, paymentMethodUuid: method?.uuid ?? null, paymentMethodName: method?.name ?? null };
 }
 
 const recurringIncomeNotification = {
@@ -323,6 +352,7 @@ const server = createServer(async (request, response) => {
     budgetIsConfigured = true;
     recurringIncomes = [];
     expenses = transactions.expenses;
+    paymentMethods = [];
     recurringIncomeNotificationIsShown = false;
     families = [family];
     defaultFamilyUuid = FAMILY_UUID;
@@ -474,14 +504,21 @@ const server = createServer(async (request, response) => {
     const body = await readJson(request);
     createdTransactions.push({ path: pathname, method, body });
     // 백엔드처럼 보내지 않은 값은 남기고, 환급액이 0 이면 날짜를 지우고, 실부담액을 계산해 준다
-    const merged = { refundAmount: 0, refundedOn: null, ...updatedExpense, ...body };
+    const { clearPaymentMethod, ...changes } = body;
+    const chosen = paymentMethods.find(({ uuid }) => uuid === body.paymentMethodUuid);
+    if (body.paymentMethodUuid && body.paymentMethodUuid !== updatedExpense.paymentMethodUuid && (!chosen || chosen.deleted)) {
+      sendJson(response, 404, { success: false, code: "PM001", message: "결제수단을 찾을 수 없습니다" });
+      return;
+    }
+    const merged = { refundAmount: 0, refundedOn: null, ...updatedExpense, ...changes };
     const saved = {
       ...merged,
+      paymentMethodUuid: clearPaymentMethod ? null : merged.paymentMethodUuid ?? null,
       refundedOn: merged.refundAmount > 0 ? merged.refundedOn : null,
       netAmount: merged.amount - merged.refundAmount,
     };
     expenses = expenses.map((expense) => (expense.uuid === saved.uuid ? saved : expense));
-    sendJson(response, 200, { success: true, data: saved });
+    sendJson(response, 200, { success: true, data: withPaymentMethodName(saved) });
     return;
   }
   if (method === "GET" && pathname === "/api/v1/families") {
@@ -634,12 +671,16 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (method === "GET" && pathname === `/api/v1/families/${FAMILY_UUID}/expenses`) {
+    const paymentMethodId = requestUrl.searchParams.get("paymentMethodId");
+    const items = expenses
+      .filter((expense) => !paymentMethodId || expense.paymentMethodUuid === paymentMethodId)
+      .map(withPaymentMethodName);
     transactionRequestSizes.push(requestUrl.searchParams.get("size"));
     sendJson(response, 200, {
       success: true,
       data: {
-        items: transactionsAreEmpty ? [] : expenses,
-        totalElements: transactionsAreEmpty ? 0 : transactionTotalElements ?? expenses.length,
+        items: transactionsAreEmpty ? [] : items,
+        totalElements: transactionsAreEmpty ? 0 : transactionTotalElements ?? items.length,
         totalPages: 1,
         currentPage: 0,
       },
@@ -668,6 +709,36 @@ const server = createServer(async (request, response) => {
       success: true,
       data: { items: recurringExpenses, totalMonthlyAmount: 850000 },
     });
+    return;
+  }
+  const paymentMethodsPath = `/api/v1/families/${FAMILY_UUID}/payment-methods`;
+  if (method === "GET" && pathname === paymentMethodsPath) {
+    sendJson(response, 200, { success: true, data: listPaymentMethods() });
+    return;
+  }
+  if (method === "POST" && pathname === paymentMethodsPath) {
+    const { name } = await readJson(request);
+    const added = addPaymentMethod(name);
+    sendJson(response, added.created ? 201 : 200, { success: true, data: added });
+    return;
+  }
+  if (pathname.startsWith(`${paymentMethodsPath}/`) && (method === "PUT" || method === "DELETE")) {
+    const uuid = pathname.slice(paymentMethodsPath.length + 1);
+    const active = listPaymentMethods();
+    if (!active.some((item) => item.uuid === uuid)) {
+      sendJson(response, 404, { success: false, code: "PM001", message: "결제수단을 찾을 수 없습니다" });
+      return;
+    }
+    const { name } = method === "PUT" ? await readJson(request) : {};
+    if (name && active.some((item) => item.uuid !== uuid && item.name.toLowerCase() === name.toLowerCase())) {
+      sendJson(response, 409, { success: false, code: "PM002", message: "같은 이름의 결제수단이 있습니다" });
+      return;
+    }
+    paymentMethods = paymentMethods.map((item) => {
+      if (item.uuid !== uuid) return item;
+      return name ? { ...item, name } : { ...item, deleted: true };
+    });
+    sendJson(response, 200, { success: true, data: name ? { uuid, name } : null });
     return;
   }
   const recurringIncomesPath = `/api/v1/families/${FAMILY_UUID}/recurring-incomes`;

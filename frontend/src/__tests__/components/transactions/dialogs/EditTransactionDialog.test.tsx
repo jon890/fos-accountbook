@@ -21,6 +21,8 @@ jest.mock("@/actions/income/update-income-action");
 jest.mock("@/actions/expense/delete-expense-action");
 jest.mock("@/actions/income/delete-income-action");
 jest.mock("@/actions/recurring-expense");
+jest.mock("@/actions/payment-method/get-payment-methods-action");
+jest.mock("@/actions/payment-method/create-payment-method-action");
 
 jest.mock("sonner", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -37,6 +39,8 @@ jest.mock("react", () => ({
 
 import { getFamilyCategoriesAction } from "@/actions/category/get-categories-action";
 import { updateExpenseAction } from "@/actions/expense/update-expense-action";
+import { createPaymentMethodAction } from "@/actions/payment-method/create-payment-method-action";
+import { getPaymentMethodsAction } from "@/actions/payment-method/get-payment-methods-action";
 import { updateIncomeAction } from "@/actions/income/update-income-action";
 import {
   deleteRecurringExpenseAction,
@@ -63,6 +67,10 @@ Object.defineProperty(global, "ResizeObserver", {
   writable: true,
   value: ResizeObserverMock,
 });
+
+// Radix Select 가 부르지만 jsdom 에 없는 함수
+Element.prototype.hasPointerCapture = jest.fn(() => false);
+Element.prototype.scrollIntoView = jest.fn();
 
 const mockGetCategories = getFamilyCategoriesAction as jest.MockedFunction<
   typeof getFamilyCategoriesAction
@@ -152,6 +160,7 @@ describe("EditTransactionDialog", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetCategories.mockResolvedValue({ success: true, data: mockCategories });
+    jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [] });
   });
 
   it("기존 지출의 예산 제외 값을 스위치 초기값으로 사용한다", async () => {
@@ -804,6 +813,134 @@ describe("EditTransactionDialog", () => {
       expect(screen.queryByLabelText("환급받은 금액(선택)")).not.toBeInTheDocument();
       await waitFor(() => expect(mockUpdateIncome).toHaveBeenCalled());
       expect(mockUpdateIncome.mock.calls[0][1].get("date")).toBe("2024-01-01");
+    });
+  });
+
+  describe("결제수단", () => {
+    const card = { uuid: "99999999-9999-4999-8999-000000000001", name: "생활비 카드" };
+    const cash = { uuid: "99999999-9999-4999-8999-000000000002", name: "현금" };
+    const withCard: Expense = { ...mockExpense, paymentMethodUuid: card.uuid, paymentMethodName: card.name };
+
+    beforeEach(() => {
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card, cash] });
+      mockUpdateExpense.mockResolvedValue({ success: true, message: "", errors: {} });
+    });
+
+    async function openExpense(transaction: Expense) {
+      render(<EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={transaction} />);
+      await screen.findByRole("radio", { name: "식비" });
+      return screen.getByRole("combobox", { name: "결제수단(선택)" });
+    }
+
+    async function choose(name: string) {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "결제수단(선택)" }));
+      await user.click(await screen.findByRole("option", { name }));
+    }
+
+    async function save(): Promise<FormData> {
+      await userEvent.setup().click(screen.getByRole("button", { name: "지출 수정" }));
+      await waitFor(() => expect(mockUpdateExpense).toHaveBeenCalledTimes(1));
+      return mockUpdateExpense.mock.calls[0][1];
+    }
+
+    it("결제수단이 달린 지출을 열면 그 이름이 보이고, 다른 것을 고르면 고른 값만 보낸다", async () => {
+      expect(await openExpense(withCard)).toHaveTextContent("생활비 카드");
+      await choose("현금");
+
+      const formData = await save();
+      expect(formData.get("paymentMethodUuid")).toBe(cash.uuid);
+      expect(formData.has("clearPaymentMethod")).toBe(false);
+    });
+
+    it("선택 안 함으로 바꾸면 비운다고 보내고 결제수단은 보내지 않는다", async () => {
+      await openExpense(withCard);
+      await choose("선택 안 함");
+
+      const formData = await save();
+      expect(formData.get("clearPaymentMethod")).toBe("true");
+      expect(formData.has("paymentMethodUuid")).toBe(false);
+    });
+
+    it("바꿨다가 처음 값으로 되돌리면 결제수단을 보내지 않는다", async () => {
+      await openExpense(withCard);
+      await choose("현금");
+      await choose("생활비 카드");
+
+      const formData = await save();
+      expect(formData.has("paymentMethodUuid")).toBe(false);
+      expect(formData.has("clearPaymentMethod")).toBe(false);
+    });
+
+    it("삭제한 결제수단이 달린 지출은 그 이름을 목록에 함께 보이고, 메모만 고치면 결제수단을 보내지 않는다", async () => {
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [cash] });
+      const user = userEvent.setup();
+      const select = await openExpense(withCard);
+      expect(select).toHaveTextContent("생활비 카드");
+      await user.click(select);
+      expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+        "선택 안 함",
+        "현금",
+        "생활비 카드",
+        "새 결제수단",
+      ]);
+      await user.keyboard("{Escape}");
+      await user.type(screen.getByLabelText("메모"), " 병원");
+
+      const formData = await save();
+      expect(formData.get("description")).toBe("점심 병원");
+      expect(formData.has("paymentMethodUuid")).toBe(false);
+      expect(formData.has("clearPaymentMethod")).toBe(false);
+    });
+
+    it("창을 연 사이 서버의 결제수단이 바뀌어도 고치지 않은 결제수단을 보내지 않는다", async () => {
+      const { rerender } = render(
+        <EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={mockExpense} />,
+      );
+      await screen.findByRole("radio", { name: "식비" });
+      rerender(<EditTransactionDialog open onOpenChange={onOpenChange} type="expense" transaction={withCard} />);
+
+      const formData = await save();
+      expect(formData.has("paymentMethodUuid")).toBe(false);
+      expect(formData.has("clearPaymentMethod")).toBe(false);
+    });
+
+    it("새 결제수단은 고치는 지출의 가족에 추가하고, 가족이 달라 거절되면 알리고 창을 닫는다", async () => {
+      jest.mocked(createPaymentMethodAction).mockResolvedValueOnce(
+        new ActionError("F003", "가족이 바뀌었습니다").toFailureResult(),
+      );
+      await openExpense(mockExpense);
+      await choose("새 결제수단");
+      await userEvent.setup().type(screen.getByLabelText("새 결제수단 이름"), "체크카드{Enter}");
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(createPaymentMethodAction).toHaveBeenCalledWith("체크카드", "family-1");
+      expect(toast.error).toHaveBeenCalledWith("가족이 바뀌었습니다");
+      expect(mockUpdateExpense).not.toHaveBeenCalled();
+    });
+
+    it("고른 결제수단이 삭제돼 저장이 거절되면 목록을 새로 받아 처음 값으로 되돌린다", async () => {
+      const message = "고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요";
+      mockUpdateExpense.mockResolvedValue({ success: false, message, errors: { paymentMethodUuid: [message] } });
+      const select = await openExpense(withCard);
+      await choose("현금");
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card] });
+
+      expect((await save()).get("paymentMethodUuid")).toBe(cash.uuid);
+
+      await waitFor(() => expect(select).toHaveTextContent("생활비 카드"));
+      expect(screen.getByText(message)).toBeInTheDocument();
+      await userEvent.setup().click(select);
+      await screen.findByRole("option", { name: "생활비 카드" });
+      expect(screen.queryByRole("option", { name: "현금" })).not.toBeInTheDocument();
+    });
+
+    it("수입 수정에는 결제수단 칸이 없고 목록도 부르지 않는다", async () => {
+      render(<EditTransactionDialog open onOpenChange={onOpenChange} type="income" transaction={mockIncome} />);
+      await screen.findByRole("button", { name: "수입 수정" });
+
+      expect(screen.queryByRole("combobox", { name: "결제수단(선택)" })).not.toBeInTheDocument();
+      expect(getPaymentMethodsAction).not.toHaveBeenCalled();
     });
   });
 });

@@ -39,6 +39,8 @@ export function TransactionsTabs({ activeTab, onChange }: TransactionsTabsProps)
     params.delete("kind");
     // 지출과 수입은 카테고리가 따로 있다. 남겨 두면 다른 탭의 목록이 비어 보인다
     params.delete("categoryId");
+    // 결제수단은 지출에만 있다
+    params.delete("paymentMethodId");
     router.push(`/transactions?${params.toString()}`);
   };
 

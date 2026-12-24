@@ -76,12 +76,13 @@ beforeEach(() => {
   jest.mocked(getFamilyMembersAction).mockResolvedValue({ success: true, data: [me] });
 });
 
-it("가족과 사용자 이름 및 여섯 주요 화면 링크를 표시한다", async () => {
+it("가족과 사용자 이름 및 일곱 주요 화면 링크를 표시한다", async () => {
   render(await MenuPage());
   expect(screen.getByText("우리 가족")).toBeInTheDocument();
   expect(screen.getByText("홍길동님")).toBeInTheDocument();
   const links = [
     ["카테고리", "/categories"],
+    ["결제수단", "/payment-methods"],
     ["예산", "/budget"],
     ["정기 등록", "/transactions?tab=recurring"],
     ["할부", "/transactions?tab=installments"],

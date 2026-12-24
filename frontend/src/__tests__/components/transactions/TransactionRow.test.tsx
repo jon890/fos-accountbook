@@ -118,4 +118,21 @@ describe("TransactionRow", () => {
 
     expect(after).toBe(before);
   });
+
+  it("결제수단이 있는 지출은 부가 정보에 이름을 보이고 데스크톱에서도 숨기지 않는다", () => {
+    render(<TransactionRow variant="full" tx={{ ...transaction, paymentMethodName: "생활비 카드" }} />);
+
+    expect(
+      screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "식비 · 아내 · 12:30 · 생활비 카드"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("생활비 카드")).not.toHaveClass("md:hidden");
+  });
+
+  it.each([null, undefined])("결제수단이 %s 이면 부가 정보가 그대로다", (paymentMethodName) => {
+    render(<TransactionRow variant="compact" tx={{ ...transaction, paymentMethodName }} />);
+
+    expect(
+      screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "식비 · 아내 · 12:30"),
+    ).toBeInTheDocument();
+  });
 });
