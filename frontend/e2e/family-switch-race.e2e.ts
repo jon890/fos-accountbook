@@ -139,6 +139,22 @@ test("이전 가족에서 적던 지출은 다른 탭에서 가족을 바꾸면 
   expect(await getWrites(request)).toEqual([]);
 });
 
+test("할부를 적는 중에 창 뒤의 화면이 새 가족으로 바뀌어도 저장하지 않고 알린다", async ({ page, context, request }) => {
+  await page.goto("/transactions?tab=installments");
+  await page.getByRole("button", { name: "할부 추가" }).click();
+  await page.getByLabel("이름").fill("냉장고");
+  await page.getByLabel("총 금액 (원)").fill("1200000");
+  await page.getByLabel("할부 개월").fill("12");
+
+  await switchInOtherTab(context);
+  await expect(page.getByText("두 번째 가족 노트북")).toBeVisible();
+  await page.getByRole("button", { name: "저장" }).click();
+
+  await expect(page.getByText(FAMILY_CHANGED_NOTICE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await getWrites(request)).toEqual([]);
+});
+
 /** 저장한 뒤의 화면과 새로 연 화면이 모두 두 번째 가족인지 본다. */
 async function expectSecondFamilyShown(page: Page) {
   if (!isMobile(page)) {
