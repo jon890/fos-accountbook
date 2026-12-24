@@ -624,13 +624,13 @@ describe("예산 요약 도구", () => {
     expect(await remainings({ spent: "30000.00", limit: "0.00" })).toEqual([null, null, null]);
   });
 
-  test("월 예산이 있어도 생활비 한도가 0 이면 생활비의 남은 돈만 null 이다", async () => {
+  test("월 예산이 있는데 생활비 한도가 0 이면 생활비로 쓴 만큼 넘었다고 알려 준다", async () => {
     const { tools } = budgetSetup({
       summary: json({ ...summary(), living: { spent: 120000, limit: 0 } }),
     });
     const response = result(await tools.call("get_budget_summary", { month: "2026-10" }));
     expect(response.total.remaining).toBe(700000);
-    expect(response.living).toEqual({ spent: 120000, limit: 0, remaining: null });
+    expect(response.living).toEqual({ spent: 120000, limit: 0, remaining: -120000 });
   });
 
   test("소수 금액의 남은 돈은 부동소수점 오차 없이 둘째 자리까지다", async () => {
