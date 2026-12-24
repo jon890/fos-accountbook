@@ -3,6 +3,7 @@
 - **status**: `accepted`
 - **결정**: 요청 응답 로깅은 INFO 에 메서드, 경로, 상태, 처리 시간만 남긴다. 본문은 DEBUG 에서만 남기고, 인증 경로(`/api/v1/auth/**`)와 연동 토큰 발급 경로, 카드 거래 가져오기 경로(`/card-transactions`, 2026-12-25)의 본문은 DEBUG 에서도 남기지 않는다. 카드 거래의 본문에는 승인번호가 있고, 잘못 보낸 카드 번호 전체가 들어올 수도 있다.
   비즈니스 예외는 4xx 를 WARN 으로 스택 없이, 5xx 를 ERROR 로 스택과 함께 남긴다. 오류 응답의 `parameters` 는 `debugInfo` 와 같이 local, dev, test 프로파일에서만 싣는다.
+  Hibernate 의 DB 오류 로거(`org.hibernate.orm.jdbc.error`)는 운영에서 끈다(2026-12-25). 유일 키 오류의 메시지에 카드 거래 번호가 들어 있다. 처리하지 못한 예외는 예외 처리기가 남긴다.
   경로에 담긴 초대 토큰은 `***` 로 가리고, 쿼리는 키만 남겨 모든 값을 `***` 로 가린다. DEBUG 에도 같은 규칙을 적용한다.
 - **맥락**: 운영 프로파일이 `com.bifos.accountbook` 을 INFO 로 두고, 응답 로깅 필터가 모든 응답 본문을 1000자까지 INFO 로 남겼다.
   소셜 로그인과 refresh 응답의 access token, refresh token 원문, 그리고 가계부 금액이 운영 로그에 쌓였다(2026-10-01 점검).
