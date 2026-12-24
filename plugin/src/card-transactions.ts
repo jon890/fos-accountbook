@@ -172,7 +172,7 @@ const line = {
   amount: won,
   merchant: z.string(),
 };
-const recordSchema = z.object({
+const recordSchema = z.looseObject({
   recordType: z.string(),
   uuid: z.string().nullable(),
   date: day.nullable(),
@@ -185,11 +185,12 @@ const recordSchema = z.object({
   deleted: z.boolean(),
 });
 // 이유와 상태의 값은 서버가 정한다. 등록을 마친 뒤 모르는 값 하나 때문에 결과 전체를 버리지 않도록 문자열로 받는다.
-const resultSchema = z.object({
+// 서버가 더한 칸도 지우지 않고 그대로 전달한다.
+const resultSchema = z.looseObject({
   familyUuid: z.string(),
   applied: z.boolean(),
   newTransactions: z.array(
-    z.object({
+    z.looseObject({
       ...line,
       recordType: z.string(),
       uuid: z.string().nullable(),
@@ -199,14 +200,14 @@ const resultSchema = z.object({
       firstPaymentMonth: z.string().nullable(),
     }),
   ),
-  alreadyRegistered: z.array(z.object({ ...line, matchedBy: z.string(), record: recordSchema })),
+  alreadyRegistered: z.array(z.looseObject({ ...line, matchedBy: z.string(), record: recordSchema })),
   possibleMatches: z.array(
-    z.object({
+    z.looseObject({
       ...line,
       reason: z.string(),
       candidates: z.array(recordSchema),
       scheduled: z
-        .object({
+        .looseObject({
           name: z.string(),
           date: day,
           amount: won,
@@ -216,7 +217,7 @@ const resultSchema = z.object({
     }),
   ),
   cancellations: z.array(
-    z.object({
+    z.looseObject({
       ...line,
       status: z.string(),
       cancelTotal: won,
@@ -224,7 +225,7 @@ const resultSchema = z.object({
     }),
   ),
   skipped: z.array(
-    z.object({
+    z.looseObject({
       rowIndex: line.rowIndex,
       date: day,
       amount: won.nullable(),

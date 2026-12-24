@@ -101,7 +101,7 @@
 | --- | --- |
 | `ACCOUNTBOOK_OUTCOME_UNKNOWN` | 저장됐는지 모른다. 내역을 조회해 고르지 말고 같은 입력을 그대로 다시 보낸다. 두 번 저장되지 않는다 |
 | `ACCOUNTBOOK_CARD_TRANSACTION_CONFLICT` | 저장되지 않았다. 같은 입력을 그대로 다시 보낸다 |
-| `ACCOUNTBOOK_NETWORK`, `ACCOUNTBOOK_UNAVAILABLE` | 저장하기 전의 조회나 미리보기가 실패했다. 잠시 뒤 다시 부른다 |
+| `ACCOUNTBOOK_NETWORK`, `ACCOUNTBOOK_UNAVAILABLE`, `ACCOUNTBOOK_INVALID_RESPONSE` | 저장하기 전의 조회나 미리보기가 실패했다. 저장한 것이 없으므로 `message`가 내역을 조회하라고 해도 잠시 뒤 다시 부른다 |
 | `ACCOUNTBOOK_INVALID_INPUT`, `ACCOUNTBOOK_BAD_REQUEST` | 요청 전체가 저장되지 않았다. `message`가 알리는 칸을 화면에서 다시 읽어 고친다 |
 
 다시 보내도 실패하면 등록 결과를 확인하지 못했다고 알리고, 다음에 같은 기간을 다시 가져오면 된다고 안내한다.

@@ -225,6 +225,29 @@ describe("미리보기와 등록", () => {
     expect((await call("submit_card_transactions", input)).body).toEqual(changed);
   });
 
+  test("서버가 결과에 더한 칸도 지우지 않고 전달한다", async () => {
+    const extra = { newField: "새 값" };
+    const changed = {
+      ...answer,
+      ...extra,
+      newTransactions: answer.newTransactions.map((item) => ({ ...item, ...extra })),
+      alreadyRegistered: answer.alreadyRegistered.map((item) => ({
+        ...item,
+        ...extra,
+        record: { ...item.record, ...extra },
+      })),
+      possibleMatches: answer.possibleMatches.map((item) => ({
+        ...item,
+        ...extra,
+        scheduled: { ...item.scheduled, ...extra },
+      })),
+      cancellations: answer.cancellations.map((item) => ({ ...item, ...extra })),
+      skipped: answer.skipped.map((item) => ({ ...item, ...extra })),
+    };
+    const { call } = setup(() => json({ data: changed }));
+    expect((await call("submit_card_transactions", input)).body).toEqual(changed);
+  });
+
   test("가족을 생략하면 다른 도구처럼 하나뿐인 가족을 고른다", async () => {
     const urls: string[] = [];
     const tools = new AccountbookTools(
