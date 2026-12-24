@@ -601,6 +601,119 @@ class BudgetAlertServiceIntegrationTest extends TestFixturesSupport {
     assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
   }
 
+  @Test
+  @DisplayName("예산을 넘긴 달의 지출에 환급을 적어 85% 가 되어도 80% 초과 알림이 오지 않는다")
+  void shouldNotCreateNotification_WhenRefundIncreased() {
+    TestData data = createTestFamilyWithBudget();
+    String expense = createExpense(data, "1050000", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+    assertThat(alertCodes(data)).containsExactly("BUDGET_100_EXCEEDED");
+
+    updateExpense(data, expense, refund("200000"));
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_100_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("환급을 늘리면서 거래 시각을 12시에서 0시로 보내도 알림이 오지 않는다")
+  void shouldNotCreateNotification_WhenRefundIncreasedWithTimeReset() {
+    TestData data = createTestFamilyWithBudget();
+    String expense = createExpense(data, "1050000", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+
+    updateExpense(
+        data,
+        expense,
+        UpdateExpenseRequest.builder()
+            .amount(new BigDecimal("1050000"))
+            .date(LocalDateTime.of(2026, 3, 10, 0, 0))
+            .excludeFromBudget(false)
+            .categoryUuid(data.testCategory.getUuid().getValue())
+            .refundAmount(new BigDecimal("200000"))
+            .build());
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_100_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("환급이 있는 지출을 등록하면 실부담액으로 예산을 검사한다")
+  void shouldUseNetAmount_WhenCreatedWithRefund() {
+    TestData data = createTestFamilyWithBudget();
+
+    expenseService.createExpense(
+        data.testUser.getUuid(),
+        familyUuid(data),
+        CreateExpenseRequest.builder()
+            .categoryUuid(data.testCategory.getUuid().getValue())
+            .amount(new BigDecimal("1050000"))
+            .date(LocalDateTime.of(2026, 3, 10, 12, 0))
+            .refundAmount(new BigDecimal("450000"))
+            .build());
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_50_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("환급액을 줄여 예산을 넘기면 같은 달 같은 단계의 알림을 받은 적이 없는 구성원에게만 알림이 온다")
+  void shouldNotifyOnlyMembersWithoutAlert_WhenRefundDecreased() {
+    // Given: 예산을 넘겨 알림을 받은 뒤 환급으로 60% 가 됐고, 그 뒤에 구성원이 들어왔다
+    TestData data = createTestFamilyWithBudget();
+    String expense = createExpense(data, "1050000", LocalDateTime.of(2026, 3, 10, 12, 0), null);
+    updateExpense(data, expense, refund("450000"));
+    User newMember =
+        applicationContext
+            .getBean(UserRepository.class)
+            .save(fixtures.users.user().email("refund@test.com").name("새 구성원").build());
+    applicationContext
+        .getBean(FamilyMemberRepository.class)
+        .save(
+            FamilyMember.builder()
+                .uuid(CustomUuid.generate())
+                .familyUuid(familyUuid(data))
+                .userUuid(newMember.getUuid())
+                .status(FamilyMemberStatus.ACTIVE)
+                .build());
+
+    // When: 환급을 지워 다시 예산을 넘긴다
+    updateExpense(data, expense, refund("0"));
+
+    // Then
+    assertThat(memberAlertCodes(data, data.testUser)).containsExactly("BUDGET_100_EXCEEDED");
+    assertThat(memberAlertCodes(data, newMember)).containsExactly("BUDGET_100_EXCEEDED");
+  }
+
+  @Test
+  @DisplayName("환급액을 줄여 처음으로 한도를 넘으면 알림이 생성된다")
+  void shouldCreateNotification_WhenRefundDecreasedFirstTime() {
+    // Given: 실부담액이 예산의 40% 라 알림이 없다
+    TestData data = createTestFamilyWithBudget();
+    String expense =
+        expenseService
+            .createExpense(
+                data.testUser.getUuid(),
+                familyUuid(data),
+                CreateExpenseRequest.builder()
+                    .categoryUuid(data.testCategory.getUuid().getValue())
+                    .amount(new BigDecimal("900000"))
+                    .date(LocalDateTime.of(2026, 3, 10, 12, 0))
+                    .refundAmount(new BigDecimal("500000"))
+                    .build())
+            .getUuid();
+    assertThat(alertCodes(data)).isEmpty();
+
+    updateExpense(data, expense, refund("50000"));
+
+    assertThat(alertCodes(data)).containsExactly("BUDGET_80_EXCEEDED");
+  }
+
+  private static UpdateExpenseRequest refund(String refundAmount) {
+    return UpdateExpenseRequest.builder().refundAmount(new BigDecimal(refundAmount)).build();
+  }
+
+  private List<String> memberAlertCodes(TestData data, User user) {
+    return notificationRepository.findByFamilyAndUser(familyUuid(data), user.getUuid()).stream()
+        .map(notification -> notification.getType().getCode())
+        .toList();
+  }
+
   private static CustomUuid familyUuid(TestData data) {
     return CustomUuid.from(data.testFamily.getUuid());
   }

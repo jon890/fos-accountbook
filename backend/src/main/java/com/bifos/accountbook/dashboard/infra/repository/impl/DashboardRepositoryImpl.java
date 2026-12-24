@@ -17,6 +17,7 @@ import com.bifos.accountbook.shared.value.CustomUuid;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
@@ -47,7 +48,8 @@ public class DashboardRepositoryImpl implements DashboardRepository {
            AND COALESCE(r.exclude_from_budget, e.exclude_from_budget) = FALSE
            AND e.recurring_expense_uuid IS NULL
            AND (c.exclude_from_budget IS NULL OR c.exclude_from_budget = FALSE)
-          THEN COALESCE(r.amount, e.amount) ELSE 0 END), 0) AS total,
+          THEN COALESCE(r.amount, e.amount) - COALESCE(r.refund_amount, e.refund_amount)
+          ELSE 0 END), 0) AS total,
         COALESCE(SUM(CASE WHEN r.id IS NULL AND e.updated_at > :at THEN 1 ELSE 0 END), 0)
           AS untracked
       FROM expenses e
@@ -107,7 +109,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 category.name,
                 category.icon,
                 category.color,
-                expense.amount.sum(),
+                netAmount(expense).sum(),
                 expense.id.count())
             .from(expense)
             .leftJoin(category)
@@ -123,7 +125,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 dateGoe(expense, startDate),
                 endDateCondition)
             .groupBy(expense.categoryUuid, category.name, category.icon, category.color)
-            .orderBy(expense.amount.sum().desc())
+            .orderBy(netAmount(expense).sum().desc())
             .fetch();
 
     // Tuple을 Projection 객체로 변환
@@ -134,7 +136,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
               String catName = tuple.get(category.name);
               String catIcon = tuple.get(category.icon);
               String catColor = tuple.get(category.color);
-              BigDecimal totalAmt = tuple.get(expense.amount.sum());
+              BigDecimal totalAmt = tuple.get(netAmount(expense).sum());
               Long cnt = tuple.get(expense.id.count());
 
               return new CategoryExpenseProjectionImpl(
@@ -161,7 +163,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     BigDecimal result =
         queryFactory
-            .select(expense.amount.sum().coalesce(BigDecimal.ZERO))
+            .select(netAmount(expense).sum().coalesce(BigDecimal.ZERO))
             .from(expense)
             .where(
                 expense.family.uuid.eq(familyUuid),
@@ -172,6 +174,16 @@ public class DashboardRepositoryImpl implements DashboardRepository {
             .fetchOne();
 
     return result != null ? result : BigDecimal.ZERO;
+  }
+
+  /**
+   * 실부담액. 결제 금액에서 환급액을 뺀 값이다. 지출을 더하는 이 클래스의 쿼리는 모두 이 식을 쓴다.
+   *
+   * <p>같은 식이 Expense.getNetAmount, ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween, 시각 당시
+   * 합계 SQL(BUDGET_TOTAL_AS_OF_SQL)에도 있다. 함께 고친다.
+   */
+  private static NumberExpression<BigDecimal> netAmount(QExpense expense) {
+    return expense.amount.subtract(expense.refundAmount);
   }
 
   // ===== 동적 쿼리 조건 메서드 =====
@@ -205,7 +217,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     List<Tuple> rows =
         queryFactory
-            .select(budgetItemCategory.budgetItemUuid, expense.amount.sum())
+            .select(budgetItemCategory.budgetItemUuid, netAmount(expense).sum())
             .from(expense)
             .join(budgetItemCategory)
             .on(budgetItemCategory.categoryUuid.eq(expense.categoryUuid))
@@ -221,7 +233,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     Map<String, BigDecimal> amounts = new HashMap<>();
     for (Tuple row : rows) {
       CustomUuid budgetItemUuid = row.get(budgetItemCategory.budgetItemUuid);
-      BigDecimal amount = row.get(expense.amount.sum());
+      BigDecimal amount = row.get(netAmount(expense).sum());
       if (budgetItemUuid != null && amount != null) {
         amounts.put(budgetItemUuid.getValue(), amount);
       }
@@ -244,7 +256,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     BigDecimal result =
         queryFactory
-            .select(expense.amount.sum().coalesce(BigDecimal.ZERO))
+            .select(netAmount(expense).sum().coalesce(BigDecimal.ZERO))
             .from(expense)
             .leftJoin(category)
             .on(
@@ -276,7 +288,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     BigDecimal result =
         queryFactory
-            .select(expense.amount.sum().coalesce(BigDecimal.ZERO))
+            .select(netAmount(expense).sum().coalesce(BigDecimal.ZERO))
             .from(expense)
             .leftJoin(category)
             .on(
@@ -323,7 +335,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     List<Tuple> rows =
         queryFactory
-            .select(expense.categoryUuid, expense.amount.sum())
+            .select(expense.categoryUuid, netAmount(expense).sum())
             .from(expense)
             .leftJoin(category)
             .on(
@@ -342,7 +354,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     Map<String, BigDecimal> amounts = new HashMap<>();
     for (Tuple row : rows) {
       CustomUuid categoryUuid = row.get(expense.categoryUuid);
-      BigDecimal amount = row.get(expense.amount.sum());
+      BigDecimal amount = row.get(netAmount(expense).sum());
       if (categoryUuid != null && amount != null) {
         amounts.put(categoryUuid.getValue(), amount);
       }
@@ -377,7 +389,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     List<Tuple> tuples =
         queryFactory
-            .select(expense.date.dayOfMonth(), expense.userUuid, expense.amount.sum())
+            .select(expense.date.dayOfMonth(), expense.userUuid, netAmount(expense).sum())
             .from(expense)
             .where(
                 expense.family.uuid.eq(familyUuid),
@@ -391,7 +403,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     for (Tuple tuple : tuples) {
       Integer day = tuple.get(expense.date.dayOfMonth());
       CustomUuid userUuid = tuple.get(expense.userUuid);
-      BigDecimal amount = tuple.get(expense.amount.sum());
+      BigDecimal amount = tuple.get(netAmount(expense).sum());
       if (day != null && userUuid != null) {
         amountsByDay
             .computeIfAbsent(day, ignored -> new HashMap<>())
@@ -429,7 +441,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
     List<Tuple> tuples =
         queryFactory
-            .select(expense.date.year(), expense.date.month(), expense.amount.sum())
+            .select(expense.date.year(), expense.date.month(), netAmount(expense).sum())
             .from(expense)
             .where(
                 expense.family.uuid.eq(familyUuid),
@@ -445,7 +457,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
             tuple -> {
               Integer year = tuple.get(expense.date.year());
               Integer month = tuple.get(expense.date.month());
-              BigDecimal total = tuple.get(expense.amount.sum());
+              BigDecimal total = tuple.get(netAmount(expense).sum());
               return new MonthlyTrendProjectionImpl(
                   year != null ? year : 0,
                   month != null ? month : 0,

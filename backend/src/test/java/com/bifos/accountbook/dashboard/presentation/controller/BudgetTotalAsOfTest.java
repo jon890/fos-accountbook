@@ -121,9 +121,56 @@ class BudgetTotalAsOfTest extends AbstractControllerTest {
   }
 
   @Test
+  @DisplayName("환급을 적기 전 시각은 결제 금액이고 적은 뒤 시각은 실부담액이다. 환급 뒤 지운 지출의 삭제 전 합계도 실부담액이다")
+  void refundCountsOnlyAfterItWasWritten() throws Exception {
+    String a = createAt(1, food, "69200");
+    updateAt(2, a, UpdateExpenseRequest.builder().refundAmount(new BigDecimal("30000")).build());
+    updateAt(3, a, UpdateExpenseRequest.builder().refundAmount(new BigDecimal("49200")).build());
+    updateAt(4, a, UpdateExpenseRequest.builder().refundAmount(BigDecimal.ZERO).build());
+    updateAt(5, a, UpdateExpenseRequest.builder().refundAmount(new BigDecimal("49200")).build());
+    clock.setTo(T0.plusMinutes(6));
+    expenseService.deleteExpense(user.getUuid(), family.getUuid(), CustomUuid.from(a));
+    clock.setTo(T0.plusMinutes(7));
+
+    assertTotal(1, "69200");
+    assertTotal(2, "39200");
+    assertTotal(3, "20000");
+    assertTotal(4, "69200");
+    assertTotal(5, "20000");
+    assertTotal(6, "0");
+  }
+
+  @Test
+  @DisplayName("12월 5일에 11월 지출의 환급을 적으면 12월 1일 시각의 11월 합계는 환급 전, 12월 6일 시각은 환급 뒤 금액이다")
+  void refundWrittenNextMonthKeepsEarlierTotal() throws Exception {
+    String a = createAt(1, food, "69200");
+    clock.setTo(LocalDateTime.of(2026, 12, 5, 9, 0));
+    expenseService.updateExpense(
+        user.getUuid(),
+        family.getUuid(),
+        CustomUuid.from(a),
+        UpdateExpenseRequest.builder().refundAmount(new BigDecimal("49200")).build());
+    clock.setTo(LocalDateTime.of(2026, 12, 7, 9, 0));
+
+    assertThat(
+            query("2026-11", at(LocalDateTime.of(2026, 12, 1, 9, 0))).get("total").decimalValue())
+        .isEqualByComparingTo("69200");
+    assertThat(
+            query("2026-11", at(LocalDateTime.of(2026, 12, 6, 9, 0))).get("total").decimalValue())
+        .isEqualByComparingTo("20000");
+    assertThat(
+            query("2026-12", at(LocalDateTime.of(2026, 12, 6, 9, 0))).get("total").decimalValue())
+        .isEqualByComparingTo("0");
+  }
+
+  @Test
   @DisplayName("at 없이 물으면 지금 시각과 그 달을 돌려주고 합계가 예산 요약과 같다")
   void withoutAtMatchesBudgetSummary() throws Exception {
     createAt(1, food, "12345.67");
+    updateAt(
+        1,
+        createAt(1, food, "69200"),
+        UpdateExpenseRequest.builder().refundAmount(new BigDecimal("49200.50")).build());
     fixtures
         .expenses
         .expense(family, food)

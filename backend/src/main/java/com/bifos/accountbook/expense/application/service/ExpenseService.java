@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -243,16 +244,20 @@ public class ExpenseService {
 
     // 예산 합계가 바뀌는 수정인지 판단하려고 바꾸기 전 값을 둔다
     BigDecimal oldAmount = expense.getAmount();
+    BigDecimal oldRefundAmount = expense.getRefundAmount();
     LocalDateTime oldDate = expense.getDate();
     CustomUuid oldCategoryUuid = expense.getCategoryUuid();
     boolean oldExcludeFromBudget = expense.isExcludeFromBudget();
 
     applyChanges(expense, categoryCustomUuid, request);
 
-    // 이벤트 발행 - 금액, 날짜, 카테고리, 예산 제외가 바뀌면 그 달 예산 합계가 달라지므로 예산 알림 체크를 트리거
+    // 이벤트 발행 - 금액, 거래 연월, 카테고리, 예산 제외가 바뀌거나 환급액이 줄면 예산 알림 체크를 트리거.
+    // 환급액이 늘면 합계가 줄어든다. 이때 검사하면 이미 지나온 낮은 단계의 초과 알림이 새로 생기므로 검사하지 않는다.
+    // 같은 달 안에서 날짜나 시각만 바뀐 것도 월 합계가 그대로라 검사하지 않는다
     boolean budgetAffected =
         oldAmount.compareTo(expense.getAmount()) != 0
-            || !oldDate.equals(expense.getDate())
+            || expense.getRefundAmount().compareTo(oldRefundAmount) < 0
+            || !YearMonth.from(oldDate).equals(YearMonth.from(expense.getDate()))
             || !oldCategoryUuid.equals(expense.getCategoryUuid())
             || oldExcludeFromBudget != expense.isExcludeFromBudget();
     if (budgetAffected) {
