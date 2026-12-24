@@ -303,6 +303,13 @@ async function runImport(
       "description-only",
       (_remote, text, candidate) => text === onScreen.get(candidate.candidateId)!.description,
     ],
+    [
+      // The caller may have replaced the name on the screen with a similar one from the ledger,
+      // so an old record under another payment method is shown for confirmation, not written again.
+      "description-only",
+      (_remote, text, candidate) =>
+        candidate.paymentMethodName !== null && text.startsWith(`${candidate.description} | `),
+    ],
   ];
   const claimed = new Set<string>();
   for (const [kind, matches] of rules) {

@@ -725,6 +725,32 @@ describe("토스 화면의 결제수단", () => {
     ]);
   });
 
+  test("화면의 결제수단을 목록의 비슷한 이름으로 고쳐도 옛 형식 거래를 다시 등록하지 않는다", async () => {
+    const existing = [record(1, { description: "예시 상점 | 예시 카드 플러스" })];
+    const { tools, posted } = setup({ existing, paymentMethods: ["예시 카드"] });
+    // 이미 등록된 거래와 같은 카드의 새 거래를 함께 고친 화면이다.
+    const days = expenses([row(1), row(2, { description: "다른 상점" })]);
+    const preview = result(await tools.call("preview_screenshot_import", { days }));
+    expect(kinds(preview)).toEqual(["description-only", null]);
+    expect((await submit(tools, days)).submitted).toBe(1);
+    expect(posted()[0]!.body?.description).toBe("다른 상점");
+  });
+
+  test("옛 형식 기록과 카드가 다른 거래가 함께 있으면 카드가 같은 거래만 이미 등록된 것이다", async () => {
+    const existing = [record(1, { description: "예시 상점 | 예시 카드" })];
+    const rows = [row(1), row(2, { paymentMethod: "다른 카드" })];
+    for (const [transactions, expected] of [
+      [rows, ["exact", null]],
+      [[...rows].reverse(), [null, "exact"]],
+    ] as const) {
+      const { tools } = setup({ existing });
+      const days = expenses([...transactions]);
+      expect(kinds(result(await tools.call("preview_screenshot_import", { days })))).toEqual([
+        ...expected,
+      ]);
+    }
+  });
+
   test("새 형식 기록과 옛 형식 기록이 섞여도 짝을 빼앗기지 않는다", async () => {
     const records = [
       record(1, { description: "예시 상점 | 예시 카드" }),
