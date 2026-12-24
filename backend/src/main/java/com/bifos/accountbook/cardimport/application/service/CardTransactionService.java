@@ -44,6 +44,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -262,7 +263,12 @@ public class CardTransactionService {
       return Map.of();
     }
     Map<CustomUuid, Category> active =
-        categoryRepository.findAllByFamilyUuid(familyUuid).stream()
+        expenses.stream()
+            .map(line -> parsed.choices().get(line.rowIndex()).categoryUuid())
+            .filter(Objects::nonNull)
+            .distinct()
+            .flatMap(uuid -> categoryRepository.findActiveByUuid(uuid).stream())
+            .filter(category -> category.getFamilyUuid().equals(familyUuid))
             .filter(category -> category.getType() == CategoryType.EXPENSE)
             .collect(Collectors.toMap(Category::getUuid, Function.identity()));
     Category defaultCategory =
