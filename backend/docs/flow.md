@@ -71,6 +71,16 @@ RecurringExpenseCreatedEvent 발행 (트랜잭션 밖)
 가족의 ACTIVE 구성원마다 Notification 생성 (RECURRING_EXPENSE_CREATED, userUuid = 구성원)
 같은 업무 날짜에 만든 알림이 있으면 건너뜀
 
+납부 예정 알림 (두 진입점 모두 자동 기록 뒤, 가족마다 트랜잭션 하나, RecurringExpenseDueNotifier)
+        │
+        ▼
+가족 행 잠금 → 설정과 기록한 달을 읽음 → 새로 알릴 예정 건 판단
+        │
+        ├─ 새로 알릴 건 없음 → 알림을 건드리지 않고 끝냄
+        ├─ 예외 → 표시와 알림을 함께 취소, log.warn, 다음 가족으로 계속
+        └─ 설정에 보낸 달과 날짜 표시
+           + ACTIVE 구성원마다 오늘의 RECURRING_EXPENSE_DUE 알림 생성 또는 메시지 갱신
+
 구성원: POST /families/{familyUuid}/recurring-expenses/{uuid}/confirm
         │
         ▼
@@ -79,10 +89,13 @@ RecurringExpenseCreatedEvent 발행 (트랜잭션 밖)
 ```
 
 두 경로는 지출에 `recurring_expense_uuid` 와 납부 달을 남긴다. 그래서 월 예산에서 빠지고 설정마다 한 달에 한 번만 기록된다.
-예정일, 확인 대기, 적용 시작일의 계산은 [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#예정일과-확인-대기)가 소유한다.
+예정일, 확인 대기, 예정 알림 대상, 적용 시작일의 계산은 [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#예정일과-확인-대기)가 소유한다.
 
 스케줄러는 트랜잭션 밖에서 이벤트를 발행한다. `@TransactionalEventListener` 는 기본값으로 트랜잭션 밖 이벤트를 버리므로, 이 리스너는 `fallbackExecution = true` 로 받는다.
 알림 목록은 `userUuid` 로 조회하므로 수신자를 구성원마다 정해 저장한다. `userUuid` 가 null 인 알림은 아무에게도 보이지 않는다.
+
+`RECURRING_EXPENSE_SCHEDULER_ENABLED=false` 는 자동 기록만, `RECURRING_EXPENSE_DUE_NOTICE_ENABLED=false` 는 예정 알림만 두 진입점에서 멈춘다. 기본값은 켜짐이다.
+납부 예정 알림 종류를 모르는 백엔드는 이 알림을 읽지 못한다. 알림을 멈출 때는 버전을 되돌리지 않고 이 값을 끈다.
 
 ## 3-1. 반복 수입 자동 기록
 

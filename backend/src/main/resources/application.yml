@@ -128,3 +128,6 @@ recurring-income:
 recurring-expense:
   scheduler:
     enabled: ${RECURRING_EXPENSE_SCHEDULER_ENABLED:true}
+  # 고정비 납부 예정 알림 스위치. 자동 기록과 따로 끈다.
+  due-notice:
+    enabled: ${RECURRING_EXPENSE_DUE_NOTICE_ENABLED:true}

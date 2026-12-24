@@ -1,13 +1,8 @@
 package com.bifos.accountbook.notification.application.service;
 
-import com.bifos.accountbook.family.domain.entity.FamilyMember;
-import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
-import com.bifos.accountbook.notification.domain.entity.Notification;
-import com.bifos.accountbook.notification.domain.repository.NotificationRepository;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -21,30 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RecurringIncomeNotificationService {
 
-  static final NotificationType TYPE = NotificationType.RECURRING_INCOME_CREATED;
-
-  private final NotificationRepository notificationRepository;
-  private final FamilyMemberRepository familyMemberRepository;
+  private final DailyNotificationRecorder dailyNotificationRecorder;
 
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordDailyCount(CustomUuid familyUuid, LocalDate processedDate, long count) {
-    String message = String.format("오늘 반복 수입 %d건이 자동으로 기록되었습니다.", count);
-    for (FamilyMember member : familyMemberRepository.findAllActiveByFamilyUuid(familyUuid)) {
-      notificationRepository
-          .findDaily(familyUuid, member.getUserUuid(), TYPE, processedDate)
-          .ifPresentOrElse(
-              existing -> notificationRepository.updateMessage(existing.getId(), message),
-              () ->
-                  notificationRepository.save(
-                      Notification.builder()
-                          .familyUuid(familyUuid)
-                          .userUuid(member.getUserUuid())
-                          .type(TYPE)
-                          .title(TYPE.getDisplayName())
-                          .message(message)
-                          .yearMonth(Notification.formatYearMonth(YearMonth.from(processedDate)))
-                          .processedDate(processedDate)
-                          .build()));
-    }
+    dailyNotificationRecorder.record(
+        familyUuid,
+        NotificationType.RECURRING_INCOME_CREATED,
+        processedDate,
+        String.format("오늘 반복 수입 %d건이 자동으로 기록되었습니다.", count));
   }
 }

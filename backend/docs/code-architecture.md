@@ -100,6 +100,7 @@ cardimport ──► expense, installment, recurring, paymentmethod, category (�
 | MonthlyGoalService      | CategoryService                                                           | FamilyRepository, UserRepository, DashboardRepository 직접 참조. 가족 행 잠금 뒤 버전 비교 |
 | RecurringExpenseGenerator | RecurringExpenseRecorder                                                | 가족 행 잠금 뒤 오늘 기록할 설정인지 판단 |
 | RecurringExpenseRecorder | ExpenseHistoryClock                                                      | 자동 기록과 확인이 함께 쓴다. 지출을 만들기 전에 만든 시각을 정한다 (ADR-B31) |
+| RecurringExpenseDueNotifier | DailyNotificationRecorder                                             | 가족 행 잠금 뒤 보낸 표시와 예정 알림을 한 트랜잭션에 저장 |
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
 | PaymentMethodService    | FamilyValidationService                                                   | FamilyRepository 직접 참조. 가족 행 잠금 뒤 같은 이름을 판단한다 |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
@@ -194,6 +195,7 @@ public class RecurringExpenseScheduler {
     // 2. 별도 RecurringExpenseGenerator 빈에서 설정마다 트랜잭션으로 가족을 잠그고 다시 읽어 Expense 생성
     //    - 예외는 log.warn 후 해당 설정만 skip, 다음 설정 계속
     // 3. 모든 설정 처리 뒤 가족별 성공 수 집계 → 트랜잭션 밖에서 이벤트 발행
+    // 4. 별도 RecurringExpenseDueNotifier 빈에서 가족마다 트랜잭션으로 납부 예정 알림 저장
   }
 
   @EventListener(ApplicationReadyEvent.class)  // 적용 시작일이 있는 설정만 놓친 날을 보충

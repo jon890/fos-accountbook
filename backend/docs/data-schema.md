@@ -269,7 +269,7 @@ CREATE TABLE notifications (
 ```
 
 현재 알림은 ACTIVE 구성원마다 `user_uuid` 를 채워 저장한다.
-`RECURRING_EXPENSE_DUE` 는 읽을 수만 있고 아직 저장하는 코드가 없다.
+납부 예정 알림(`RECURRING_EXPENSE_DUE`)은 구성원·보낸 날마다 한 행이고, `processed_date` 와 연월은 납부 달이 아니라 보낸 날 기준이다([ADR-B08](adr/ADR-B08-event-budget-notifications.md)).
 반복 수입 알림은 구성원·처리일마다 한 행이고 같은 날 추가 기록은 메시지의 건수만 갱신한다. 읽음 처리와 건수 갱신은 각자 바꾼 칸만 저장한다([ADR-B29](adr/ADR-B29-recurring-income-notification.md)). `user_uuid` 가 NULL 인 레거시 행은 사용자별 알림 목록에 표시하지 않는다.
 중복은 애플리케이션에서 `(family_uuid, user_uuid, type, year_month)` 로 판단한다. `idx_notif_family_type_month` 는 조회 인덱스이며 사용자별 중복을 막는 UNIQUE 제약이 아니다.
 
@@ -292,8 +292,8 @@ CREATE TABLE recurring_expenses (
     pay_months         SMALLINT    NOT NULL DEFAULT 4095,  -- 1월 1, 2월 2, 3월 4 인 비트의 합
     record_mode        VARCHAR(20) NOT NULL DEFAULT 'AUTO',  -- AUTO | CONFIRM
     effective_from     DATE        NULL,                   -- 이 날짜 이후의 예정일만 다룬다. NULL 은 납부 주기 기능 전의 설정
-    due_notified_month VARCHAR(7)  NULL,                   -- 예정 알림을 보낸 납부 달. 아직 쓰지 않는다
-    due_notified_on    DATE        NULL,                   -- 그 알림을 보낸 날짜. 아직 쓰지 않는다
+    due_notified_month VARCHAR(7)  NULL,                   -- 마지막으로 예정 알림을 보낸 납부 달. 일정을 고치면 NULL
+    due_notified_on    DATE        NULL,                   -- 그 알림을 보낸 날짜. 일정을 고치면 NULL
     FOREIGN KEY (family_uuid) REFERENCES families(uuid),
     INDEX idx_recurring_family_uuid (family_uuid),
     INDEX idx_recurring_day (day_of_month)

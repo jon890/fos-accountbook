@@ -26,7 +26,7 @@
 | **income**       | 수입 기록, 검색                              | Income               |
 | **recurring**    | 반복 지출 템플릿, 반복 수입 설정과 월별 처리 이력, 자동 생성·기록 스케줄러 | RecurringExpense, RecurringIncome, RecurringIncomeRun |
 | **invitation**   | 가족 초대 링크 생성/수락                     | Invitation           |
-| **notification** | 예산 알림, 반복 지출 알림, 반복 수입 일별 알림 | Notification         |
+| **notification** | 예산 알림, 반복 지출 알림, 고정비 납부 예정 알림, 반복 수입 일별 알림 | Notification         |
 | **budgetitem**   | 예산 항목(이름, 월 한도, 카테고리 묶음) 관리 | BudgetItem, BudgetItemCategory |
 | **paymentmethod** | 가족이 함께 쓰는 결제수단의 이름과 상태 관리 | PaymentMethod |
 | **installment**  | 할부 기록과 진행 상황 계산. 예산과 집계에 넣지 않는다 | Installment |
@@ -80,7 +80,8 @@
 
 - 월 예산(전체 예산) 대비 예산 합계 비율 알림: 50%, 80%, 100% 초과 시. 예산 합계의 정의는 [ADR-B26](adr/ADR-B26-monthly-budget-is-total.md)
 - 반복 지출 자동 생성 시 알림
-- ACTIVE 구성원마다 알림 생성. 예산 알림은 한 달에 단계별로 하나, 반복 지출 알림은 등록한 날마다 하나
+- 매달 내지 않는 항목과 확인하고 기록하는 항목은 예정일 7일 전에 이름과 예정일을 한 번 알림
+- ACTIVE 구성원마다 알림 생성. 예산 알림은 한 달에 단계별로 하나, 반복 지출 알림은 등록한 날마다, 납부 예정 알림은 보낸 날마다 하나
 - 이벤트 기반 ([ADR-B08](adr/ADR-B08-event-budget-notifications.md)): 지출 생성/수정 → 알림 체크
 
 ### F7. 초대
