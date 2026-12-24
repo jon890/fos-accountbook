@@ -41,6 +41,7 @@ import {
   toRecurringFailure,
 } from "@/components/transactions/dialogs/family-mismatch";
 import { parseRecurringExpenseForm } from "@/components/transactions/dialogs/recurring-expense-form";
+import { DETACHED_FORM } from "@/components/transactions/forms/detached-form";
 import { TransactionFormFields } from "@/components/transactions/forms/TransactionFormFields";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePaymentMethodField } from "@/hooks/usePaymentMethodField";
@@ -400,6 +401,7 @@ function EditTransactionDialogBody({
 
           {/* 3 segmented 토글 — 현재 type 만 활성, 나머지 disabled */}
           <RadioGroup
+            form={DETACHED_FORM}
             value={type}
             aria-label="거래 종류"
             className="flex gap-1 rounded-xl bg-bg-muted p-1"

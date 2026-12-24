@@ -798,6 +798,91 @@ describe("AddTransactionDialog", () => {
     });
   });
 
+  describe("저장에 실패했을 때", () => {
+    const failure = { success: false, error: { code: "C003", message: "서버 오류입니다" } } as const;
+    const { useActionState } = jest.requireMock("react");
+    const user = userEvent.setup();
+
+    beforeEach(() => {
+      // 폼 액션이 끝난 뒤 React 가 폼을 초기화하는 것까지 보려고 진짜 훅을 쓴다
+      useActionState.mockImplementation(jest.requireActual("react").useActionState);
+      // 정기 등록은 카테고리가 UUID 형식이어야 액션까지 간다
+      const uuids = ["a1b2c3d4-e5f6-4890-abcd-ef1234567890", "a1b2c3d4-e5f6-4890-abcd-ef1234567891"];
+      mockGetCategories.mockResolvedValue({
+        success: true,
+        data: mockCategories.map((category, index) => ({ ...category, uuid: uuids[index] })),
+      });
+    });
+    afterEach(() =>
+      useActionState.mockImplementation((action: unknown, initialState: unknown) => [initialState, action, false]),
+    );
+
+    async function openRecurring() {
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("radio", { name: "식비" });
+      await user.click(screen.getByRole("radio", { name: "정기 등록" }));
+      await user.type(screen.getByRole("spinbutton", { name: "금액 직접 입력" }), "150000");
+    }
+
+    it("정기 지출로 고른 종류와 이름, 카테고리, 납부 일정, 기록 방식이 남는다", async () => {
+      mockCreateRecurring.mockResolvedValue(failure);
+      await openRecurring();
+      await user.click(screen.getByRole("radio", { name: "식비" }));
+      await user.type(screen.getByLabelText(/^이름/), "자동차세");
+      await user.click(screen.getByRole("radio", { name: "달 고르기" }));
+      await user.click(screen.getByRole("button", { name: "6월" }));
+      await user.click(screen.getByRole("switch", { name: "말일" }));
+      await user.click(screen.getByRole("radio", { name: "확인하고 기록" }));
+      await user.click(screen.getByRole("button", { name: "정기 지출 추가" }));
+
+      expect(await screen.findByText("서버 오류입니다")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "정기 등록" })).toBeChecked();
+      expect(screen.getByLabelText(/^이름/)).toHaveValue("자동차세");
+      expect(screen.getByRole("radio", { name: "식비" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "달 고르기" })).toBeChecked();
+      expect(screen.getByRole("button", { name: "6월" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("switch", { name: "말일" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "확인하고 기록" })).toBeChecked();
+
+      await user.click(screen.getByRole("button", { name: "정기 지출 추가" }));
+      await waitFor(() => expect(mockCreateRecurring).toHaveBeenCalledTimes(2));
+      expect(mockCreateRecurring.mock.calls[1]).toEqual(mockCreateRecurring.mock.calls[0]);
+    });
+
+    it("정기 수입으로 고른 종류와 이름, 카테고리가 남는다", async () => {
+      jest.mocked(createRecurringIncomeAction).mockResolvedValue(failure);
+      await openRecurring();
+      await user.click(
+        within(screen.getByRole("radiogroup", { name: "정기 등록 종류" })).getByRole("radio", { name: "수입" }),
+      );
+      await user.click(screen.getByRole("radio", { name: "급여" }));
+      await user.type(screen.getByLabelText(/^이름/), "월급");
+      await user.type(screen.getByLabelText(/매월 기록일/), "25");
+      await user.click(screen.getByRole("button", { name: "정기 수입 추가" }));
+
+      expect(await screen.findByText("서버 오류입니다")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "정기 수입 추가" })).toBeEnabled();
+      expect(screen.getByLabelText(/^이름/)).toHaveValue("월급");
+      expect(screen.getByLabelText(/매월 기록일/)).toHaveValue(25);
+      expect(screen.getByRole("radio", { name: "급여" })).toBeChecked();
+    });
+
+    it("수입으로 고른 종류와 카테고리가 남아 지출로 저장되지 않는다", async () => {
+      mockCreateIncome.mockResolvedValue({ success: false, message: "수입 등록에 실패했습니다", errors: {} });
+      render(<AddTransactionDialog open onOpenChange={onOpenChange} />);
+      await screen.findByRole("radio", { name: "식비" });
+      await user.click(screen.getByRole("radio", { name: "수입" }));
+      await user.type(screen.getByRole("spinbutton", { name: "금액 직접 입력" }), "3000000");
+      await user.click(screen.getByRole("radio", { name: "급여" }));
+      await user.click(screen.getByRole("button", { name: "수입 추가" }));
+
+      await waitFor(() => expect(mockCreateIncome).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      expect(screen.getByRole("button", { name: "수입 추가" })).toBeEnabled();
+      expect(screen.getByRole("radio", { name: "급여" })).toBeChecked();
+    });
+  });
+
   describe("환급", () => {
     function hiddenValue(name: string) {
       return document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;

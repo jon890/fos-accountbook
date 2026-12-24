@@ -6,6 +6,13 @@ import type { CategoryResponse } from "@/types/category";
 
 jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => true }));
 
+// Radix 라디오가 부르지만 jsdom 에 없는 클래스
+global.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 const categories: CategoryResponse[] = [
   {
     uuid: "normal",

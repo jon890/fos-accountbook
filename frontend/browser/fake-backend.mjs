@@ -798,6 +798,11 @@ const server = createServer(async (request, response) => {
   }
   if (method === "POST" && pathname === recurringExpensesPath) {
     const body = await readJson(request);
+    // 백엔드처럼 없는 카테고리로는 등록하지 않는다
+    if (categoriesAreEmpty) {
+      sendJson(response, 404, { success: false, code: "CT001", message: "카테고리를 찾을 수 없습니다" });
+      return;
+    }
     createdTransactions.push({ path: pathname, method, body });
     const created = toRecurringExpense(body);
     recurringExpenses = [...recurringExpenses, created];

@@ -486,6 +486,37 @@ describe("EditTransactionDialog", () => {
       );
     });
 
+    it("저장에 실패해도 고친 납부 주기와 기록 방식이 남아, 다시 저장하면 고친 값을 보낸다", async () => {
+      mockUpdateRecurring.mockResolvedValueOnce({
+        success: false,
+        error: { code: "C003", message: "서버 오류입니다" },
+      });
+      mockUpdateRecurring.mockResolvedValueOnce({ success: true, data: mockRecurring });
+      const user = userEvent.setup();
+      render(
+        <EditTransactionDialog
+          open
+          onOpenChange={onOpenChange}
+          type="recurring"
+          transaction={{ ...mockRecurring, categoryUuid }}
+        />,
+      );
+      await screen.findByRole("radio", { name: "식비" });
+      await user.click(screen.getByRole("radio", { name: "달 고르기" }));
+      await user.click(screen.getByRole("button", { name: "6월" }));
+      await user.click(screen.getByRole("radio", { name: "확인하고 기록" }));
+      await user.click(screen.getByRole("button", { name: "고정지출 수정" }));
+
+      expect(await screen.findByText("서버 오류입니다")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "달 고르기" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "확인하고 기록" })).toBeChecked();
+
+      await user.click(screen.getByRole("button", { name: "고정지출 수정" }));
+      await waitFor(() => expect(mockUpdateRecurring).toHaveBeenCalledTimes(2));
+      expect(mockUpdateRecurring.mock.calls[1][1]).toMatchObject({ payMonths: [6], recordMode: "CONFIRM" });
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
     it("말일을 15일로 바꾸면 날짜만 더 보내고, 내일부터 적용되며 확인 대기가 사라진다고 알린다", async () => {
       const { user, save } = await openCarTax();
 

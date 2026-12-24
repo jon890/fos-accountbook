@@ -8,18 +8,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DETACHED_FORM } from "@/components/transactions/forms/detached-form";
 import type { PaymentMethodField } from "@/hooks/usePaymentMethodField";
 import { PAYMENT_METHOD_NAME_MAX_LENGTH } from "@/lib/schemas/payment-method";
 import { useRef, type KeyboardEvent } from "react";
 
 const NONE = "none";
 const NEW = "new";
-/**
- * 선택 칸을 폼에서 떼어 내려고 넘기는, 없는 폼의 id.
- * 저장이 실패하면 React 가 폼을 초기화하는데, 폼에 속한 Radix 선택 칸은 그때 창을 연 때의 값으로 되돌아간다.
- * 값은 숨은 입력이 보내므로 폼에 속하지 않아도 된다.
- */
-const DETACHED_FORM = "payment-method-detached";
 
 interface PaymentMethodFormFieldsProps {
   paymentMethod: PaymentMethodField;
