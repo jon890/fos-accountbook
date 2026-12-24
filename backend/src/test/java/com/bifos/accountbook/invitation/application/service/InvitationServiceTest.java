@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.invitation.application.dto.CreateInvitationRequest;
 import com.bifos.accountbook.invitation.application.dto.InvitationResponse;
 import com.bifos.accountbook.invitation.domain.entity.Invitation;
@@ -16,6 +17,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +32,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 초대의 업무 시각이 주입한 Clock 을 따르는지 실제 저장소와 쿼리로 확인한다.
@@ -51,6 +60,8 @@ class InvitationServiceTest extends TestFixturesSupport {
 
   @Autowired private InvitationService invitationService;
   @Autowired private InvitationRepository invitationRepository;
+  @Autowired private FamilyMemberRepository familyMemberRepository;
+  @Autowired private TransactionTemplate transactionTemplate;
 
   private User owner;
   private Family family;
@@ -116,5 +127,65 @@ class InvitationServiceTest extends TestFixturesSupport {
     assertThat(invitations)
         .extracting(InvitationResponse::getToken)
         .containsExactly("TOKEN-ACTIVE-0000000000000000000000");
+  }
+
+  @Test
+  @DisplayName("한 초대 링크를 두 사람이 동시에 수락하면 먼저 수락한 사람만 구성원이 된다")
+  void acceptInvitation_concurrently_onlyFirstJoins() throws Exception {
+    String token = "TOKEN-CONCURRENT-0000000000000000000";
+    saveInvitation(token, NOW.plusHours(1));
+    User first = fixtures.users.getOtherUser();
+    User second = fixtures.users.getOtherUser();
+    CountDownLatch accepted = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+
+    try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+      // Given: 첫 번째 수락이 커밋 직전에 멈춰 있다
+      final Future<?> firstAccept =
+          executor.submit(
+              () ->
+                  transactionTemplate.executeWithoutResult(
+                      status -> {
+                        invitationService.acceptInvitation(first.getUuid(), token);
+                        accepted.countDown();
+                        awaitQuietly(release);
+                      }));
+      assertThat(accepted.await(10, TimeUnit.SECONDS)).isTrue();
+
+      // When: 두 번째 사람이 같은 링크를 수락하고, 그 뒤 첫 번째 수락이 커밋된다
+      Future<?> secondAccept =
+          executor.submit(() -> invitationService.acceptInvitation(second.getUuid(), token));
+      waitBriefly(secondAccept);
+      release.countDown();
+      firstAccept.get(10, TimeUnit.SECONDS);
+
+      // Then
+      assertThatThrownBy(() -> secondAccept.get(10, TimeUnit.SECONDS))
+          .hasCauseInstanceOf(BusinessException.class);
+    }
+    assertThat(isMember(first)).isTrue();
+    assertThat(isMember(second)).isFalse();
+  }
+
+  private boolean isMember(User user) {
+    return familyMemberRepository.existsActiveByFamilyUuidAndUserUuid(
+        family.getUuid(), user.getUuid());
+  }
+
+  /** 잠금에서 기다리면 시간 초과, 기다리지 않으면 그 안에 끝난다. 어느 쪽이든 다음 단계로 간다. */
+  private static void waitBriefly(Future<?> future) throws InterruptedException {
+    try {
+      future.get(500, TimeUnit.MILLISECONDS);
+    } catch (TimeoutException | ExecutionException ignored) {
+      // 결과는 호출한 쪽이 확인한다
+    }
+  }
+
+  private static void awaitQuietly(CountDownLatch latch) {
+    try {
+      latch.await(10, TimeUnit.SECONDS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 }

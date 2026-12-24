@@ -24,6 +24,9 @@ public interface InvitationRepository {
   /** 토큰으로 유효한 초대 조회 */
   Optional<Invitation> findValidByToken(String token, LocalDateTime now);
 
+  /** 토큰으로 유효한 초대를 조회하고 커밋까지 행을 잠근다. 같은 초대를 동시에 수락하는 요청을 차례로 처리할 때 쓴다. */
+  Optional<Invitation> lockValidByToken(String token, LocalDateTime now);
+
   /** 초대 삭제 */
   void delete(Invitation invitation);
 }

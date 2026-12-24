@@ -134,7 +134,11 @@ public class InvitationService {
         invitation, family.getName(), inviterUser, memberCount, now);
   }
 
-  /** 초대 수락 */
+  /**
+   * 초대 수락. 초대 하나로 한 사람만 들어온다.
+   *
+   * <p>초대 행을 잠가 같은 링크의 동시 수락을 차례로 처리하고, 가족 행을 잠가 삭제된 가족이나 삭제 중인 가족에 구성원이 생기지 않게 한다.
+   */
   @Transactional
   public void acceptInvitation(CustomUuid userUuid, String token) {
     User user = userService.getUser(userUuid);
@@ -142,11 +146,18 @@ public class InvitationService {
 
     Invitation invitation =
         invitationRepository
-            .findValidByToken(token, now)
+            .lockValidByToken(token, now)
             .orElseThrow(
                 () ->
                     new BusinessException(ErrorCode.INVALID_INVITATION_TOKEN)
                         .addParameter("token", token));
+
+    familyRepository
+        .lockActiveByUuid(invitation.getFamilyUuid())
+        .orElseThrow(
+            () ->
+                new BusinessException(ErrorCode.FAMILY_NOT_FOUND)
+                    .addParameter("familyUuid", invitation.getFamilyUuid().getValue()));
 
     // 이미 가족 멤버인지 확인
     boolean alreadyMember =

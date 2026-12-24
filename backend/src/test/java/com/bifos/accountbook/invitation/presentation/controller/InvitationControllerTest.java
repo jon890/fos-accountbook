@@ -1,13 +1,19 @@
 package com.bifos.accountbook.invitation.presentation.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bifos.accountbook.family.application.dto.CreateFamilyRequest;
+import com.bifos.accountbook.family.application.service.FamilyService;
 import com.bifos.accountbook.family.domain.entity.Family;
+import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.invitation.domain.entity.Invitation;
 import com.bifos.accountbook.invitation.domain.repository.InvitationRepository;
 import com.bifos.accountbook.shared.AbstractControllerTest;
+import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +26,8 @@ import org.springframework.http.MediaType;
 class InvitationControllerTest extends AbstractControllerTest {
 
   @Autowired private InvitationRepository invitationRepository;
+  @Autowired private FamilyService familyService;
+  @Autowired private FamilyMemberRepository familyMemberRepository;
 
   private User testUser;
   private Family testFamily;
@@ -99,5 +107,40 @@ class InvitationControllerTest extends AbstractControllerTest {
             get("/api/v1/invitations/token/{token}", "NONEXISTENT-TOKEN-123456789012")
                 .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("삭제된 가족의 초대를 수락하면 404 이고 구성원으로 추가되지 않는다")
+  void acceptInvitation_DeletedFamily_Returns404() throws Exception {
+    // Given: 초대 링크를 만든 뒤 소유자가 가족을 삭제한다
+    CustomUuid familyUuid =
+        CustomUuid.from(
+            familyService
+                .createFamily(
+                    testUser.getUuid(), CreateFamilyRequest.builder().name("삭제할 가족").build())
+                .getUuid());
+    invitationRepository.save(
+        Invitation.builder()
+            .familyUuid(familyUuid)
+            .inviterUserUuid(testUser.getUuid())
+            .token("DELETED-FAMILY-TOKEN-1234567890")
+            .expiresAt(LocalDateTime.now().plusDays(3))
+            .build());
+    familyService.deleteFamily(testUser.getUuid(), familyUuid);
+    User invitee = fixtures.users.getOtherUser();
+    fixtures.users.setSecurityContext(invitee);
+
+    // When & Then
+    mockMvc
+        .perform(
+            post("/api/v1/invitations/accept")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"DELETED-FAMILY-TOKEN-1234567890\"}"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("F001"));
+    assertThat(
+            familyMemberRepository.existsActiveByFamilyUuidAndUserUuid(
+                familyUuid, invitee.getUuid()))
+        .isFalse();
   }
 }
