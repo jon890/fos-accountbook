@@ -224,6 +224,8 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
     GET    POST            /families/{familyUuid}/expenses
     GET    PUT    DELETE   /families/{familyUuid}/expenses/{expenseUuid}
     GET    POST            /families/{familyUuid}/payment-methods
+           POST            /families/{familyUuid}/card-transactions/preview
+           POST            /families/{familyUuid}/card-transactions
     GET    POST            /families/{familyUuid}/incomes
     GET    PUT    DELETE   /families/{familyUuid}/incomes/{incomeUuid}
     GET                    /families/{familyUuid}/recurring-expenses
@@ -237,6 +239,7 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
 예산은 예산 항목 목록과 월 예산 요약, 시각 당시 예산 합계 조회만 연다. 예산 항목의 등록, 수정, 삭제, 단건 조회와 다른 `/dashboard/**` 경로는 연동 토큰으로 부를 수 없다.
 월 목표는 한 달 목표의 조회와 통째 바꾸기(PUT), 목표 대비 진행 조회를 연다([ADR-B30](adr/ADR-B30-monthly-goals.md)).
 결제수단은 목록 조회와 추가만 연다. 이름 변경은 지난 지출의 표시를, 삭제는 가족의 선택 목록을 바꾸므로 사용자가 화면에서 한다.
+카드 거래 가져오기는 미리보기와 등록을 연다. 규칙은 [설계](../../docs/features/card-transaction-import/design.md)가 갖는다.
 지출 응답의 `recurringExpenseUuid` 로 에이전트가 그 지출을 만든 템플릿을 찾는다. 직접 등록한 지출이면 null 이다.
 
 ---
@@ -316,7 +319,7 @@ InstallmentService.createInstallment()
 
 | 이벤트                         | 발행자    | 구독자       | 트리거             |
 | ------------------------------ | --------- | ------------ | ------------------ |
-| `ExpenseCreatedEvent`          | expense   | notification | 지출 등록          |
+| `ExpenseCreatedEvent`          | expense   | notification | 지출 등록, 카드 거래로 만든 새 지출 |
 | `ExpenseUpdatedEvent`          | expense   | notification | 지출 수정          |
 | `RecurringExpenseCreatedEvent` | recurring | notification | 스케줄러 자동 생성 |
 
@@ -325,5 +328,6 @@ InstallmentService.createInstallment()
 - `family → category`: 가족 생성 시 기본 카테고리 생성
 - `category → expense/recurring/income`: 카테고리 삭제 시 종류별 기본 카테고리로 이동
 - `category → budgetitem`: 카테고리 삭제 시 예산 항목에서 그 카테고리를 뺀다
+- `cardimport → expense/installment/recurring/paymentmethod`: 카드 거래와 대조할 기록 조회와 새 기록 저장
 - `budgetitem → category`: 항목 저장 시 카테고리의 가족 소속과 종류 검증
 - `family → user`: 가족 생성 시 기본 가족 설정

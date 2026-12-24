@@ -14,6 +14,12 @@ import { useRef, type KeyboardEvent } from "react";
 
 const NONE = "none";
 const NEW = "new";
+/**
+ * 선택 칸을 폼에서 떼어 내려고 넘기는, 없는 폼의 id.
+ * 저장이 실패하면 React 가 폼을 초기화하는데, 폼에 속한 Radix 선택 칸은 그때 창을 연 때의 값으로 되돌아간다.
+ * 값은 숨은 입력이 보내므로 폼에 속하지 않아도 된다.
+ */
+const DETACHED_FORM = "payment-method-detached";
 
 interface PaymentMethodFormFieldsProps {
   paymentMethod: PaymentMethodField;
@@ -33,8 +39,6 @@ export function PaymentMethodFormFields({
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   function handleValueChange(value: string) {
-    // 저장이 거절되면 React 가 폼을 초기화하고, 그때 Radix 가 빈 값을 알린다. 고른 값을 지우지 않는다
-    if (!value) return;
     if (value === NEW) {
       paymentMethod.onStartNaming();
     } else {
@@ -59,7 +63,7 @@ export function PaymentMethodFormFields({
   return (
     <div className="space-y-2">
       <Label htmlFor="paymentMethodSelect">결제수단(선택)</Label>
-      <Select value={selectedUuid ?? NONE} onValueChange={handleValueChange}>
+      <Select form={DETACHED_FORM} value={selectedUuid ?? NONE} onValueChange={handleValueChange}>
         <SelectTrigger id="paymentMethodSelect" className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>

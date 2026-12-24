@@ -23,6 +23,8 @@ public interface PaymentMethodJpaRepository extends JpaRepository<PaymentMethod,
       """)
   List<PaymentMethod> findAllActiveByFamilyUuid(@Param("familyUuid") CustomUuid familyUuid);
 
+  List<PaymentMethod> findAllByFamilyUuidOrderByIdAsc(CustomUuid familyUuid);
+
   List<PaymentMethod> findAllByFamilyUuidAndUuidIn(
       CustomUuid familyUuid, Collection<CustomUuid> uuids);
 

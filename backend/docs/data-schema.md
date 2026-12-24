@@ -432,6 +432,65 @@ CREATE TABLE installments (
 - 월 납부액, 회차, 남은 금액은 저장하지 않는다. 조회할 때 계산한다
 - `start_month` 는 `expenses.year_month` 와 같은 `YYYY-MM` 문자열이다. 문자열 비교가 날짜 순서와 같다
 
+### [cardimport] card_transactions, card_cancellations
+
+카드사 화면에서 가져온 거래와, 사용자가 처리를 마친 취소다 ([ADR-B32](adr/ADR-B32-card-transaction-number.md)). 칸의 뜻과 거래 번호의 형식은 [카드 거래 가져오기 설계](../../docs/features/card-transaction-import/design.md#저장)가 갖는다.
+
+```sql
+CREATE TABLE card_transactions (
+    id                 BIGINT         PRIMARY KEY AUTO_INCREMENT,
+    uuid               VARCHAR(36)    NOT NULL,
+    family_uuid        VARCHAR(36)    NOT NULL,
+    user_uuid          VARCHAR(36)    NOT NULL,
+    transaction_number VARCHAR(100)   NOT NULL,
+    card_company       VARCHAR(20)    NOT NULL,
+    approval_number    VARCHAR(12)    NULL,
+    card_ref           CHAR(4)        NULL,
+    transaction_date   DATE           NOT NULL,
+    transaction_time   TIME           NULL,
+    amount             DECIMAL(12, 2) NOT NULL,
+    foreign_currency   CHAR(3)        NULL,
+    foreign_amount     DECIMAL(15, 3) NULL,
+    merchant           VARCHAR(200)   NOT NULL,
+    record_type        VARCHAR(20)    NOT NULL,
+    record_uuid        VARCHAR(36)    NOT NULL,
+    created_record     BOOLEAN        NOT NULL,
+    other_reading      BOOLEAN        NOT NULL,
+    created_at         DATETIME(3)    NOT NULL,
+    UNIQUE KEY uq_card_transactions_uuid (uuid),
+    UNIQUE KEY uq_card_transactions_family_number (family_uuid, transaction_number),
+    INDEX idx_card_transactions_family_date (family_uuid, transaction_date),
+    INDEX idx_card_transactions_record (record_type, record_uuid)
+);
+
+CREATE TABLE card_cancellations (
+    id                 BIGINT         PRIMARY KEY AUTO_INCREMENT,
+    uuid               VARCHAR(36)    NOT NULL,
+    family_uuid        VARCHAR(36)    NOT NULL,
+    user_uuid          VARCHAR(36)    NOT NULL,
+    transaction_number VARCHAR(100)   NOT NULL,
+    card_company       VARCHAR(20)    NOT NULL,
+    approval_number    VARCHAR(12)    NULL,
+    card_ref           CHAR(4)        NULL,
+    cancellation_date  DATE           NOT NULL,
+    cancellation_time  TIME           NULL,
+    amount             DECIMAL(12, 2) NOT NULL,
+    foreign_currency   CHAR(3)        NULL,
+    foreign_amount     DECIMAL(15, 3) NULL,
+    merchant           VARCHAR(200)   NOT NULL,
+    record_type        VARCHAR(20)    NULL,
+    record_uuid        VARCHAR(36)    NULL,
+    closed_at          DATETIME(3)    NOT NULL,
+    created_at         DATETIME(3)    NOT NULL,
+    UNIQUE KEY uq_card_cancellations_uuid (uuid),
+    UNIQUE KEY uq_card_cancellations_family_number (family_uuid, transaction_number),
+    INDEX idx_card_cancellations_family_date (family_uuid, cancellation_date)
+);
+```
+
+- `record_type` 은 `EXPENSE` 나 `INSTALLMENT`, `record_uuid` 는 그 지출이나 할부의 UUID 다. FK 는 없고 기록을 지워도 행은 남는다
+- 이미 있는 지출을 읽은 거래도 한 행을 더할 뿐 지출은 고치지 않는다. 합계 쿼리는 두 테이블을 보지 않는다
+
 ---
 
 ## 마이그레이션 이력 (Flyway)
@@ -463,6 +522,7 @@ CREATE TABLE installments (
 | V20261225_1200 | expenses 에 refund_amount·refunded_on, expense_revisions 에 refund_amount 추가 ([지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#마이그레이션)) |
 | V20261225_1400 | payment_methods 테이블 생성, expenses 에 payment_method_uuid 와 (family_uuid, payment_method_uuid, date) 색인 추가 ([결제수단 설계](../../docs/features/payment-method/design.md#저장)) |
 | V20261225_1500 | recurring_expenses 에 납부하는 달, 납부일, 기록 방식, 적용 시작일, 예정 알림 표시 추가 ([고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#마이그레이션)) |
+| V20261225_1600 | card_transactions, card_cancellations 테이블 생성 ([ADR-B32](adr/ADR-B32-card-transaction-number.md)) |
 
 ---
 
@@ -516,6 +576,10 @@ GET    /families/{uuid}/payment-methods          ACTIVE 결제수단 목록 (이
 POST   /families/{uuid}/payment-methods          추가 (같은 이름이 있으면 그것을 200 으로 준다)
 PUT    /families/{uuid}/payment-methods/{uuid}   이름 변경
 DELETE /families/{uuid}/payment-methods/{uuid}   삭제 (Soft Delete)
+
+# [cardimport] 카드 거래 가져오기 (요청과 응답: docs/features/card-transaction-import/design.md)
+POST   /families/{uuid}/card-transactions/preview   대조 결과만 준다. 저장하지 않는다
+POST   /families/{uuid}/card-transactions           대조해 등록 (같은 요청을 다시 보내도 한 번만 저장한다)
 
 # [expense] 지출
 POST   /families/{uuid}/expenses              등록

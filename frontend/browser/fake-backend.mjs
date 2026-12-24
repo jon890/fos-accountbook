@@ -584,6 +584,11 @@ const server = createServer(async (request, response) => {
     createdTransactions.push({ path: pathname, method, body });
     // 백엔드처럼 보내지 않은 값은 남기고, 환급액이 0 이면 날짜를 지우고, 실부담액을 계산해 준다
     const { clearPaymentMethod, ...changes } = body;
+    // 백엔드처럼 환급액보다 작은 결제 금액은 거절한다
+    if ((body.amount ?? updatedExpense.amount) < (body.refundAmount ?? updatedExpense.refundAmount ?? 0)) {
+      sendJson(response, 400, { success: false, code: "E002", message: "환급액은 결제 금액보다 클 수 없습니다" });
+      return;
+    }
     const chosen = paymentMethods.find(({ uuid }) => uuid === body.paymentMethodUuid);
     if (body.paymentMethodUuid && body.paymentMethodUuid !== updatedExpense.paymentMethodUuid && (!chosen || chosen.deleted)) {
       sendJson(response, 404, { success: false, code: "PM001", message: "결제수단을 찾을 수 없습니다" });

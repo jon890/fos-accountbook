@@ -13,6 +13,9 @@ public interface PaymentMethodRepository {
   /** 가족의 ACTIVE 결제수단을 이름순, 같으면 id 순으로 준다. */
   List<PaymentMethod> findAllActiveByFamilyUuid(CustomUuid familyUuid);
 
+  /** 가족의 결제수단을 지운 것까지 id 순으로 준다. */
+  List<PaymentMethod> findAllWithDeletedByFamilyUuid(CustomUuid familyUuid);
+
   /** 가족의 결제수단 가운데 주어진 UUID 의 것을 지운 것까지 준다. */
   List<PaymentMethod> findAllByFamilyUuidAndUuidIn(
       CustomUuid familyUuid, Collection<CustomUuid> uuids);

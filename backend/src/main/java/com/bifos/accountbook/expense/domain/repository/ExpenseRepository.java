@@ -4,6 +4,7 @@ import com.bifos.accountbook.expense.domain.entity.Expense;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -33,6 +34,14 @@ public interface ExpenseRepository {
   /** 가족 UUID와 날짜 범위로 지출 조회 */
   List<Expense> findByFamilyUuidAndDateBetween(
       CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDate);
+
+  /** 기간(시작 이상, 끝 미만)의 지출을 지운 것까지 날짜순, 같으면 id 순으로 준다. */
+  List<Expense> findAllWithDeletedByFamilyUuidAndDate(
+      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDateExclusive);
+
+  /** 가족의 지출 가운데 주어진 UUID 의 것을 지운 것까지 날짜순, 같으면 id 순으로 준다. */
+  List<Expense> findAllWithDeletedByFamilyUuidAndUuidIn(
+      CustomUuid familyUuid, Collection<CustomUuid> uuids);
 
   /** 가족 UUID와 필터링 조건으로 지출 조회 (페이징). 기간은 startDate 이상, endDateExclusive 미만이다. */
   Page<Expense> findByFamilyUuidWithFilters(

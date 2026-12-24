@@ -13,6 +13,7 @@ import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
 import com.bifos.accountbook.family.domain.entity.Family;
 import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.recurring.application.dto.RecurringExpenseDto;
+import com.bifos.accountbook.recurring.application.dto.UpcomingRecurringExpense;
 import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository.RecordedMonth;
@@ -25,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -141,6 +143,41 @@ public class RecurringExpenseService {
     return sumPaidIn(
         recurringExpenseRepository.findAllActiveByFamilyUuid(familyUuid.getValue()),
         month != null ? month : YearMonth.from(today()));
+  }
+
+  /**
+   * 앞으로 지출이 될 예정 건. 이번 달과 다음 달에 자동으로 기록할 것(이번 달에 놓쳐 보충할 것 포함)과 확인 대기를 준다. 카드 거래 가져오기가 같은 결제를 두 번 넣지
+   * 않으려고 본다. 권한은 부르는 쪽이 먼저 확인한다.
+   */
+  public List<UpcomingRecurringExpense> findUpcoming(CustomUuid familyUuid) {
+    LocalDate today = today();
+    YearMonth current = YearMonth.from(today);
+    List<YearMonth> months = RecurringExpense.confirmableMonths(today);
+    List<RecurringExpense> entities =
+        recurringExpenseRepository.findAllActiveByFamilyUuid(familyUuid.getValue());
+    Set<RecordedMonth> recorded =
+        recurringExpenseRepository.findRecordedMonths(
+            entities.stream().map(RecurringExpense::getUuid).toList(), months);
+
+    List<UpcomingRecurringExpense> upcoming = new ArrayList<>();
+    for (RecurringExpense entity : entities) {
+      for (YearMonth month : months) {
+        if (recorded.contains(new RecordedMonth(entity.getUuid(), month))) {
+          continue;
+        }
+        boolean awaiting = entity.awaitsConfirmation(month, today);
+        LocalDate dueDate =
+            awaiting
+                ? entity.schedule().dueDateIn(month)
+                : month.isBefore(current) ? null : entity.upcomingAutoRecordDate(month, today);
+        if (dueDate != null) {
+          upcoming.add(
+              new UpcomingRecurringExpense(
+                  entity.getName(), dueDate, entity.getAmount(), awaiting));
+        }
+      }
+    }
+    return upcoming;
   }
 
   @Transactional

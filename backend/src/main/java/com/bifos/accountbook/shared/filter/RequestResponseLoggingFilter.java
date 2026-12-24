@@ -25,6 +25,8 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
   private static final String API_TOKEN_ISSUE_PATH = "/api/v1/users/me/api-tokens";
   private static final String AUTH_PATH_PREFIX = "/api/v1/auth/";
   private static final String INVITATION_TOKEN_PATH_PREFIX = "/api/v1/invitations/token/";
+  // 승인번호와 가맹점이 담기고, 거절한 요청에는 카드 번호가 그대로 있을 수 있다
+  private static final String CARD_TRANSACTION_PATH = "/card-transactions";
   private static final String API_TOKEN_PREFIX = "fab_";
   // 연동 토큰의 표시용 앞 12자
   private static final int API_TOKEN_VISIBLE_LENGTH = 12;
@@ -119,7 +121,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
     }
 
     if (isBodyExcludedPath(method, requestUri)) {
-      log.debug("{} Body: (인증 경로라 생략)", logType);
+      log.debug("{} Body: (비밀값이 담기는 경로라 생략)", logType);
       return;
     }
 
@@ -131,7 +133,8 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
 
   private boolean isBodyExcludedPath(String method, String requestUri) {
     return requestUri.startsWith(AUTH_PATH_PREFIX)
-        || ("POST".equals(method) && API_TOKEN_ISSUE_PATH.equals(requestUri));
+        || ("POST".equals(method) && API_TOKEN_ISSUE_PATH.equals(requestUri))
+        || requestUri.contains(CARD_TRANSACTION_PATH);
   }
 
   private String maskRequestTarget(HttpServletRequest request) {

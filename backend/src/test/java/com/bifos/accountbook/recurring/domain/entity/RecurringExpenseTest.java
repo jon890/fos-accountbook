@@ -24,6 +24,40 @@ class RecurringExpenseTest {
   private static final RecurringExpenseSchedule MONTHLY_15 =
       RecurringExpenseSchedule.create(15, null, null, null);
 
+  @ParameterizedTest(name = "오늘 {0}, 적용 시작 {1}: {2} 의 예정일은 {3}")
+  @CsvSource(
+      nullValues = "null",
+      value = {
+        "2026-06-14, 2026-05-02, 2026-06, 2026-06-15",
+        "2026-06-15, 2026-05-02, 2026-06, 2026-06-15",
+        "2026-06-15, 2026-05-02, 2026-07, 2026-07-15",
+        "2026-06-16, 2026-05-02, 2026-06, 2026-06-15",
+        "2026-06-16, 2026-06-16, 2026-06, null",
+        "2026-06-14, 2026-06-16, 2026-06, null"
+      })
+  @DisplayName("자동으로 기록할 예정일은 오늘이나 그 뒤와, 이번 달에 놓쳐 보충할 날이다")
+  void upcomingAutoRecordDate(
+      LocalDate today, LocalDate effectiveFrom, YearMonth month, LocalDate expected) {
+    assertThat(register(MONTHLY_15, effectiveFrom).upcomingAutoRecordDate(month, today))
+        .isEqualTo(expected);
+  }
+
+  @Test
+  @DisplayName("확인 방식이거나 납부하지 않는 달이면 자동으로 기록할 예정일이 없다")
+  void noUpcomingAutoRecordDate() {
+    LocalDate today = LocalDate.of(2026, 6, 1);
+    YearMonth june = YearMonth.of(2026, 6);
+
+    assertThat(
+            register(RecurringExpenseSchedule.create(15, null, null, CONFIRM), EFFECTIVE_FROM)
+                .upcomingAutoRecordDate(june, today))
+        .isNull();
+    assertThat(
+            register(RecurringExpenseSchedule.create(15, null, List.of(12), AUTO), EFFECTIVE_FROM)
+                .upcomingAutoRecordDate(june, today))
+        .isNull();
+  }
+
   @Nested
   @DisplayName("이전 백엔드가 매달 기록하지 않게 하는 저장 규칙")
   class StoredColumns {

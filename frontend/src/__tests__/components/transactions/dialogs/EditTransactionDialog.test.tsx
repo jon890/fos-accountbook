@@ -994,6 +994,37 @@ describe("EditTransactionDialog", () => {
       expect(screen.queryByRole("option", { name: "현금" })).not.toBeInTheDocument();
     });
 
+    it("다른 이유로 저장에 실패해도 고른 결제수단이 남는다", async () => {
+      const select = await openExpense(withCard);
+      await choose("현금");
+      mockUpdateExpense.mockResolvedValueOnce({ success: false, message: "지출 수정에 실패했습니다", errors: {} });
+      await save();
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("지출 수정에 실패했습니다"));
+      await act(async () => {});
+
+      expect(select).toHaveTextContent("현금");
+      expect(document.querySelector<HTMLInputElement>('input[name="paymentMethodUuid"]')?.value).toBe(cash.uuid);
+    });
+
+    it("삭제로 거절된 뒤 선택 안 함으로 바꿨는데 다른 이유로 또 실패해도, 비운 선택을 되돌리지 않는다", async () => {
+      const message = "고른 결제수단이 삭제됐어요. 다른 결제수단을 골라 주세요";
+      mockUpdateExpense.mockResolvedValueOnce({ success: false, message, errors: { paymentMethodUuid: [message] } });
+      const select = await openExpense(withCard);
+      await choose("현금");
+      jest.mocked(getPaymentMethodsAction).mockResolvedValue({ success: true, data: [card] });
+      await save();
+      await waitFor(() => expect(select).toHaveTextContent("생활비 카드"));
+
+      await choose("선택 안 함");
+      mockUpdateExpense.mockResolvedValueOnce({ success: false, message: "지출 수정에 실패했습니다", errors: {} });
+      await userEvent.setup().click(screen.getByRole("button", { name: "지출 수정" }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("지출 수정에 실패했습니다"));
+      await act(async () => {});
+
+      expect(select).toHaveTextContent("선택 안 함");
+      expect(document.querySelector<HTMLInputElement>('input[name="clearPaymentMethod"]')?.value).toBe("true");
+    });
+
     it("수입 수정에는 결제수단 칸이 없고 목록도 부르지 않는다", async () => {
       render(<EditTransactionDialog open onOpenChange={onOpenChange} type="income" transaction={mockIncome} />);
       await screen.findByRole("button", { name: "수입 수정" });

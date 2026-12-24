@@ -24,6 +24,7 @@ com.bifos.accountbook
 ├── monthlygoal/             카테고리별 월 목표와 목표 대비 진행. 예산과 따로 저장한다 (ADR-B30)
 ├── paymentmethod/           가족이 함께 쓰는 결제수단. 다른 도메인을 부르지 않고 family 의 권한 검사와 잠금만 쓴다
 ├── installment/             할부 기록과 진행 상황 계산. 다른 도메인을 부르지 않는다 (ADR-B27)
+├── cardimport/              카드사 화면에서 읽은 거래의 대조와 등록. application/classification/ 은 DB 를 모르는 순수한 분류다 (ADR-B32)
 ├── dashboard/               대시보드 (read model)
 ├── user/                    사용자, 인증, 프로필
 ├── apitoken/                외부 에이전트 연동 토큰 발급, 조회, 폐기 (ADR-B18)
@@ -78,6 +79,7 @@ user ◄── family ──► category
 
 expense ──► paymentmethod (활성 확인과 이름 조회)
 monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
+cardimport ──► expense, installment, recurring, paymentmethod, category (대조할 기록 조회와 저장)
 ```
 
 ### 서비스 간 의존성 상세
@@ -101,6 +103,7 @@ monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
 | BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
 | PaymentMethodService    | FamilyValidationService                                                   | FamilyRepository 직접 참조. 가족 행 잠금 뒤 같은 이름을 판단한다 |
 | InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
+| CardTransactionService  | ExpenseReconciliationService, InstallmentReconciliationService, RecurringExpenseService, PaymentMethodService, FamilyValidationService, ExpenseHistoryClock | CategoryRepository 직접 참조(캐시를 보지 않는다). 가족 행 잠금 뒤 대조하고 저장한다 |
 | AuthService             | UserService                                                               |                                      |
 
 ### 결합 포인트 (향후 MSA 전환 시 해소 대상)

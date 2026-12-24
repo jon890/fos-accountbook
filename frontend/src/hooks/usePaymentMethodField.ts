@@ -57,29 +57,32 @@ export function usePaymentMethodField({
   const [isNaming, setIsNaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-  // 고르거나 추가할 때마다 올린다. 먼저 보낸 요청의 늦은 응답이 그 뒤의 선택을 덮지 않게 한다
+  // 고를 때마다 올린다. 추가 요청의 늦은 응답이 그 뒤의 선택을 덮지 않게 한다
   const selectionVersion = useRef(0);
+  // 마지막으로 목록을 요청한 뒤 추가한 것. 늦게 온 목록에는 없을 수 있다
+  const addedSinceRequest = useRef<PaymentMethod[]>([]);
+  // 다른 이유로 다시 실패해 오류가 사라질 때는 목록을 다시 받지 않는다
+  const [latestRejection, setLatestRejection] = useState(rejection);
+  if (rejection && rejection !== latestRejection) setLatestRejection(rejection);
 
   const initialUuid = initial?.uuid ?? null;
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    const requestedVersion = selectionVersion.current;
+    addedSinceRequest.current = [];
     getPaymentMethodsAction()
       .then((result) => {
         if (cancelled) return;
         if (result.success) {
-          const listed = result.data;
-          const isListed = ({ uuid }: PaymentMethod) => listed.some((method) => method.uuid === uuid);
-          if (selectionVersion.current !== requestedVersion) {
-            // 받는 사이 추가한 것은 이 목록에 없을 수 있다
-            setMethods((current) => [...listed, ...current.filter((method) => !isListed(method))]);
-            return;
-          }
-          setMethods(listed);
+          const added = addedSinceRequest.current.filter(
+            ({ uuid }) => !result.data.some((method) => method.uuid === uuid),
+          );
+          const available = [...result.data, ...added];
+          setMethods(available);
+          // 비워 둔 것은 그대로 두고, 고른 것이 삭제됐을 때만 처음 값으로 되돌린다
           setSelectedUuid((current) =>
-            listed.some((method) => method.uuid === current) ? current : initialUuid,
+            current === null || available.some((method) => method.uuid === current) ? current : initialUuid,
           );
         } else {
           toast.error(result.error.message);
@@ -91,7 +94,7 @@ export function usePaymentMethodField({
     return () => {
       cancelled = true;
     };
-  }, [enabled, initialUuid, rejection]);
+  }, [enabled, initialUuid, latestRejection]);
 
   const isInitialListed = methods.some((method) => method.uuid === initialUuid);
   const options = initial && !isInitialListed ? [...methods, initial] : methods;
@@ -112,14 +115,13 @@ export function usePaymentMethodField({
       const result = await createPaymentMethodAction(newName, familyUuid);
       if (result.success) {
         const { uuid, name } = result.data;
+        addedSinceRequest.current.push({ uuid, name });
         setMethods((current) => [
           ...current.filter((method) => method.uuid !== uuid),
           { uuid, name },
         ]);
         if (selectionVersion.current === requestedVersion) {
           select(uuid);
-        } else {
-          selectionVersion.current += 1;
         }
       } else if (!closeIfFamilyMismatch(result.error, onFamilyMismatch)) {
         toast.error(result.error.message);
