@@ -37,7 +37,8 @@ class GitModules(importlib.abc.MetaPathFinder, importlib.abc.Loader):
             return None
         relative = self.relative(fullname)
         if relative is None:
-            return None
+            # None 을 돌려주면 import 가 체크아웃의 작업 파일을 읽어, 지정한 ref 를 보지 않고도 통과한다.
+            raise ModuleNotFoundError(f"{args.assistant_ref} 에 {fullname.removeprefix(self.prefix)} 모듈이 없다", name=fullname)
         return importlib.util.spec_from_loader(fullname, self, is_package=relative.endswith("/__init__.py"))
 
     def create_module(self, spec):
