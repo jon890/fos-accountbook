@@ -119,6 +119,12 @@ public enum ErrorCode {
   PAYMENT_METHOD_NOT_FOUND(HttpStatus.NOT_FOUND, "PM001", "결제수단을 찾을 수 없습니다"),
   PAYMENT_METHOD_NAME_DUPLICATED(HttpStatus.CONFLICT, "PM002", "같은 이름의 결제수단이 있습니다"),
 
+  // ============================================
+  // Card Transaction Errors
+  // ============================================
+  CARD_TRANSACTION_CONFLICT(
+      HttpStatus.CONFLICT, "CI001", "같은 카드 거래가 그 사이 저장되었습니다. 같은 내용으로 다시 요청해 주세요"),
+
   // ========================================
   // Monthly Goal Errors (ADR-B30)
   // ========================================
