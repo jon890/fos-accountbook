@@ -26,6 +26,11 @@ public class InstallmentRepositoryImpl implements InstallmentRepository {
   }
 
   @Override
+  public List<Installment> findAllWithDeletedByFamilyUuid(CustomUuid familyUuid) {
+    return jpaRepository.findAllByFamilyUuidOrderByStartMonthAscIdAsc(familyUuid);
+  }
+
+  @Override
   public Optional<Installment> findActiveByUuidAndFamilyUuid(
       CustomUuid uuid, CustomUuid familyUuid) {
     return jpaRepository.findActiveByUuidAndFamilyUuid(uuid, familyUuid);

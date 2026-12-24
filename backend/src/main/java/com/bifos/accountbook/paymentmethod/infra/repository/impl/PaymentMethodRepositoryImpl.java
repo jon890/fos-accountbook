@@ -27,6 +27,11 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
   }
 
   @Override
+  public List<PaymentMethod> findAllWithDeletedByFamilyUuid(CustomUuid familyUuid) {
+    return jpaRepository.findAllByFamilyUuidOrderByIdAsc(familyUuid);
+  }
+
+  @Override
   public List<PaymentMethod> findAllByFamilyUuidAndUuidIn(
       CustomUuid familyUuid, Collection<CustomUuid> uuids) {
     return jpaRepository.findAllByFamilyUuidAndUuidIn(familyUuid, uuids);

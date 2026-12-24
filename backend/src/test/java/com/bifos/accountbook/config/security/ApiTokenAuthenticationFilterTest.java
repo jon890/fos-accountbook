@@ -18,6 +18,7 @@ import com.bifos.accountbook.apitoken.infra.repository.jpa.ApiTokenJpaRepository
 import com.bifos.accountbook.budgetitem.application.dto.BudgetItemRequest;
 import com.bifos.accountbook.budgetitem.application.dto.BudgetItemResponse;
 import com.bifos.accountbook.budgetitem.application.service.BudgetItemService;
+import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.expense.application.dto.CreateExpenseRequest;
@@ -56,6 +57,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
 
   @Autowired private ApiTokenService apiTokenService;
+
+  @Autowired private CategoryService categoryService;
 
   @Autowired private BudgetItemService budgetItemService;
 
@@ -484,6 +487,33 @@ class ApiTokenAuthenticationFilterTest extends AbstractControllerTest {
     assertThat(familyJpaRepository.findActiveByUuid(familyA.getUuid()))
         .as("허용 목록 밖 요청으로 가족이 삭제되면 안 된다")
         .isPresent();
+  }
+
+  @Test
+  @DisplayName("연동 토큰으로 카드 거래를 미리 보고 등록하면 토큰 주인이 만든 지출이 저장된다")
+  void previewsAndRegistersCardTransactions() throws Exception {
+    categoryService.createDefaultCategoriesForFamily(familyA.getUuid());
+    String url = "/api/v1/families/" + familyA.getUuid().getValue() + "/card-transactions";
+    String body =
+        """
+        {"cardCompany":"lotte","transactions":[{"rowIndex":1,"kind":"purchase","date":"2026-01-05",
+        "amount":4500,"merchant":"예시카페","categoryUuid":"%s"}]}
+        """
+            .formatted(categoryA.getUuid().getValue());
+
+    perform(
+            post(url + "/preview").contentType(MediaType.APPLICATION_JSON).content(body),
+            tokenA.getToken())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.applied").value(false));
+    assertThat(expenseJpaRepository.count()).isZero();
+
+    perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body), tokenA.getToken())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.applied").value(true));
+    assertThat(expenseJpaRepository.findAll())
+        .singleElement()
+        .satisfies(expense -> assertThat(expense.getUserUuid()).isEqualTo(userA.getUuid()));
   }
 
   @Test

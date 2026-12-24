@@ -11,6 +11,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +56,34 @@ public class ExpenseRepositoryImpl implements ExpenseRepository {
   public List<Expense> findByFamilyUuidAndDateBetween(
       CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDate) {
     return jpaRepository.findByFamilyUuidAndDateBetween(familyUuid, startDate, endDate);
+  }
+
+  @Override
+  public List<Expense> findAllWithDeletedByFamilyUuidAndDate(
+      CustomUuid familyUuid, LocalDateTime startDate, LocalDateTime endDateExclusive) {
+    QExpense expense = QExpense.expense;
+    return queryFactory
+        .selectFrom(expense)
+        .where(
+            expense.family.uuid.eq(familyUuid),
+            expense.date.goe(startDate),
+            expense.date.lt(endDateExclusive))
+        .orderBy(expense.date.asc(), expense.id.asc())
+        .fetch();
+  }
+
+  @Override
+  public List<Expense> findAllWithDeletedByFamilyUuidAndUuidIn(
+      CustomUuid familyUuid, Collection<CustomUuid> uuids) {
+    if (uuids.isEmpty()) {
+      return List.of();
+    }
+    QExpense expense = QExpense.expense;
+    return queryFactory
+        .selectFrom(expense)
+        .where(expense.family.uuid.eq(familyUuid), expense.uuid.in(uuids))
+        .orderBy(expense.date.asc(), expense.id.asc())
+        .fetch();
   }
 
   /**
