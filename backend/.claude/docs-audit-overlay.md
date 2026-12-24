@@ -20,7 +20,7 @@ ADR 은 `docs/adr/ADR-BNN-{slug}.md` 파일 하나와 `docs/adr/INDEX.md` 표 �
 
 ```bash
 # cwd: backend
-ls docs/*.md docs/adr/*.md CLAUDE.md .claude/implementation-overlay.md .claude/docs-audit-overlay.md .claude/plan-overlay.md
+ls docs/*.md docs/adr/*.md docs/features/*/*.md CLAUDE.md .claude/implementation-overlay.md .claude/docs-audit-overlay.md .claude/plan-overlay.md
 ```
 
 ## ADR Index 동기화
@@ -30,8 +30,8 @@ docs CI 와 같은 로컬 검사 명령은 루트 `CLAUDE.md` 가 소유한다.
 
 ## 부패 (A축) 검사 grep — 레포 특화 대상
 
-- **엔티티 ↔ `data-schema.md`**: `src/main/java/com/bifos/accountbook/*/domain/entity/*.java` 의 `@Entity`/`@Column` 필드와 `docs/data-schema.md` 테이블 정의 대조.
-- **엔드포인트 ↔ `flow.md`/`code-architecture.md`**: Controller 의 `@GetMapping`/`@PostMapping` 등 경로가 문서 예시와 일치하는지.
+- **엔티티 ↔ `data-schema.md`**: `src/main/java/com/bifos/accountbook/*/domain/entity/*.java` 와 `docs/data-schema.md` 의 「저장 형식 목차」 대조. 목차에 없는 엔티티와 없어진 파일로 가는 링크를 찾는다.
+- **허용 목록 ↔ `docs/features/api-tokens/design.md`**: `ApiTokenAccessPolicy` 의 경로와 「여는 범위」 표가 맞는지.
 - **삭제된 식별자 잔존 검사**:
 
 ```bash

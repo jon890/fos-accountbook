@@ -17,7 +17,7 @@ Java 25 와 Spring Boot 4 로 만든 가족 가계부 백엔드 API 서버다.
 
 도메인 기반 패키지 구조 ([ADR-B16](docs/adr/ADR-B16-domain-package-structure.md)).
 
-도메인 목록과 레이어 책임은 [docs/code-architecture.md](docs/code-architecture.md) 의 「패키지 구조」 가 소유한다.
+도메인 목록과 레이어 책임은 [docs/code-architecture.md](docs/code-architecture.md) 의 「디렉터리 배치」 가 소유한다.
 각 도메인 내부 의존성은 `presentation → application → domain ← infra` 이다. infra 는 domain 인터페이스를 구현한다.
 
 ## 실행
@@ -55,10 +55,11 @@ API 는 `/api/v1` 아래에 있고, 실행 중 Swagger UI 로 볼 수 있다.
 | 문서 | 역할 |
 |---|---|
 | [docs/prd.md](docs/prd.md) | 제품 요구사항 |
-| [docs/flow.md](docs/flow.md) | 사용자 흐름 |
+| [docs/flow.md](docs/flow.md) | 여러 도메인의 흐름과 기능 설계 문서 목차 |
 | [docs/adr/INDEX.md](docs/adr/INDEX.md) | 기술 의사결정 (ADR-B, 목록은 INDEX) |
-| [docs/code-architecture.md](docs/code-architecture.md) | 패키지 구조, 레이어 규칙 |
-| [docs/data-schema.md](docs/data-schema.md) | DB 스키마 |
+| [docs/code-architecture.md](docs/code-architecture.md) | 폴더 배치, 레이어와 의존 방향 |
+| [docs/data-schema.md](docs/data-schema.md) | 테이블과 API 를 정의한 코드 목차 |
+| [docs/glossary.md](docs/glossary.md) | 용어집 |
 | [docs/testing-strategy.md](docs/testing-strategy.md) | 테스트 전략 |
 
 ## 관련 프로젝트

@@ -41,7 +41,7 @@
 | R1 | `list_categories` 가 카테고리마다 `excludeFromBudget` 을 돌려준다 | 도구 응답 항목이 `{ uuid, name, type, excludeFromBudget }` 이고 값은 API 응답의 boolean 그대로다. API 응답에 이 칸이 없거나 boolean 이 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다. `plugin/src/tools.test.ts` 의 fetch 대역 테스트로 확인한다 |
 | R2 | 지출 목록 파일의 행마다 카테고리 예산 제외와 예산 대상 여부를 싣는다 | `list_expenses` 의 `output: "file"` JSONL 에 `categoryExcludeFromBudget` 과 `countsTowardBudget` 칸이 더해지고 `columns` 에도 나온다. 판정 규칙은 「설계」 의 예산 대상 판정을 따른다. 거래 제외, 카테고리 제외, 반복지출 생성, 목록에 없는 카테고리, 해당 없음의 다섯 경우를 테스트 fixture 로 확인한다. 기존 칸과 수입 파일은 바뀌지 않는다 |
 | R3 | `get_budget_summary` 가 한 달의 예산 합계, 생활비, 예산 항목을 돌려준다 | 「설계」 의 입력과 출력 모양을 테스트로 확인한다. 항목마다 속한 카테고리의 UUID 와 이름이 있다. 토큰이 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN` 이다 |
-| R4 | 연동 토큰이 예산 읽기 경로 두 개를 부를 수 있고 그 밖의 예산·대시보드 경로는 계속 막힌다 | `ApiTokenAccessPolicyTest` 에서 `GET /api/v1/families/{f}/dashboard/budget-summary`, `GET /api/v1/families/{f}/budget-items` 가 허용되고, `POST /budget-items`, `PUT`·`DELETE /budget-items/{budgetItemUuid}`, `GET /budget-items/{budgetItemUuid}`, 다른 `/dashboard/**` 경로는 거절된다. backend `docs/flow.md` 의 허용 목록과 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 결정 문장이 같은 목록을 적는다 |
+| R4 | 연동 토큰이 예산 읽기 경로 두 개를 부를 수 있고 그 밖의 예산·대시보드 경로는 계속 막힌다 | `ApiTokenAccessPolicyTest` 에서 `GET /api/v1/families/{f}/dashboard/budget-summary`, `GET /api/v1/families/{f}/budget-items` 가 허용되고, `POST /budget-items`, `PUT`·`DELETE /budget-items/{budgetItemUuid}`, `GET /budget-items/{budgetItemUuid}`, 다른 `/dashboard/**` 경로는 거절된다. backend `docs/features/api-tokens/design.md` 의 여는 범위와 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 결정 문장이 같은 범위를 적는다 |
 | R5 | 새 도구가 connector 정책과 문서에 선언된다 | `plugin/connector.json` 의 `tools.get_budget_summary` 가 `READ`/`none` 이고, `tool-metadata.test.ts`, `connector-config.test.ts`, 도구 수를 고정한 `server.test.ts` 가 새 도구 수로 통과한다. `docs/contracts/mcp-tools.md` 의 MCP 도구 계약, `docs/code-architecture.md` 의 도구 수 서술이 새 도구와 칸을 반영한다 |
 | R6 | 스킬에 월 리포트 절차가 있다 | `plugin/skills/accountbook-api/references/monthly-report.md` 가 있고, `SKILL.md` 의 설명에 월 리포트 요청 예시가 있다. 본문에는 예산 판정 원칙과 참조 링크만 두고 앞머리를 뺀 본문이 8,000자 이하다(`connector-config.test.ts`) |
 | R7 | 월 리포트가 예산 대비 평가와 줄일 금액을 숫자로 낸다 | 리포트에 총지출, 총수입, 수지, 예산 대상 지출과 월 예산, 항목별 사용액과 한도, 생활비 사용액과 한도, 예산 대상 카테고리별 금액, 전월 대비(D4), 줄일 카테고리별 금액과 다음 달 목표치(D5)가 있다. 모든 숫자는 도구 응답이나 `execute_code` 결과에서 나온다. 참조 스크립트를 fixture(한도 안, 생활비 초과, 항목 초과, 월 예산 0)로 돌려 줄일 금액과 목표치가 D5 의 산식과 같은지 확인한다 |
@@ -90,7 +90,7 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
 | `/api/v1/families/{familyUuid}/budget-items` | GET | `BudgetItemResponse[]`: `uuid`, `name`, `monthlyLimit`, `categoryUuids`, 생성·수정 시각 |
 
 가족 권한은 로그인과 같은 `@ValidateFamilyAccess` 경로가 본다. 예산 항목의 생성, 수정, 삭제와 다른 대시보드 경로는 열지 않는다.
-같은 PR 에서 backend `docs/flow.md` 「연동 토큰으로 부르기」 의 허용 목록과 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목(「기록 경로만」)과 결정 문장을 고친다(D13).
+같은 PR 에서 backend `docs/features/api-tokens/design.md` 「여는 범위」 와 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목(「기록 경로만」)과 결정 문장을 고친다(D13).
 
 ### fos-agents: 도구 계약
 
@@ -206,7 +206,7 @@ D16 의 줄별 분배 기준:
 
 두 저장소의 PR 을 동시에 진행하고, 각자 준비되는 대로 머지하고 배포한다. 서로를 기다리지 않는다.
 
-- fos-accountbook PR: 허용 목록 두 규칙, `ApiTokenAccessPolicyTest`, flow.md, [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md), 목록 기간 끝(R11)과 그 테스트.
+- fos-accountbook PR: 허용 목록 두 규칙, `ApiTokenAccessPolicyTest`, 연동 토큰 문서, [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md), 목록 기간 끝(R11)과 그 테스트.
 - fos-agents PR: R1, R2, R3, R5, R6~R9, accountbook 문서와 ADR.
 
 배포 순서가 어긋나도 아래처럼 안전하다.
@@ -235,7 +235,7 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 - `plugin/docs/contracts/mcp-tools.md`: MCP 도구 계약의 도구 이름 목록, 카테고리 응답, 파일 칸, `get_budget_summary`.
 - `plugin/docs/code-architecture.md`: 도구 수 서술.
 - `plugin/docs/adr/ADR-P07`: 플러그인이 서버 예산 규칙을 행 판정으로 옮기고 서버 합계로 대조한다는 결정(D14). [ADR-P06](../../adr/ADR-P06-list-output-file.md) 은 유지한다.
-- fos-accountbook `backend/docs/flow.md`, [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md)(D13).
+- fos-accountbook `backend/docs/features/api-tokens/design.md`, [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md)(D13).
 
 ## 결정
 
@@ -254,7 +254,7 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 | D10 | inline 목록과 `get_expense` 응답 | 바꾸지 않는다 | 작성자 | REST `data` 를 그대로 넘기는 계약이다. 판정은 파일 칸과 예산 도구로 한다 |
 | D11 | 월 리포트 절차의 위치 | `references/monthly-report.md`, 본문에는 판정 원칙만 | 작성자 | 본문 7,955자로 8,000자 한도에 가깝다. 옛 설치용 원칙만 본문에 둔다 |
 | D12 | 기존 파일 칸 `excludeFromBudget` | 거래 값 그대로 두고 칸을 더한다 | 작성자 | 이미 쓰는 스크립트와 호환된다 |
-| D13 | fos-accountbook 문서 | [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목과 결정 문장, flow.md 허용 목록을 같은 PR 에서 고친다 | 작성자 | `ApiTokenAccessPolicy` javadoc 이 flow.md 와 목록을 같게 두라고 정했다. ADR-B18 제목의 「기록 경로만」 이 더는 맞지 않는다 |
+| D13 | fos-accountbook 문서 | [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목과 결정 문장, 연동 토큰 문서의 여는 범위를 같은 PR 에서 고친다 | 작성자 | `ApiTokenAccessPolicy` javadoc 이 문서의 범위도 함께 고치라고 정했다. ADR-B18 제목의 「기록 경로만」 이 더는 맞지 않는다 |
 | D14 | accountbook ADR | [ADR-P07](../../adr/ADR-P07-budget-scope-row-flag.md) 로 행 판정과 서버 합계 대조를 남긴다 | 작성자 | 같은 규칙이 backend 두 곳과 플러그인에 생겨 이후 변경에 영향을 준다 |
 | D15 | 한도 적용 여부 | 예산과 생활비는 `total.limit > 0` 이면 한도를 적용하고 생활비 한도 0 은 「남은 한도 0」, 항목은 `limit > 0` 일 때만 적용 | 작성자 | 달력 홈 `BudgetSummaryCard.tsx` 의 `hasLimit` 규칙과 같아야 R10 대조가 맞는다 |
 | D16 | 줄일 금액을 나눌 대상 | 「스킬: 월 리포트 절차」 의 줄별 분배 기준 표 | 사용자 2026-11-02 | 항목 사용액은 반복지출과 카테고리 제외를 포함해 `countsTowardBudget` 으로 나누면 분배 대상이 비는 경우가 있다 |

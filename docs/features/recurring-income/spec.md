@@ -48,7 +48,7 @@
 | DECISION11 | 연결 카테고리 삭제 | 기본 수입 카테고리로 설정을 옮겨 자동 등록을 계속한다. | 사용자 2026-11-29 | 카테고리를 정리한 뒤에도 반복 수입을 기록한다. |
 | DECISION12 | 보충 등록 알림의 날짜 | 실제 자동 등록에 성공한 날짜로 묶고, 당일 추가 생성은 이미 보낸 알림의 건수를 갱신한다. | 사용자 2026-11-29 | 오늘 가계부에 추가된 거래 수를 알림 하나에서 확인한다. |
 | DECISION13 | 자동으로 기록한 수입 삭제 | 그달의 자동 등록은 처리된 것으로 표시하고 다시 생성하지 않는다. | 사용자 2026-11-29 | 사용자가 중복 내역을 지운 뒤 자동 등록이 되살리지 않는다. |
-| DECISION14 | 기존 계약 | 기존 반복 지출 링크, API와 MCP 도구, 고정지출 합계는 동작을 유지한다. 업무 날짜와 MCP 수정 확인은 기존 관례를 따른다. | 작성자 | [업무 날짜 기준](../../../backend/docs/adr/ADR-B21-business-date-asia-seoul.md), [반복 지출 사용자 흐름](../../../frontend/docs/flow.md), [기존 MCP 도구를 옮기는 PR #527](https://github.com/jon890/fos-accountbook/pull/527) |
+| DECISION14 | 기존 계약 | 기존 반복 지출 링크, API와 MCP 도구, 고정지출 합계는 동작을 유지한다. 업무 날짜와 MCP 수정 확인은 기존 관례를 따른다. | 작성자 | [업무 날짜 기준](../../../backend/docs/adr/ADR-B21-business-date-asia-seoul.md), [반복 지출 사용자 흐름](../../../frontend/docs/features/recurring/design.md), [기존 MCP 도구를 옮기는 PR #527](https://github.com/jon890/fos-accountbook/pull/527) |
 
 ## 도메인 규칙 변경
 
