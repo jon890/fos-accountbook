@@ -142,7 +142,7 @@ ALTER TABLE recurring_expenses
 
 알림의 `processed_date` 와 `alert_month` 는 보낸 날 기준이다. 제목은 "고정비 납부 예정", 메시지는 "7일 안에 낼 고정비가 있어요: 자동차세(1월 3일), 자동차보험(1월 5일)" 꼴이고 예정일 순서다. 로그에는 이름과 금액을 남기지 않는다.
 
-실행을 끄는 설정은 `recurring-expense.scheduler.enabled` 와 `recurring-expense.due-notice.enabled` 둘이며 기본값은 켜짐이다. 환경 변수 이름은 `RECURRING_EXPENSE_SCHEDULER_ENABLED`, `RECURRING_EXPENSE_DUE_NOTICE_ENABLED` 다.
+실행을 끄는 설정은 `recurring-expense.scheduler.enabled` 와 `recurring-expense.due-notice.enabled` 둘이며 기본값은 켜짐이다. 환경 변수 이름은 `RECURRING_EXPENSE_SCHEDULER_ENABLED`, `RECURRING_EXPENSE_DUE_NOTICE_ENABLED` 다. 앞의 값은 자동 기록만, 뒤의 값은 예정 알림만 멈춘다.
 
 ### 등록, 수정, 확인
 
@@ -213,5 +213,5 @@ PR 1 은 `NotificationType` 에 새 종류를 더하고 읽기만 한다. 연동
 
 - PR 1: 새 마이그레이션, `RecurringExpense`, 새 일정 값 클래스, `RecurringExpenseService`, `RecurringExpenseScheduler`, `RecurringExpenseGenerator`, 저장소 구현, `RecurringExpenseDto` 와 요청, 응답 클래스, `RecurringExpenseController`, `ErrorCode`, `NotificationType`, `BudgetAlertService` 의 알림 종류 분기, `ApiTokenAccessPolicy`, `application.yml` 과 테스트. `INVALID_DAY_OF_MONTH` 의 안내 문구도 1~31일로 고친다. 문서는 [백엔드 스키마](../../../backend/docs/data-schema.md), [백엔드 흐름](../../../backend/docs/flow.md), [ADR-B12](../../../backend/docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](../../../backend/docs/adr/ADR-B13-recurring-expense-update.md), 백엔드 README 의 환경 변수를 고친다.
 - PR 2: `types/recurring-expense.ts`, `lib/schemas/recurring-expense.ts`, `lib/schemas/responses/recurring-expense.ts`, `lib/schemas/responses/notification.ts`, `types/actions/notification`, `actions/recurring-expense/index.ts`(확인 액션 추가), `recurring-expense-service.ts`, 위에 적은 입력 파일, `RecurringExpenseItem.tsx`, `RecurringExpenseList.tsx`, 새 확인 창, `NotificationItem.tsx` 와 테스트. 문서는 웹의 [정기 등록](../../../frontend/docs/features/recurring/design.md), [알림](../../../frontend/docs/features/notifications/design.md), [거래 입력](../../../frontend/docs/features/transaction-entry/design.md)과 용어집을 고친다.
-- PR 3: `RecurringExpenseScheduler`, 새 예정 알림 서비스, `application.yml` 과 테스트. 문서는 [ADR-B08](../../../backend/docs/adr/ADR-B08-event-budget-notifications.md)과 백엔드 흐름, README 의 환경 변수를 고친다.
+- PR 3: `RecurringExpenseScheduler`, 새 예정 알림 서비스, `RecurringExpense` 의 알림 대상 판단, 반복 수입 알림과 함께 쓰는 일별 알림 저장, `application.yml` 과 테스트. 문서는 [ADR-B08](../../../backend/docs/adr/ADR-B08-event-budget-notifications.md)과 백엔드 흐름, 스키마, README 의 환경 변수를 고친다.
 - PR 4: `plugin/src/client.ts`, `plugin/src/tools.ts`, `connector.json`, `SKILL.md`, 도구 계약, 버전, `CHANGELOG.md`, `dist` 와 테스트.

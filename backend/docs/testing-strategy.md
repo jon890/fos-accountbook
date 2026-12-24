@@ -136,7 +136,8 @@ class OpenApiSnapshotTest {
 | 예정일 계산과 저장 규칙 | ✅ | `RecurringExpenseScheduleTest`, `RecurringExpenseTest` |
 | 납부 주기에 따른 자동 기록과 보충 | ✅ | `RecurringExpenseGenerationIntegrationTest` |
 | 목록의 달별 상태, 합계, 확인 API | ✅ | `RecurringExpensePayCycleTest` |
-| 확인, 자동 기록, 설정 변경의 경합 | ✅ | `RecurringExpenseRaceTest`, `RecurringExpenseRaceMysqlTest` |
+| 납부 예정 알림의 대상, 묶음, 재실행, 로그 | ✅ | `RecurringExpenseDueNoticeIntegrationTest` |
+| 확인, 자동 기록, 예정 알림, 설정 변경의 경합 | ✅ | `RecurringExpenseRaceTest`, `RecurringExpenseRaceMysqlTest` |
 | OpenAPI 스냅샷 추출 | ✅ | `OpenApiSnapshotTest` |
 
 ---
