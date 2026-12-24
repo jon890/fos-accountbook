@@ -49,7 +49,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
   void createRecurringExpense_Success() throws Exception {
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -69,11 +75,17 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  @DisplayName("결제일이 29 이상이면 등록에 실패한다")
-  void createRecurringExpense_FailsWhenDayOfMonthExceeds28() throws Exception {
+  @DisplayName("결제일이 32 이상이면 등록에 실패한다")
+  void createRecurringExpense_FailsWhenDayOfMonthExceeds31() throws Exception {
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 29);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            32,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -92,10 +104,22 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     // Given: 반복 지출 2건 등록
     CreateRecurringExpenseRequest request1 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
     CreateRecurringExpenseRequest request2 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "통신비", new BigDecimal("55000.00"), 25);
+            testCategory.getUuid().getValue(),
+            "통신비",
+            new BigDecimal("55000.00"),
+            25,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -137,7 +161,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     // Given: 반복 지출 등록
     CreateRecurringExpenseRequest createRequest =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
 
     String createResponse =
         mockMvc
@@ -157,7 +187,8 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
 
     // When: 수정
     UpdateRecurringExpenseRequest updateRequest =
-        new UpdateRecurringExpenseRequest(null, "넷플릭스 프리미엄", new BigDecimal("23000.00"), 20);
+        new UpdateRecurringExpenseRequest(
+            null, "넷플릭스 프리미엄", new BigDecimal("23000.00"), 20, null, null, null);
 
     mockMvc
         .perform(
@@ -196,7 +227,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
             .build();
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            incomeCategory.getUuid().getValue(), "잘못된 반복 지출", new BigDecimal("17000.00"), 15);
+            incomeCategory.getUuid().getValue(),
+            "잘못된 반복 지출",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -222,7 +259,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
             .build();
     CreateRecurringExpenseRequest createRequest =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "수정 대상", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "수정 대상",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
     String createResponse =
         mockMvc
             .perform(
@@ -238,7 +281,8 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
             .getContentAsString();
     String uuid = objectMapper.readTree(createResponse).path("data").path("uuid").asText();
     UpdateRecurringExpenseRequest updateRequest =
-        new UpdateRecurringExpenseRequest(incomeCategory.getUuid().getValue(), null, null, null);
+        new UpdateRecurringExpenseRequest(
+            incomeCategory.getUuid().getValue(), null, null, null, null, null, null);
 
     mockMvc
         .perform(
@@ -259,7 +303,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     // Given: 반복 지출 등록
     CreateRecurringExpenseRequest createRequest =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
 
     String createResponse =
         mockMvc
@@ -303,7 +353,8 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     String randomUuid = CustomUuid.generate().getValue();
 
     UpdateRecurringExpenseRequest request =
-        new UpdateRecurringExpenseRequest(null, "변경된 이름", new BigDecimal("20000.00"), 10);
+        new UpdateRecurringExpenseRequest(
+            null, "변경된 이름", new BigDecimal("20000.00"), 10, null, null, null);
 
     mockMvc
         .perform(
@@ -337,7 +388,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
   void createRecurringExpense_FailsWhenDayOfMonthIsZero() throws Exception {
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 0);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            0,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -355,7 +412,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
   void createRecurringExpense_FailsWhenDayOfMonthIsNegative() throws Exception {
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), -1);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            -1,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -374,10 +437,22 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     // Given: 반복 지출 2건 등록
     CreateRecurringExpenseRequest request1 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
     CreateRecurringExpenseRequest request2 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "통신비", new BigDecimal("55000.00"), 25);
+            testCategory.getUuid().getValue(),
+            "통신비",
+            new BigDecimal("55000.00"),
+            25,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -431,10 +506,22 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
     // Given: 반복 지출 2건 등록
     CreateRecurringExpenseRequest request1 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
     CreateRecurringExpenseRequest request2 =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "통신비", new BigDecimal("55000.00"), 25);
+            testCategory.getUuid().getValue(),
+            "통신비",
+            new BigDecimal("55000.00"),
+            25,
+            null,
+            null,
+            null);
 
     mockMvc
         .perform(
@@ -491,7 +578,13 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
 
     CreateRecurringExpenseRequest request =
         new CreateRecurringExpenseRequest(
-            testCategory.getUuid().getValue(), "넷플릭스", new BigDecimal("17000.00"), 15);
+            testCategory.getUuid().getValue(),
+            "넷플릭스",
+            new BigDecimal("17000.00"),
+            15,
+            null,
+            null,
+            null);
 
     // When & Then
     mockMvc
@@ -553,7 +646,8 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     objectMapper.writeValueAsString(
-                        new UpdateRecurringExpenseRequest(null, longest, null, null))))
+                        new UpdateRecurringExpenseRequest(
+                            null, longest, null, null, null, null, null))))
         .andExpect(status().isOk());
     mockMvc
         .perform(
@@ -561,7 +655,8 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     objectMapper.writeValueAsString(
-                        new UpdateRecurringExpenseRequest(null, longest + "가", null, null))))
+                        new UpdateRecurringExpenseRequest(
+                            null, longest + "가", null, null, null, null, null))))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[0].field").value("name"))
         .andExpect(jsonPath("$.errors[0].message").value("이름은 100자 이하여야 합니다"));
@@ -571,6 +666,6 @@ class RecurringExpenseControllerTest extends AbstractControllerTest {
 
   private CreateRecurringExpenseRequest requestNamed(String name) {
     return new CreateRecurringExpenseRequest(
-        testCategory.getUuid().getValue(), name, new BigDecimal("17000"), 15);
+        testCategory.getUuid().getValue(), name, new BigDecimal("17000"), 15, null, null, null);
   }
 }

@@ -26,7 +26,6 @@ import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -209,8 +208,7 @@ class ExpenseRevisionTest extends TestFixturesSupport {
                 .build());
 
     clock.advance(Duration.ofMinutes(10));
-    boolean generated =
-        recurringExpenseGenerator.generate(template, "2026-11", LocalDate.of(2026, 11, 10));
+    boolean generated = recurringExpenseGenerator.generate(family.getUuid(), template.getUuid());
 
     assertThat(generated).isTrue();
     assertThat(cutoff()).isEqualTo(T0_MILLIS.plusMinutes(10));

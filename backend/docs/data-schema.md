@@ -251,7 +251,7 @@ CREATE TABLE notifications (
     notification_uuid VARCHAR(36)  NOT NULL UNIQUE,
     family_uuid       VARCHAR(36)  NOT NULL,
     user_uuid         VARCHAR(36),                    -- 수신자 UUID (레거시 행 호환을 위해 nullable)
-    type              VARCHAR(50)  NOT NULL,           -- BUDGET_50_EXCEEDED | BUDGET_80_EXCEEDED | BUDGET_100_EXCEEDED | RECURRING_EXPENSE_CREATED | RECURRING_INCOME_CREATED
+    type              VARCHAR(50)  NOT NULL,           -- BUDGET_50_EXCEEDED | BUDGET_80_EXCEEDED | BUDGET_100_EXCEEDED | RECURRING_EXPENSE_CREATED | RECURRING_EXPENSE_DUE | RECURRING_INCOME_CREATED
     title             VARCHAR(200) NOT NULL,
     message           TEXT         NOT NULL,
     reference_uuid    VARCHAR(36),
@@ -269,6 +269,7 @@ CREATE TABLE notifications (
 ```
 
 현재 알림은 ACTIVE 구성원마다 `user_uuid` 를 채워 저장한다.
+`RECURRING_EXPENSE_DUE` 는 읽을 수만 있고 아직 저장하는 코드가 없다.
 반복 수입 알림은 구성원·처리일마다 한 행이고 같은 날 추가 기록은 메시지의 건수만 갱신한다. 읽음 처리와 건수 갱신은 각자 바꾼 칸만 저장한다([ADR-B29](adr/ADR-B29-recurring-income-notification.md)). `user_uuid` 가 NULL 인 레거시 행은 사용자별 알림 목록에 표시하지 않는다.
 중복은 애플리케이션에서 `(family_uuid, user_uuid, type, year_month)` 로 판단한다. `idx_notif_family_type_month` 는 조회 인덱스이며 사용자별 중복을 막는 UNIQUE 제약이 아니다.
 
@@ -283,15 +284,23 @@ CREATE TABLE recurring_expenses (
     user_uuid     VARCHAR(36)    NOT NULL,   -- FK 없음, 최초 등록자
     name          VARCHAR(100)   NOT NULL,
     amount        DECIMAL(12, 2) NOT NULL,
-    day_of_month  TINYINT        NOT NULL,   -- 1~28 (29~31 불가, ADR-B13)
+    day_of_month  TINYINT        NOT NULL,   -- 매달 자동 기록하는 1~28일. 그 밖의 설정은 0
     status        VARCHAR(20)    NOT NULL DEFAULT 'ACTIVE',  -- ACTIVE | ENDED
     created_at    DATETIME(3)    NOT NULL,
     updated_at    DATETIME(3)    NOT NULL,
+    schedule_day       TINYINT     NULL,                   -- day_of_month 가 0 일 때의 납부일 1~31, 말일은 0
+    pay_months         SMALLINT    NOT NULL DEFAULT 4095,  -- 1월 1, 2월 2, 3월 4 인 비트의 합
+    record_mode        VARCHAR(20) NOT NULL DEFAULT 'AUTO',  -- AUTO | CONFIRM
+    effective_from     DATE        NULL,                   -- 이 날짜 이후의 예정일만 다룬다. NULL 은 납부 주기 기능 전의 설정
+    due_notified_month VARCHAR(7)  NULL,                   -- 예정 알림을 보낸 납부 달. 아직 쓰지 않는다
+    due_notified_on    DATE        NULL,                   -- 그 알림을 보낸 날짜. 아직 쓰지 않는다
     FOREIGN KEY (family_uuid) REFERENCES families(uuid),
     INDEX idx_recurring_family_uuid (family_uuid),
     INDEX idx_recurring_day (day_of_month)
 );
 ```
+
+`day_of_month` 를 직접 읽지 않고 `RecurringExpense.schedule()` 을 쓴다. 이전 백엔드로 되돌려도 연간이나 확인 설정이 매달 기록되지 않게 0 을 둔다([저장 규칙](../../docs/features/fixed-cost-cycles/design.md#마이그레이션)).
 
 ### [recurring] recurring_incomes, recurring_income_runs
 
@@ -453,6 +462,7 @@ CREATE TABLE installments (
 | V20261202_1300 | monthly_goals, monthly_goal_items 테이블 생성 ([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
 | V20261225_1200 | expenses 에 refund_amount·refunded_on, expense_revisions 에 refund_amount 추가 ([지출 환급액 설계](../../docs/features/expense-reimbursement/design.md#마이그레이션)) |
 | V20261225_1400 | payment_methods 테이블 생성, expenses 에 payment_method_uuid 와 (family_uuid, payment_method_uuid, date) 색인 추가 ([결제수단 설계](../../docs/features/payment-method/design.md#저장)) |
+| V20261225_1500 | recurring_expenses 에 납부하는 달, 납부일, 기록 방식, 적용 시작일, 예정 알림 표시 추가 ([고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#마이그레이션)) |
 
 ---
 
@@ -522,10 +532,11 @@ PUT    /families/{uuid}/incomes/{uuid}        수정
 DELETE /families/{uuid}/incomes/{uuid}        삭제 (Soft Delete)
 
 # [recurring] 반복 지출
-POST   /families/{uuid}/recurring-expenses                    템플릿 등록
-GET    /families/{uuid}/recurring-expenses                    목록 (month=YYYY-MM, generatedThisMonth 포함)
-GET    /families/{uuid}/recurring-expenses/monthly-total      이번달 합계
-PUT    /families/{uuid}/recurring-expenses/{uuid}             수정 (즉시 전체 반영, ADR-B13)
+POST   /families/{uuid}/recurring-expenses                    설정 등록 (납부일이나 말일, 납부하는 달, 기록 방식. 다음 날부터 적용)
+GET    /families/{uuid}/recurring-expenses                    목록 (month=YYYY-MM, 기본 한국 시간 이번 달. 그 달의 상태와 합계, 오늘 기준 pendingConfirmations 포함)
+GET    /families/{uuid}/recurring-expenses/monthly-total      그 달에 내는 설정의 합계 (month=YYYY-MM, 기본 한국 시간 이번 달)
+PUT    /families/{uuid}/recurring-expenses/{uuid}             보낸 필드만 수정 (일정과 기록 방식은 다음 날부터, ADR-B13)
+POST   /families/{uuid}/recurring-expenses/{uuid}/confirm     확인 대기를 고정지출로 기록 (yearMonth, amount, 선택 date)
 DELETE /families/{uuid}/recurring-expenses/{uuid}             종료 (ENDED, Soft Delete)
 
 # [recurring] 반복 수입

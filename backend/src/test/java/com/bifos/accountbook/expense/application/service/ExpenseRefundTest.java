@@ -269,7 +269,7 @@ class ExpenseRefundTest extends TestFixturesSupport {
                 .amount(won("100000"))
                 .dayOfMonth(5)
                 .build());
-    recurringExpenseGenerator.generate(template, "2026-12", TODAY);
+    recurringExpenseGenerator.generate(family.getUuid(), template.getUuid());
     Expense december = onlyExpenseOf(2026, 12);
 
     ExpenseResponse refunded =
@@ -280,7 +280,7 @@ class ExpenseRefundTest extends TestFixturesSupport {
 
     LocalDate nextMonth = LocalDate.of(2027, 1, 5);
     clock.setTo(nextMonth.atTime(1, 0));
-    recurringExpenseGenerator.generate(template, "2027-01", nextMonth);
+    recurringExpenseGenerator.generate(family.getUuid(), template.getUuid());
     Expense january = onlyExpenseOf(2027, 1);
     assertThat(january.getRefundAmount()).isEqualByComparingTo("0");
     assertThat(january.getRefundedOn()).isNull();

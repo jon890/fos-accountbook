@@ -123,3 +123,8 @@ decorator:
 recurring-income:
   scheduler:
     enabled: ${RECURRING_INCOME_SCHEDULER_ENABLED:true}
+
+# 반복 지출 자동 기록 스위치. 끄면 새벽 실행과 기동 직후 실행이 모두 멈춘다.
+recurring-expense:
+  scheduler:
+    enabled: ${RECURRING_EXPENSE_SCHEDULER_ENABLED:true}

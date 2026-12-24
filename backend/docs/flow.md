@@ -50,39 +50,36 @@ ExpenseService.create()
 설명이나 같은 달 안의 날짜만 고치거나 환급액을 늘리기만 하면 검사하지 않는다. 월 합계가 늘지 않기 때문이다.
 단계는 반올림한 비율이 아니라 금액으로 비교한다. 검사는 가족 행을 잠그고 해, 지출이 동시에 저장돼도 같은 알림이 두 번 생기지 않는다.
 
-## 3. 반복 지출 자동 생성
+## 3. 반복 지출 자동 기록과 확인
 
 ```
-사용자: POST /families/{familyUuid}/recurring-expenses
-    │  body: { name, categoryUuid, amount, dayOfMonth }
-    │
-    ▼
-RecurringExpense 템플릿 저장 (status=ACTIVE)
+RecurringExpenseScheduler
+    매일 KST 새벽 1시 → 모든 ACTIVE 설정
+    서버 기동 직후     → 적용 시작일이 있는 설정만
+        │
+        ▼  (설정마다 트랜잭션 하나, RecurringExpenseGenerator)
+가족 행 잠금 → 설정을 다시 읽음 → 한국 시간 오늘로 기록할 예정일 판단
+        │
+        ├─ 확인하고 기록하는 설정, 내지 않는 달, 예정일 전, 이미 기록한 달 → 넘어감
+        ├─ 예외 → log.warn, 다음 설정으로 계속
+        └─ 예정일로 Expense 저장 (RecurringExpenseRecorder)
+        │
+        ▼  (모든 설정 처리 뒤 가족마다)
+RecurringExpenseCreatedEvent 발행 (트랜잭션 밖)
+        │
+        ▼
+가족의 ACTIVE 구성원마다 Notification 생성 (RECURRING_EXPENSE_CREATED, userUuid = 구성원)
+같은 업무 날짜에 만든 알림이 있으면 건너뜀
 
-        ┌──────────────────────────────┐
-        │  매일 KST 새벽 1시 (스케줄러)   │
-        │  RecurringExpenseScheduler    │
-        └──────────┬───────────────────┘
-                   │
-                   ▼
-        오늘 dayOfMonth인 ACTIVE 템플릿 조회
-                   │
-                   ▼  (각 템플릿마다)
-        템플릿 하나를 트랜잭션 하나로 처리 (RecurringExpenseGenerator)
-        (recurring_expense_uuid, year_month) 중복 체크
-                   │
-            ┌──────┴──────┬──────────────┐
-            │ 미생성       │ 이미 존재     │ 예외
-            ▼             ▼              ▼
-        Expense 생성   log.warn → skip  log.warn → 그 템플릿만 skip, 다음 템플릿 계속
-            │
-            ▼  (모든 템플릿 처리 뒤 가족마다)
-        RecurringExpenseCreatedEvent 발행 (트랜잭션 밖)
-            │
-            ▼
-        가족의 ACTIVE 구성원마다 Notification 생성 (RECURRING_EXPENSE_CREATED, userUuid = 구성원)
-        같은 업무 날짜에 만든 알림이 있으면 건너뜀
+구성원: POST /families/{familyUuid}/recurring-expenses/{uuid}/confirm
+        │
+        ▼
+가족 행 잠금 → 설정, 기록 여부, 확인 대기 여부, 날짜 범위 확인
+        → Expense 저장 (RecurringExpenseRecorder, 작성자 = 확인한 구성원)
 ```
+
+두 경로는 지출에 `recurring_expense_uuid` 와 납부 달을 남긴다. 그래서 월 예산에서 빠지고 설정마다 한 달에 한 번만 기록된다.
+예정일, 확인 대기, 적용 시작일의 계산은 [고정비 납부 주기 설계](../../docs/features/fixed-cost-cycles/design.md#예정일과-확인-대기)가 소유한다.
 
 스케줄러는 트랜잭션 밖에서 이벤트를 발행한다. `@TransactionalEventListener` 는 기본값으로 트랜잭션 밖 이벤트를 버리므로, 이 리스너는 `fallbackExecution = true` 로 받는다.
 알림 목록은 `userUuid` 로 조회하므로 수신자를 구성원마다 정해 저장한다. `userUuid` 가 null 인 알림은 아무에게도 보이지 않는다.
@@ -231,11 +228,12 @@ API 인증 필터(`JwtAuthenticationFilter`)는 `typ=access` 인 토큰만 인�
     GET    PUT    DELETE   /families/{familyUuid}/incomes/{incomeUuid}
     GET                    /families/{familyUuid}/recurring-expenses
            PUT             /families/{familyUuid}/recurring-expenses/{uuid}
+           POST            /families/{familyUuid}/recurring-expenses/{uuid}/confirm
     GET                    /families/{familyUuid}/recurring-incomes
            PUT             /families/{familyUuid}/recurring-incomes/{uuid}
 ```
 
-반복 설정은 목록 조회와 항목 수정만 연다. 등록과 종료, 반복 지출 `/monthly-total` 은 연동 토큰으로 부를 수 없다.
+반복 설정은 목록 조회와 항목 수정, 반복 지출의 확인만 연다. 등록과 종료, 반복 지출 `/monthly-total` 은 연동 토큰으로 부를 수 없다.
 예산은 예산 항목 목록과 월 예산 요약, 시각 당시 예산 합계 조회만 연다. 예산 항목의 등록, 수정, 삭제, 단건 조회와 다른 `/dashboard/**` 경로는 연동 토큰으로 부를 수 없다.
 월 목표는 한 달 목표의 조회와 통째 바꾸기(PUT), 목표 대비 진행 조회를 연다([ADR-B30](adr/ADR-B30-monthly-goals.md)).
 결제수단은 목록 조회와 추가만 연다. 이름 변경은 지난 지출의 표시를, 삭제는 가족의 선택 목록을 바꾸므로 사용자가 화면에서 한다.

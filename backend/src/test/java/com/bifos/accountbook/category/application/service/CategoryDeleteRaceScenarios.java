@@ -19,11 +19,10 @@ import com.bifos.accountbook.recurring.application.service.RecurringExpenseGener
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseService;
 import com.bifos.accountbook.recurring.application.service.RecurringIncomeService;
 import com.bifos.accountbook.recurring.application.service.RecurringIncomeService.Settings;
-import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
-import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
 import com.bifos.accountbook.recurring.domain.value.RecurringIncomeSchedule;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
+import com.bifos.accountbook.shared.utils.BusinessTime;
 import com.bifos.accountbook.shared.value.CustomUuid;
 import com.bifos.accountbook.user.domain.entity.User;
 import com.bifos.accountbook.user.domain.repository.UserRepository;
@@ -66,7 +65,6 @@ abstract class CategoryDeleteRaceScenarios {
   @Autowired private IncomeService incomeService;
   @Autowired private RecurringExpenseService recurringExpenseService;
   @Autowired private RecurringExpenseGenerator recurringExpenseGenerator;
-  @Autowired private RecurringExpenseRepository recurringExpenseRepository;
   @Autowired private RecurringIncomeService recurringIncomeService;
   @Autowired private TransactionTemplate transactionTemplate;
   @Autowired protected JdbcTemplate jdbcTemplate;
@@ -241,18 +239,17 @@ abstract class CategoryDeleteRaceScenarios {
   @DisplayName("반복 지출의 자동 등록이 카테고리 삭제와 겹치면 기본 카테고리로 지출을 만든다")
   void generateRecurringExpense() throws Exception {
     CustomUuid recurring = registerRecurringExpense(expenseCategory);
-    // 스케줄러는 가족을 잠그기 전에 설정 목록을 읽어 넘긴다
-    RecurringExpense template =
-        recurringExpenseRepository.findActiveByUuid(recurring).orElseThrow();
+    // 등록한 다음 날부터 적용되므로, 오늘 기록할 예정일이 있도록 이번 달 1일부터 적용한 설정으로 바꾼다
+    jdbcTemplate.update(
+        "UPDATE recurring_expenses SET day_of_month = 1, effective_from = ? WHERE uuid = ?",
+        LocalDate.now(BusinessTime.ZONE).withDayOfMonth(1),
+        recurring.getValue());
 
     assertThat(
             deleteWhile(
                 expenseCategory,
                 () ->
-                    assertThat(
-                            recurringExpenseGenerator.generate(
-                                template, "2026-11", LocalDate.of(2026, 11, 5)))
-                        .isTrue()))
+                    assertThat(recurringExpenseGenerator.generate(familyUuid, recurring)).isTrue()))
         .isNull();
     assertThat(
             jdbcTemplate.queryForObject(

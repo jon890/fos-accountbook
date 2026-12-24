@@ -211,7 +211,7 @@ public class BudgetAlertService {
           String.format(
               "%s의 이번 달 예산을 초과했습니다! " + "예산 %s원 중 %s원(%s%%)을 사용했습니다.",
               familyName, budgetStr, expenseStr, percentageStr);
-      case RECURRING_EXPENSE_CREATED, RECURRING_INCOME_CREATED ->
+      case RECURRING_EXPENSE_CREATED, RECURRING_EXPENSE_DUE, RECURRING_INCOME_CREATED ->
           throw new IllegalArgumentException("예산 알림 메시지에 반복 거래 알림 타입은 사용할 수 없습니다: " + type);
     };
   }

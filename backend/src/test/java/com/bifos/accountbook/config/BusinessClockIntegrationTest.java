@@ -25,7 +25,6 @@ import com.bifos.accountbook.notification.domain.entity.Notification;
 import com.bifos.accountbook.notification.domain.repository.NotificationRepository;
 import com.bifos.accountbook.notification.domain.value.NotificationType;
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseScheduler;
-import com.bifos.accountbook.recurring.presentation.dto.CreateRecurringExpenseRequest;
 import com.bifos.accountbook.recurring.presentation.dto.UpdateRecurringExpenseRequest;
 import com.bifos.accountbook.shared.AbstractControllerTest;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -83,26 +82,16 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
     String familyUuid = family.getUuid().getValue();
     String userUuid = user.getUuid().getValue();
 
-    String recurringResponse =
-        mockMvc
-            .perform(
-                post("/api/v1/families/{familyUuid}/recurring-expenses", familyUuid)
-                    .header("X-User-UUID", userUuid)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        objectMapper.writeValueAsString(
-                            new CreateRecurringExpenseRequest(
-                                category.getUuid().getValue(),
-                                "월 구독",
-                                BigDecimal.valueOf(100),
-                                1))))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.data.generatedThisMonth").value(false))
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
     String recurringUuid =
-        objectMapper.readTree(recurringResponse).path("data").path("uuid").asText();
+        fixtures
+            .recurringExpenses
+            .recurringExpense(family, category)
+            .name("월 구독")
+            .amount(BigDecimal.valueOf(100))
+            .dayOfMonth(1)
+            .build()
+            .getUuid()
+            .getValue();
 
     recurringExpenseScheduler.generateRecurringExpenses();
 
@@ -123,7 +112,7 @@ class BusinessClockIntegrationTest extends AbstractControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         new UpdateRecurringExpenseRequest(
-                            null, "월 구독 갱신", BigDecimal.valueOf(100), 1))))
+                            null, "월 구독 갱신", BigDecimal.valueOf(100), 1, null, null, null))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.generatedThisMonth").value(true));
 

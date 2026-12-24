@@ -1,77 +1,117 @@
 package com.bifos.accountbook.recurring.application.service;
 
 import com.bifos.accountbook.recurring.application.event.RecurringExpenseCreatedEvent;
-import com.bifos.accountbook.recurring.domain.entity.RecurringExpense;
 import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository;
-import com.bifos.accountbook.shared.utils.BusinessTime;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
+import com.bifos.accountbook.recurring.domain.repository.RecurringExpenseRepository.ActiveKey;
+import com.bifos.accountbook.shared.exception.BusinessException;
+import com.bifos.accountbook.shared.value.CustomUuid;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+/**
+ * 한국 시간 매일 새벽 1시와 서버 기동 직후 반복 지출을 자동 기록한다(ADR-B12). 설정마다 별도 트랜잭션이라 한 건의 실패가 나머지를 막지 않는다.
+ *
+ * <p>적용 시작일이 없는 설정은 예정일 당일만 기록하므로 새벽 1시에만 처리한다. {@code recurring-expense.scheduler.enabled} 를 끄면 두
+ * 진입점이 모두 멈춘다.
+ */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class RecurringExpenseScheduler {
-
-  private static final DateTimeFormatter YEAR_MONTH_FORMATTER =
-      DateTimeFormatter.ofPattern("yyyy-MM");
 
   private final RecurringExpenseRepository recurringExpenseRepository;
   private final RecurringExpenseGenerator recurringExpenseGenerator;
   private final ApplicationEventPublisher eventPublisher;
-  private final Clock clock;
+  private final boolean enabled;
+
+  public RecurringExpenseScheduler(
+      RecurringExpenseRepository recurringExpenseRepository,
+      RecurringExpenseGenerator recurringExpenseGenerator,
+      ApplicationEventPublisher eventPublisher,
+      @Value("${recurring-expense.scheduler.enabled:true}") boolean enabled) {
+    this.recurringExpenseRepository = recurringExpenseRepository;
+    this.recurringExpenseGenerator = recurringExpenseGenerator;
+    this.eventPublisher = eventPublisher;
+    this.enabled = enabled;
+  }
 
   @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Seoul")
+  public void runDaily() {
+    if (enabled) {
+      generateRecurringExpenses();
+    }
+  }
+
+  @EventListener(ApplicationReadyEvent.class)
+  public void runAfterStartup() {
+    if (enabled) {
+      catchUpRecurringExpenses();
+    }
+  }
+
+  /** 스위치를 보지 않고 모든 활성 설정을 한 번 실행한다. */
   public void generateRecurringExpenses() {
-    LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
-    int dayOfMonth = today.getDayOfMonth();
-    String yearMonth = today.format(YEAR_MONTH_FORMATTER);
+    generateAll(recurringExpenseRepository::findAllActiveKeys);
+  }
 
-    log.info(
-        "Starting recurring expense generation for day={}, yearMonth={}", dayOfMonth, yearMonth);
+  /** 스위치를 보지 않고 놓친 날을 보충하는 설정만 한 번 실행한다. */
+  public void catchUpRecurringExpenses() {
+    generateAll(recurringExpenseRepository::findActiveKeysWithEffectiveFrom);
+  }
 
-    List<RecurringExpense> templates =
-        recurringExpenseRepository.findAllActiveByDayOfMonth(dayOfMonth);
-
-    if (templates.isEmpty()) {
-      log.info("No recurring expense templates found for day={}", dayOfMonth);
+  /** 어떤 예외도 밖으로 던지지 않아 앱 기동을 실패시키지 않는다. */
+  private void generateAll(Supplier<List<ActiveKey>> candidateLoader) {
+    List<ActiveKey> candidates;
+    try {
+      candidates = candidateLoader.get();
+    } catch (RuntimeException error) {
+      log.error("Failed to load recurring expense candidates", error);
       return;
     }
 
-    // 가족별 생성 수 추적
-    Map<String, Integer> familyCountMap = new HashMap<>();
-
-    for (RecurringExpense template : templates) {
+    Map<CustomUuid, Integer> recordedByFamily = new LinkedHashMap<>();
+    for (ActiveKey key : candidates) {
       try {
-        boolean generated = recurringExpenseGenerator.generate(template, yearMonth, today);
-        if (generated) {
-          familyCountMap.merge(template.getFamilyUuid(), 1, Integer::sum);
+        if (recurringExpenseGenerator.generate(key.familyUuid(), key.uuid())) {
+          recordedByFamily.merge(key.familyUuid(), 1, Integer::sum);
         }
-      } catch (Exception exception) {
+      } catch (RuntimeException error) {
         log.warn(
-            "Failed to generate recurring expense: recurringUuid={}, message={}",
-            template.getUuid().getValue(),
-            exception.getMessage());
+            "Failed to record recurring expense: recurringUuid={}, error={}",
+            key.uuid().getValue(),
+            describe(error));
       }
     }
 
-    // 가족별 이벤트 발행
-    for (Map.Entry<String, Integer> entry : familyCountMap.entrySet()) {
-      eventPublisher.publishEvent(
-          new RecurringExpenseCreatedEvent(entry.getKey(), "반복 지출", entry.getValue()));
-    }
-
+    recordedByFamily.forEach(this::publishCreated);
     log.info(
-        "Recurring expense generation completed. {} families, {} expenses created",
-        familyCountMap.size(),
-        familyCountMap.values().stream().mapToInt(Integer::intValue).sum());
+        "Recurring expense run completed: candidates={}, recorded={}",
+        candidates.size(),
+        recordedByFamily.values().stream().mapToInt(Integer::intValue).sum());
+  }
+
+  /** 메시지에는 설정 이름 같은 값이 섞일 수 있어 오류 코드나 원인의 종류만 남긴다. */
+  private static String describe(RuntimeException error) {
+    return error instanceof BusinessException business
+        ? business.getErrorCode().getCode()
+        : NestedExceptionUtils.getMostSpecificCause(error).getClass().getName();
+  }
+
+  private void publishCreated(CustomUuid familyUuid, int count) {
+    try {
+      eventPublisher.publishEvent(
+          new RecurringExpenseCreatedEvent(familyUuid.getValue(), "반복 지출", count));
+    } catch (RuntimeException error) {
+      log.error("Failed to notify recurring expenses: familyUuid={}", familyUuid.getValue(), error);
+    }
   }
 }

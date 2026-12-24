@@ -68,11 +68,12 @@
 
 ### F5. 반복 지출
 
-- 템플릿 등록 (이름, 금액, 매월 N일)
-- day_of_month: 1~28만 허용 (월말 불일치 방지)
-- 매일 KST 새벽 1시 스케줄러 → 해당일 템플릿의 Expense 자동 생성
+- 설정 등록 (이름, 금액, 납부하는 달, 납부일 1~31일이나 말일). 없는 날짜는 그 달의 말일로 본다
+- 기록 방식은 정해 둔 금액으로 자동 기록하거나, 구성원이 금액과 날짜를 확인하고 기록한다
+- 매일 KST 새벽 1시 스케줄러가 자동 기록하고, 놓친 날은 같은 달 안에서 보충한다 ([ADR-B12](adr/ADR-B12-recurring-expense-scheduler.md))
+- 요구사항은 [고정비 납부 주기 스펙](../../docs/features/fixed-cost-cycles/spec.md)
 - 멱등성: `(recurring_expense_uuid, year_month)` UNIQUE constraint
-- 수정 시 즉시 전체 반영 ([ADR-B13](adr/ADR-B13-recurring-expense-update.md))
+- 이름, 금액, 카테고리 수정은 바로, 일정과 기록 방식은 다음 날부터 반영 ([ADR-B13](adr/ADR-B13-recurring-expense-update.md))
 
 ### F6. 예산 알림
 
