@@ -183,6 +183,19 @@ describe("FamilySelectorDropdown", () => {
       channel.onmessage?.({ data: "family-2" });
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
+
+    it("이전 가족의 카테고리로 거른 내역을 보고 있으면 카테고리 필터를 지운다", async () => {
+      window.history.replaceState(null, "", "/transactions?tab=expenses&categoryId=old-category");
+      const router = createRouter();
+      jest.mocked(useAppRouter).mockReturnValue(router);
+      render(<FamilySelectorDropdown selectedFamilyUuid="family-1" />);
+      await screen.findByRole("combobox", { name: "가족 선택" });
+
+      channel.onmessage?.({ data: "family-2" });
+
+      expect(router.replace).toHaveBeenCalledWith("/transactions?tab=expenses");
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("전환 action이 실패하면 이전 선택을 복구하고 오류를 표시한다", async () => {

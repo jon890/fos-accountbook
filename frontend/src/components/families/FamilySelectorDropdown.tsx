@@ -94,7 +94,7 @@ export function FamilySelectorDropdown({
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(FAMILY_CHANNEL);
     channel.onmessage = (event: MessageEvent<string | null>) => {
-      if (event.data !== selectedFamilyUuid) routerRef.current.refresh();
+      if (event.data !== selectedFamilyUuid) refreshAfterFamilySwitch(routerRef.current);
     };
     channel.postMessage(selectedFamilyUuid);
     return () => channel.close();
@@ -125,7 +125,7 @@ export function FamilySelectorDropdown({
         setSelectedFamily(previousFamilyUuid);
         toast.error("가족 전환에 실패했습니다.");
         // 응답을 못 받았어도 서버는 가족을 바꿨을 수 있다. 화면을 서버의 선택에 맞춘다
-        router.refresh();
+        refreshAfterFamilySwitch(router);
       }
     });
   };

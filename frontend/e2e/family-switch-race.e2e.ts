@@ -100,11 +100,13 @@ for (const delayMs of [200, 800, 2000]) {
 }
 
 test("다른 탭에서 가족을 바꾸면 열어 둔 화면도 그 가족으로 바뀌고 그 가족에 저장된다", async ({ page, context, request }) => {
-  await page.goto("/transactions");
+  await page.goto("/transactions?categoryId=33333333-3333-4333-8333-333333333333");
   await expect(page.getByRole("button", { name: /점심 식사/ })).toBeVisible();
 
   await switchInOtherTab(context);
 
+  // 이전 가족의 카테고리 필터가 남으면 새 가족의 내역이 비어 보인다
+  await expect(page).toHaveURL(/\/transactions$/);
   await expect(page.getByRole("button", { name: /두 번째 가족 점심/ })).toBeVisible();
   await scenarios[0].submit(page);
   expect(await getWrites(request)).toEqual([
