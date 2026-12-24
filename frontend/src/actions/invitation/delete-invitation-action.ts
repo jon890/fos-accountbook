@@ -19,6 +19,7 @@ import {
   deleteInvitation,
 } from "@/services/invitation/invitation-service";
 import { revalidatePath } from "next/cache";
+import { toInvitationError } from "./_errors";
 import { InvitationUuidSchema } from "./_schemas";
 
 export async function deleteInvitationAction(
@@ -43,6 +44,6 @@ export async function deleteInvitationAction(
     revalidatePath("/");
     return successResult(undefined);
   } catch (error) {
-    return handleActionError(error, "초대 링크 삭제에 실패했습니다");
+    return handleActionError(toInvitationError(error), "초대 링크 삭제에 실패했습니다");
   }
 }

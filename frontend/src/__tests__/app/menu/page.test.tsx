@@ -1,11 +1,12 @@
 import MenuPage from "@/app/(authenticated)/menu/page";
 import { getFamiliesAction } from "@/actions/family/get-families-action";
+import { getFamilyMembersAction } from "@/actions/family/get-family-members-action";
 import { auth } from "@/lib/server/auth";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { redirect } from "next/navigation";
 import { toast } from "sonner";
-import type { Family } from "@/types/family";
+import type { Family, FamilyMemberSummary } from "@/types/family";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -18,6 +19,7 @@ jest.mock("@/lib/client/navigation", () => ({
 }));
 jest.mock("@/lib/server/auth", () => ({ auth: jest.fn() }));
 jest.mock("@/actions/family/get-families-action", () => ({ getFamiliesAction: jest.fn() }));
+jest.mock("@/actions/family/get-family-members-action", () => ({ getFamilyMembersAction: jest.fn() }));
 jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 jest.mock("@/components/families/FamilySelectorList", () => ({
   FamilySelectorList: ({
@@ -55,12 +57,23 @@ const family: Family = {
   categoryCount: 0,
 };
 
+const me: FamilyMemberSummary = {
+  userUuid: "user-1",
+  name: "홍길동",
+  email: null,
+  image: null,
+  role: "OWNER",
+  joinedAt: "2026-01-01T00:00:00",
+};
+const other: FamilyMemberSummary = { ...me, userUuid: "user-2", name: "김영희" };
+
 beforeEach(() => {
   jest.clearAllMocks();
   (auth as jest.Mock).mockResolvedValue({
-    user: { name: "홍길동", profile: { defaultFamilyUuid: family.uuid } },
+    user: { userUuid: me.userUuid, name: "홍길동", profile: { defaultFamilyUuid: family.uuid } },
   });
   jest.mocked(getFamiliesAction).mockResolvedValue({ success: true, data: [family] });
+  jest.mocked(getFamilyMembersAction).mockResolvedValue({ success: true, data: [me] });
 });
 
 it("가족과 사용자 이름 및 여섯 주요 화면 링크를 표시한다", async () => {
@@ -97,6 +110,36 @@ it("구성원 초대를 누르면 기존 초대 다이얼로그를 연다", asyn
   render(await MenuPage());
   await userEvent.setup().click(screen.getByRole("button", { name: "구성원 초대" }));
   expect(screen.getByRole("dialog", { name: "가족 초대" })).toBeInTheDocument();
+});
+
+it("다른 사람이 만든 가족의 구성원에게는 초대 버튼을 보이지 않는다", async () => {
+  jest.mocked(getFamilyMembersAction).mockResolvedValue({
+    success: true,
+    data: [other, { ...me, role: "MEMBER" }],
+  });
+  render(await MenuPage());
+  expect(screen.getByRole("button", { name: "가족 전환" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "구성원 초대" })).not.toBeInTheDocument();
+});
+
+it("구성원 목록에 내가 없으면 초대 버튼을 보이지 않는다", async () => {
+  jest.mocked(getFamilyMembersAction).mockResolvedValue({ success: true, data: [other] });
+  render(await MenuPage());
+  expect(screen.queryByRole("button", { name: "구성원 초대" })).not.toBeInTheDocument();
+});
+
+it.each(["C003", "C004", "F003"] as const)("역할 조회 오류 %s에는 초대 버튼만 숨기고 메뉴를 표시한다", async (code) => {
+  const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+  jest.mocked(getFamilyMembersAction).mockResolvedValue({ success: false, error: { code, message: "조회 실패" } });
+  render(await MenuPage());
+  expect(screen.getByRole("button", { name: "가족 전환" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "구성원 초대" })).not.toBeInTheDocument();
+  errorSpy.mockRestore();
+});
+
+it("역할 조회에서 세션이 만료됐으면 로그인으로 보낸다", async () => {
+  jest.mocked(getFamilyMembersAction).mockResolvedValue({ success: false, error: { code: "A002", message: "세션 만료" } });
+  await expect(MenuPage()).rejects.toThrow("redirect:/auth/signin?error=auth");
 });
 
 it.each(["C004", "C001", "F003"] as const)("서버 일반 오류 %s는 오류 화면으로 전달한다", async (code) => {
