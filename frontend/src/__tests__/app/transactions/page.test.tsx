@@ -429,22 +429,33 @@ describe("내역 페이지", () => {
       expect(redirect).not.toHaveBeenCalled();
     });
 
-    it("조회 월을 고르지 않았으면 서울 기준 이번 달을 조회한다", async () => {
+    it.each(["income", "expense"])("%s 는 조회 월을 고르지 않았으면 서울 기준 이번 달을 조회한다", async (kind) => {
       mockGetMonthRange.mockImplementation((timezone?: string) =>
         timezone === "Asia/Seoul"
           ? { startDate: "2026-10-01", endDate: "2026-10-31" }
           : { startDate: "2026-09-01", endDate: "2026-09-30" },
       );
 
-      const { list } = await recurringSlot({ kind: "income" });
+      const { list } = await recurringSlot({ kind });
 
       expect(list.props.month).toBe("2026-10");
+    });
+
+    it.each([
+      ["2026-06-01", "2026-06", false],
+      ["2026-10-01", "2026-10", true],
+    ])("정기 지출은 고른 달 %s 을 조회하고 이번 달인지 함께 넘긴다", async (startDate, month, isCurrentMonth) => {
+      mockGetMonthRange.mockReturnValue({ startDate: "2026-10-01", endDate: "2026-10-31" });
+
+      const { list } = await recurringSlot({ kind: "expense", startDate });
+
+      expect(list.props).toMatchObject({ month, isCurrentMonth });
     });
 
     it.each<Record<string, string>>([{}, { kind: "expense" }, { kind: "INCOME" }])("kind %j 는 기존 지출 목록을 연다", async (params) => {
       jest.mocked(getRecurringExpensesAction).mockResolvedValue({
         success: true,
-        data: { items: [], totalMonthlyAmount: 0 },
+        data: { items: [], totalMonthlyAmount: 0, pendingConfirmations: [] },
       });
 
       const { kindTabs, list } = await recurringSlot(params);
