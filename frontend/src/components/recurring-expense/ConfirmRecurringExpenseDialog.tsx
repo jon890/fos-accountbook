@@ -50,15 +50,26 @@ export function ConfirmRecurringExpenseDialog({
   pending,
 }: ConfirmRecurringExpenseDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const [isSaving, setIsSaving] = useState(false);
   const description = `${pending.name} · ${monthDayLabel(pending.dueDate)} 납부 예정`;
   // 열 때마다 본문을 새로 만들어 앞서 고친 값이 남지 않게 한다
   const body = open ? (
-    <ConfirmRecurringExpenseBody pending={pending} onClose={() => onOpenChange(false)} />
+    <ConfirmRecurringExpenseBody
+      pending={pending}
+      isSaving={isSaving}
+      onSavingChange={setIsSaving}
+      onClose={() => onOpenChange(false)}
+    />
   ) : null;
+
+  // 기록하는 동안 닫고 다른 대기를 열면 늦게 온 응답이 새 창을 닫는다. 응답을 받을 때까지 열어 둔다
+  function handleOpenChange(nextOpen: boolean) {
+    if (!isSaving) onOpenChange(nextOpen);
+  }
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md bg-bg-elev">
           <DialogHeader>
             <DialogTitle>{TITLE}</DialogTitle>
@@ -71,7 +82,7 @@ export function ConfirmRecurringExpenseDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent side="bottom" className="h-auto max-h-[90dvh] overflow-y-auto bg-bg-elev">
         <SheetHeader>
           <SheetTitle>{TITLE}</SheetTitle>
@@ -87,16 +98,19 @@ export function ConfirmRecurringExpenseDialog({
 
 function ConfirmRecurringExpenseBody({
   pending,
+  isSaving,
+  onSavingChange,
   onClose,
 }: {
   pending: PendingConfirmation;
+  isSaving: boolean;
+  onSavingChange: (isSaving: boolean) => void;
   onClose: () => void;
 }) {
   const router = useAppRouter();
   const familyAtOpen = useFamilyAtOpen();
   const [amount, setAmount] = useState(String(pending.amount));
   const [date, setDate] = useState(pending.dueDate);
-  const [isSaving, setIsSaving] = useState(false);
 
   const range = confirmDateRange(pending.yearMonth, pending.dueDate);
   const parsed = confirmRecurringExpenseSchema.safeParse({
@@ -115,7 +129,7 @@ function ConfirmRecurringExpenseBody({
     event.preventDefault();
     if (isSaving || problem || !parsed.success) return;
 
-    setIsSaving(true);
+    onSavingChange(true);
     try {
       const result = await confirmRecurringExpenseAction(
         pending.recurringExpenseUuid,
@@ -137,7 +151,7 @@ function ConfirmRecurringExpenseBody({
       toast.error("고정지출을 기록하지 못했습니다");
       router.refresh();
     } finally {
-      setIsSaving(false);
+      onSavingChange(false);
     }
   }
 

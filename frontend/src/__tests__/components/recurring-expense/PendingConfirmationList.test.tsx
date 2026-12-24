@@ -171,6 +171,22 @@ describe("확인 대기를 확인하고 기록", () => {
     expect(screen.queryByRole("heading", { name: /확인 대기/ })).not.toBeInTheDocument();
   });
 
+  it("기록하는 동안에는 ESC 와 닫기 버튼으로 닫히지 않고, 끝나면 다시 닫을 수 있다", async () => {
+    let finish: (result: ActionResult<void>) => void = () => {};
+    mockConfirm.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    openDialog();
+
+    await user.click(save());
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /close|닫기/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    await act(async () => finish(new ActionError("C004").toFailureResult()));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("고치다 닫고 다시 열면 설정 금액에서 시작한다", async () => {
     openDialog();
     fireEvent.change(amount(), { target: { value: "1" } });
