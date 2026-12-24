@@ -125,8 +125,10 @@ AFTER_COMMIT 리스너에서 DB 에 쓰려면 `@Transactional(propagation = REQU
 ### 캐시 무효화
 
 같은 클래스 안의 호출에는 `@Transactional`, `@Cacheable`, `@CacheEvict`, `@ValidateFamilyAccess` 가 적용되지 않는다.
-로직을 별도 빈으로 옮기거나 `TransactionTemplate` 을 쓴다. 캐시 무효화는 `CacheManager` 를 직접 사용할 수도 있다.
-`createCategory()` 처럼 외부에서 호출되는 메서드는 `@CacheEvict` 를 사용할 수 있다.
+로직을 별도 빈으로 옮기거나 `TransactionTemplate` 을 쓴다.
+
+쓰기 트랜잭션의 캐시 무효화는 커밋한 뒤(`afterCommit`)에 `CacheManager` 로 한다(`CategoryService.evictFamilyCacheAfterCommit`).
+커밋 전에 비우면 그 사이 다른 요청이 옛 값을 다시 캐시에 넣는다. 이미 있는 가족의 데이터를 바꾸는 메서드에는 `@CacheEvict` 를 쓰지 않는다.
 
 ---
 
