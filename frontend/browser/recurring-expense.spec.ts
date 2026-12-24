@@ -136,3 +136,35 @@ test("다른 구성원이 먼저 기록한 건을 확인하면 이미 기록했�
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /확인 대기/ })).toHaveCount(0);
 });
+
+test("정기 지출 등록에 실패해도 고른 종류와 적은 값이 남고, 그대로 다시 저장된다", async ({ page, request }) => {
+  const setCategoriesDeleted = (empty: boolean) =>
+    request.post(`${BACKEND_BASE_URL}/__test/categories`, { data: { empty } });
+  await page.goto("/transactions?tab=recurring");
+  await page.getByRole("button", { name: "거래 추가" }).click();
+  await page.getByRole("radio", { name: "정기 등록", exact: true }).click();
+  await page.getByRole("button", { name: "+10,000" }).click();
+  await page.getByRole("radio", { name: "생활" }).click();
+  await page.getByLabel(/^이름/).fill("자동차보험");
+  await page.getByRole("radio", { name: "달 고르기" }).click();
+  await page.getByRole("button", { name: "6월" }).click();
+  await page.getByRole("radio", { name: "확인하고 기록" }).click();
+  await page.getByLabel(/^납부일/).fill("20");
+  // 창을 연 사이 다른 구성원이 카테고리를 지워 등록이 거절된다
+  await setCategoriesDeleted(true);
+  await page.getByLabel(/^납부일/).press("Enter");
+
+  await expect(page.getByText("고정지출 등록에 실패했습니다")).toBeVisible();
+  const save = page.getByRole("button", { name: "정기 지출 추가" });
+  await expect(save).toBeEnabled();
+  await expect(page.getByLabel(/^이름/)).toHaveValue("자동차보험");
+  await expect(page.getByLabel(/^납부일/)).toHaveValue("20");
+
+  await setCategoriesDeleted(false);
+  await save.click();
+  await expect(page.getByRole("heading", { name: "거래 추가" })).toHaveCount(0);
+  expect(await lastWrite(request)).toMatchObject({
+    path: RECURRING_EXPENSES_PATH,
+    body: { name: "자동차보험", amount: 10000, dayOfMonth: 20, payMonths: [6], recordMode: "CONFIRM" },
+  });
+});

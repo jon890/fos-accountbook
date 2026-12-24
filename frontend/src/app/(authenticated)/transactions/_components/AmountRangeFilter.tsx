@@ -63,7 +63,8 @@ export function AmountRangeFilter() {
     } else {
       params.delete("amountMin");
     }
-    if (maxInput && !isNaN(max) && max > 0) {
+    // 전액 환급받은 지출은 실부담액이 0원이라 최댓값 0 도 거르는 값이다
+    if (maxInput && !isNaN(max) && max >= 0) {
       params.set("amountMax", String(max));
     } else {
       params.delete("amountMax");

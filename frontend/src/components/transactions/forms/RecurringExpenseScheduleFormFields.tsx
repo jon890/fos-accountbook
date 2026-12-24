@@ -1,4 +1,5 @@
 import { PayDayFields } from "@/components/transactions/forms/PayDayFields";
+import { DETACHED_FORM } from "@/components/transactions/forms/detached-form";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -47,6 +48,7 @@ export function RecurringExpenseScheduleFormFields({
       <div className="space-y-2">
         <Label>납부하는 달 *</Label>
         <RadioGroup
+          form={DETACHED_FORM}
           value={everyMonth ? "every" : "pick"}
           onValueChange={(value) => schedule.setEveryMonth(value === "every")}
           aria-label="납부 주기"
@@ -99,6 +101,7 @@ export function RecurringExpenseScheduleFormFields({
       <div className="space-y-2">
         <Label>기록 방식 *</Label>
         <RadioGroup
+          form={DETACHED_FORM}
           value={recordMode}
           onValueChange={(value) => schedule.setRecordMode(value as RecurringExpenseRecordMode)}
           aria-label="기록 방식"

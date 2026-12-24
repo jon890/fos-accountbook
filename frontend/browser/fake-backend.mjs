@@ -6,6 +6,7 @@ const unhandledRequests = [];
 const createdTransactions = [];
 const transactionRequestSizes = [];
 let categoriesAreEmpty = false;
+let nextExpenseUpdateIsRejected = false;
 let transactionsAreEmpty = false;
 let transactionTotalElements = null;
 let categorySummaryIsEmpty = false;
@@ -419,6 +420,7 @@ const server = createServer(async (request, response) => {
     createdTransactions.length = 0;
     transactionRequestSizes.length = 0;
     categoriesAreEmpty = false;
+    nextExpenseUpdateIsRejected = false;
     transactionsAreEmpty = false;
     transactionTotalElements = null;
     categorySummaryIsEmpty = false;
@@ -451,6 +453,11 @@ const server = createServer(async (request, response) => {
   }
   if (method === "POST" && pathname === "/__test/recurring-income-notification") {
     recurringIncomeNotificationIsShown = true;
+    sendJson(response, 200, { success: true });
+    return;
+  }
+  if (method === "POST" && pathname === "/__test/reject-expense-update") {
+    nextExpenseUpdateIsRejected = true;
     sendJson(response, 200, { success: true });
     return;
   }
@@ -585,7 +592,9 @@ const server = createServer(async (request, response) => {
     // 백엔드처럼 보내지 않은 값은 남기고, 환급액이 0 이면 날짜를 지우고, 실부담액을 계산해 준다
     const { clearPaymentMethod, ...changes } = body;
     // 백엔드처럼 환급액보다 작은 결제 금액은 거절한다
-    if ((body.amount ?? updatedExpense.amount) < (body.refundAmount ?? updatedExpense.refundAmount ?? 0)) {
+    const exceedsAmount = (body.amount ?? updatedExpense.amount) < (body.refundAmount ?? updatedExpense.refundAmount ?? 0);
+    if (nextExpenseUpdateIsRejected || exceedsAmount) {
+      nextExpenseUpdateIsRejected = false;
       sendJson(response, 400, { success: false, code: "E002", message: "환급액은 결제 금액보다 클 수 없습니다" });
       return;
     }
@@ -798,6 +807,11 @@ const server = createServer(async (request, response) => {
   }
   if (method === "POST" && pathname === recurringExpensesPath) {
     const body = await readJson(request);
+    // 백엔드처럼 없는 카테고리로는 등록하지 않는다
+    if (categoriesAreEmpty) {
+      sendJson(response, 404, { success: false, code: "CT001", message: "카테고리를 찾을 수 없습니다" });
+      return;
+    }
     createdTransactions.push({ path: pathname, method, body });
     const created = toRecurringExpense(body);
     recurringExpenses = [...recurringExpenses, created];

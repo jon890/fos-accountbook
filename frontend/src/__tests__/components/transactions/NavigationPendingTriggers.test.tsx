@@ -63,4 +63,13 @@ describe("내역 화면 주소 전환 트리거", () => {
     fireEvent.click(applyButton);
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  it("최댓값 0원을 버리지 않아 전액 환급받은 지출만 거를 수 있다", () => {
+    render(<AmountRangeFilter />);
+    fireEvent.click(screen.getByRole("button", { name: "금액 범위 필터" }));
+    fireEvent.change(screen.getByLabelText("최댓값 금액"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+
+    expect(mockReplace).toHaveBeenCalledWith("/transactions?tab=expenses&amountMax=0");
+  });
 });

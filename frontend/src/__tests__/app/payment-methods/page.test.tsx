@@ -177,4 +177,24 @@ describe("결제수단 화면", () => {
     expect(deletePaymentMethodAction).toHaveBeenCalledWith(card.uuid);
     expect(toast.success).toHaveBeenCalledWith("결제수단을 삭제했어요");
   });
+
+  it.each([
+    ["이름을 바꾸는", "생활비 카드 이름 변경", "저장", updatePaymentMethodAction],
+    ["삭제하는", "생활비 카드 삭제", "삭제", deletePaymentMethodAction],
+  ])("%s 중에는 Esc 로 닫히지 않아, 늦은 응답이 그 사이 연 다른 창을 닫지 않는다", async (_, open, submit, action) => {
+    let finish!: () => void;
+    jest.mocked(action).mockReturnValue(
+      new Promise<never>((resolve) => {
+        finish = () => resolve({ success: true, data: card } as never);
+      }),
+    );
+    const user = await openPage();
+    await user.click(screen.getByRole("button", { name: open }));
+    await user.click(screen.getByRole("button", { name: submit }));
+    await user.keyboard("{Escape}");
+
+    expect(document.querySelector('[role$="dialog"]')).toBeInTheDocument();
+    await act(async () => finish());
+    await waitFor(() => expect(document.querySelector('[role$="dialog"]')).not.toBeInTheDocument());
+  });
 });

@@ -486,6 +486,37 @@ describe("EditTransactionDialog", () => {
       );
     });
 
+    it("저장에 실패해도 고친 납부 주기와 기록 방식이 남아, 다시 저장하면 고친 값을 보낸다", async () => {
+      mockUpdateRecurring.mockResolvedValueOnce({
+        success: false,
+        error: { code: "C003", message: "서버 오류입니다" },
+      });
+      mockUpdateRecurring.mockResolvedValueOnce({ success: true, data: mockRecurring });
+      const user = userEvent.setup();
+      render(
+        <EditTransactionDialog
+          open
+          onOpenChange={onOpenChange}
+          type="recurring"
+          transaction={{ ...mockRecurring, categoryUuid }}
+        />,
+      );
+      await screen.findByRole("radio", { name: "식비" });
+      await user.click(screen.getByRole("radio", { name: "달 고르기" }));
+      await user.click(screen.getByRole("button", { name: "6월" }));
+      await user.click(screen.getByRole("radio", { name: "확인하고 기록" }));
+      await user.click(screen.getByRole("button", { name: "고정지출 수정" }));
+
+      expect(await screen.findByText("서버 오류입니다")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "달 고르기" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "확인하고 기록" })).toBeChecked();
+
+      await user.click(screen.getByRole("button", { name: "고정지출 수정" }));
+      await waitFor(() => expect(mockUpdateRecurring).toHaveBeenCalledTimes(2));
+      expect(mockUpdateRecurring.mock.calls[1][1]).toMatchObject({ payMonths: [6], recordMode: "CONFIRM" });
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
     it("말일을 15일로 바꾸면 날짜만 더 보내고, 내일부터 적용되며 확인 대기가 사라진다고 알린다", async () => {
       const { user, save } = await openCarTax();
 
@@ -724,6 +755,83 @@ describe("EditTransactionDialog", () => {
     );
 
     expect(screen.queryByRole("button", { name: /수정/ })).not.toBeInTheDocument();
+  });
+
+  describe("응답을 기다리는 동안", () => {
+    const dialog = { open: true, onOpenChange, type: "expense", transaction: mockExpense } as const;
+
+    it("저장 중에는 Esc 와 닫기 버튼으로 닫히지 않아, 실패하면 이유를 알리고 고친 메모가 남는다", async () => {
+      const user = userEvent.setup();
+      const update = createDeferredUpdate();
+      mockUpdateExpense.mockReturnValueOnce(update.promise);
+      render(<EditTransactionDialog {...dialog} />);
+      const memo = await screen.findByLabelText("메모");
+      await user.type(memo, " 회식");
+      await user.click(screen.getByRole("button", { name: "지출 수정" }));
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: /close/i }));
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await act(async () => update.resolve({ success: false, message: "수정 실패", errors: {} }));
+      expect(toast.error).toHaveBeenCalledWith("수정 실패");
+      expect(memo).toHaveValue("점심 회식");
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("삭제 중에는 닫히지 않아, 늦은 응답이 그 사이 연 다른 거래의 창을 닫지 않는다", async () => {
+      const user = userEvent.setup();
+      let finish!: () => void;
+      jest.mocked(deleteExpenseAction).mockReturnValueOnce(
+        new Promise((resolve) => (finish = () => resolve({ success: true, data: undefined }))),
+      );
+      render(<EditTransactionDialog {...dialog} />);
+      await user.click(await screen.findByRole("button", { name: "삭제" }));
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "삭제" }));
+      // 첫 Esc 는 확인창을, 둘째 Esc 는 수정 창을 닫으려 한다
+      await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await act(async () => finish());
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("저장 중에 가족이 달라 닫힌 창을 다시 열어도 Esc 로 닫을 수 있다", async () => {
+      const user = userEvent.setup();
+      const update = createDeferredUpdate();
+      mockUpdateExpense.mockReturnValueOnce(update.promise);
+      const { rerender } = render(<EditTransactionDialog {...dialog} />);
+      onOpenChange.mockImplementationOnce(() => rerender(<EditTransactionDialog {...dialog} open={false} />));
+      await user.click(await screen.findByRole("button", { name: "지출 수정" }));
+      await act(async () =>
+        update.resolve({ success: false, message: "가족이 바뀌었습니다", errors: {}, errorCode: "F003" } as never),
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      rerender(<EditTransactionDialog {...dialog} />);
+      await screen.findByLabelText("메모");
+      onOpenChange.mockClear();
+      await user.keyboard("{Escape}");
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  it.each([
+    ["지출", "expense", { ...mockExpense, amount: 155610.5, netAmount: 155610.5 }, mockUpdateExpense],
+    [
+      "고정지출",
+      "recurring",
+      { ...mockRecurring, categoryUuid: "a1b2c3d4-e5f6-4890-abcd-ef1234567890", amount: 155610.5 },
+      mockUpdateRecurring,
+    ],
+  ] as const)("소수 금액인 %s도 금액을 그대로 둔 채 저장할 수 있다", async (label, type, transaction, update) => {
+    update.mockResolvedValueOnce({ success: true, message: "", errors: {}, data: undefined } as never);
+    render(<EditTransactionDialog open onOpenChange={onOpenChange} type={type} transaction={transaction} />);
+    await screen.findByRole("radio", { name: "식비" });
+
+    await userEvent.setup().click(screen.getByRole("button", { name: `${label} 수정` }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
   });
 
   describe("환급", () => {
