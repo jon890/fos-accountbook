@@ -22,6 +22,7 @@ import { getInstallmentsAction } from "@/actions/installment/get-installments-ac
 import { getSelectedFamilyAction } from "@/actions/family/get-selected-family-action";
 import { getFamilyMembersAction } from "@/actions/family/get-family-members-action";
 import { getFamilyCategoriesAction } from "@/actions/category/get-categories-action";
+import { getPaymentMethodsAction } from "@/actions/payment-method/get-payment-methods-action";
 import { getMonthRange } from "@/lib/utils/date-timezone";
 import { parseListLimit } from "@/lib/utils/list-limit";
 import { getCachedSession } from "@/lib/server/cache";
@@ -35,6 +36,7 @@ interface SearchParams {
   tab?: string | string[];
   kind?: string | string[];
   categoryId?: string;
+  paymentMethodId?: string;
   startDate?: string;
   endDate?: string;
   limit?: string;
@@ -86,14 +88,23 @@ export default async function TransactionsPage({
     : Promise.resolve(null);
   const categoriesPromise = getFamilyCategoriesAction(familyUuid);
 
-  const [membersResult, categoriesResult] = await Promise.all([
+  // 결제수단은 지출에만 있다
+  const paymentMethodsPromise =
+    activeTab === "expenses" ? getPaymentMethodsAction() : Promise.resolve(null);
+
+  const [membersResult, categoriesResult, paymentMethodsResult] = await Promise.all([
     membersPromise,
     categoriesPromise,
+    paymentMethodsPromise,
   ]);
 
   const members = membersResult
     ? getActionDataOrDefault(membersResult, [])
     : [];
+
+  const paymentMethods = paymentMethodsResult
+    ? getActionDataOrDefault(paymentMethodsResult, [])
+    : undefined;
 
   // 카테고리 목록 조회
   const categories: CategoryResponse[] = categoriesResult.success
@@ -113,6 +124,7 @@ export default async function TransactionsPage({
   return (
     <TransactionsPageClient
       categories={categories}
+      paymentMethods={paymentMethods}
       activeTab={activeTab}
       searchParams={{
         ...resolvedSearchParams,
@@ -122,23 +134,25 @@ export default async function TransactionsPage({
       expenseListContent={
         activeTab === "expenses" ? (
           <div className="space-y-4 md:space-y-6">
-            {/* 카테고리별 지출 요약 */}
-            <Suspense
-              fallback={
-                <Card className="w-full border-0 bg-bg-elev backdrop-blur-sm shadow-xl">
-                  <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">
-                    <LoadingSpinner />
-                  </CardContent>
-                </Card>
-              }
-            >
-              <ExpenseSummaryWrapper
-                familyId={familyUuid}
-                categoryId={resolvedSearchParams.categoryId}
-                startDate={startDate}
-                endDate={endDate}
-              />
-            </Suspense>
+            {/* 카테고리별 지출 요약. 결제수단을 반영하지 않아 거르는 동안 보이면 목록과 합계가 다르다 */}
+            {!resolvedSearchParams.paymentMethodId && (
+              <Suspense
+                fallback={
+                  <Card className="w-full border-0 bg-bg-elev backdrop-blur-sm shadow-xl">
+                    <CardContent className="flex justify-center items-center min-h-[200px] py-8 md:py-8">
+                      <LoadingSpinner />
+                    </CardContent>
+                  </Card>
+                }
+              >
+                <ExpenseSummaryWrapper
+                  familyId={familyUuid}
+                  categoryId={resolvedSearchParams.categoryId}
+                  startDate={startDate}
+                  endDate={endDate}
+                />
+              </Suspense>
+            )}
 
             {/* 지출 목록 */}
             <Suspense
@@ -155,6 +169,7 @@ export default async function TransactionsPage({
                 categories={categories}
                 members={members}
                 categoryId={resolvedSearchParams.categoryId}
+                paymentMethodId={resolvedSearchParams.paymentMethodId}
                 startDate={startDate}
                 endDate={endDate}
                 limit={limit}

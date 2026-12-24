@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { FilterChips } from "@/app/(authenticated)/transactions/_components/FilterChips";
 
 const mockPush = jest.fn();
@@ -65,5 +66,48 @@ describe("FilterChips 기간 표시", () => {
     fireEvent.click(screen.getByRole("button", { name: "날짜 범위 적용" }));
 
     expect(mockPush).toHaveBeenCalledWith("/transactions?startDate=2026-03-01&endDate=2026-03-10");
+  });
+});
+
+describe("FilterChips 결제수단", () => {
+  const paymentMethods = [{ uuid: "p-card", name: "생활비 카드" }];
+
+  beforeEach(() => {
+    Element.prototype.hasPointerCapture = jest.fn(() => false);
+    Element.prototype.scrollIntoView = jest.fn();
+    mockPush.mockClear();
+    mockQuery = "";
+  });
+
+  it("결제수단을 고르면 주소에 담아 이동한다", async () => {
+    const user = userEvent.setup();
+    mockQuery = "q=점심&limit=600";
+    render(<FilterChips categories={[]} paymentMethods={paymentMethods} />);
+    await user.click(screen.getByRole("combobox", { name: "결제수단 필터 선택" }));
+    await user.click(await screen.findByRole("option", { name: "생활비 카드" }));
+
+    expect(mockPush).toHaveBeenCalledWith(
+      `/transactions?q=${encodeURIComponent("점심")}&paymentMethodId=p-card`,
+    );
+  });
+
+  it("거르는 중이면 이름을 보이고 누르면 필터를 지운다", () => {
+    mockQuery = "categoryId=c1&paymentMethodId=p-card";
+    render(<FilterChips categories={[]} paymentMethods={paymentMethods} />);
+    fireEvent.click(screen.getByRole("button", { name: "생활비 카드 결제수단 필터 해제" }));
+
+    expect(mockPush).toHaveBeenCalledWith("/transactions?categoryId=c1");
+  });
+
+  it("목록에 없는 결제수단으로 걸러져 있어도 해제할 수 있다", () => {
+    mockQuery = "paymentMethodId=p-deleted";
+    render(<FilterChips categories={[]} paymentMethods={paymentMethods} />);
+
+    expect(screen.getByRole("button", { name: "선택한 결제수단 결제수단 필터 해제" })).toBeInTheDocument();
+  });
+
+  it("목록이 오지 않는 수입 탭에는 결제수단 필터가 없다", () => {
+    render(<FilterChips categories={[]} />);
+    expect(screen.queryByRole("combobox", { name: "결제수단 필터 선택" })).not.toBeInTheDocument();
   });
 });
