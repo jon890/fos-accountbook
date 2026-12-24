@@ -1,264 +1,111 @@
-# fos-accountbook-backend 코드 구조
+# 코드 구조
 
-> 상세 코딩 컨벤션·테스트 패턴·명령어는 `CLAUDE.md` 참고. 이 문서는 계층 구조와 설계 철학만 다룬다.
+`backend/` 의 새 파일을 어디에 두고 무엇을 불러 쓸 수 있는지 정한다. 코딩 규칙과 명령은 [CLAUDE.md](../CLAUDE.md) 에 있다.
 
----
+패키지는 도메인으로 먼저 나누고 그 안을 네 레이어로 나눈다([ADR-B16](adr/ADR-B16-domain-package-structure.md)).
 
-## 패키지 구조 (도메인 기반, [ADR-B16](adr/ADR-B16-domain-package-structure.md))
+## 디렉터리 배치
 
-```
-com.bifos.accountbook
-├── shared/                  도메인 공통 — 아래 상세
-├── expense/                 지출
-│   ├── presentation/        Controller, Controller 만 쓰는 Request/Response DTO
-│   ├── application/         Service, DTO, Event
-│   ├── domain/              Entity, Repository 인터페이스, Value Object, Converter
-│   └── infra/               Repository 구현체 (JPA/QueryDSL)
-├── income/                  수입 (동일 레이어 구조)
-├── category/                카테고리
-├── family/                  가족, 멤버십. application/access/ 에 가족 접근 검증 AOP(@ValidateFamilyAccess, FamilyAccessAspect, FamilyValidationService)
-├── recurring/               반복 지출과 반복 수입 설정, 자동 기록 스케줄러
-├── invitation/              초대
-├── notification/            알림, 예산 알림
-├── budgetitem/              예산 항목 (이름, 월 한도, 카테고리 묶음. ADR-B25)
-├── monthlygoal/             카테고리별 월 목표와 목표 대비 진행. 예산과 따로 저장한다 (ADR-B30)
-├── installment/             할부 기록과 진행 상황 계산. 다른 도메인을 부르지 않는다 (ADR-B27)
-├── dashboard/               대시보드 (read model)
-├── user/                    사용자, 인증, 프로필
-├── apitoken/                외부 에이전트 연동 토큰 발급, 조회, 폐기 (ADR-B18)
-└── config/                  Spring 설정 (캐시, 보안, CORS, QueryDSL, OpenAPI)
-```
+### 큰 폴더
 
-### shared/ 내부 구조
+아래 표의 `<기본>` 은 `src/main/java/com/bifos/accountbook` 이다.
 
-```
-shared/
-├── auth/           LoginUser, LoginUserDto, LoginUserArgumentResolver
-├── dto/            ApiSuccessResponse, ApiErrorResponse, PaginationResponse
-├── exception/      BusinessException, ErrorCode, GlobalExceptionHandler
-├── value/          CustomUuid, CodeEnum
-├── converter/      UuidConverter (CustomUuid 전용)
-├── filter/         RequestResponseLoggingFilter
-└── utils/          BusinessTime (Asia/Seoul 업무 시간대 상수)
-```
+| 폴더 | 넣는 것 | 넣지 않는 것 |
+| --- | --- | --- |
+| `<기본>/<도메인>/` | 도메인 하나의 코드 전부 | 여러 도메인이 쓰는 도구 |
+| `<기본>/shared/` | 로그인 사용자 주입, 공통 응답, 예외, UUID 값 객체, 로깅 필터, 업무 시간대 | 도메인을 아는 코드 |
+| `<기본>/config/` | Spring 설정. 보안, 캐시, CORS, QueryDSL, OpenAPI, Clock | 업무 규칙 |
+| `src/main/resources/db/migration/` | Flyway 마이그레이션 | 이미 적용한 파일의 수정 |
+| `src/test/` | 테스트. 도메인마다 같은 이름의 폴더를 둔다 | 앱 코드 |
+| `docs/features/` | 백엔드만의 기능 설계 | 웹이나 플러그인과 함께 바꾸는 기능. 저장소 루트의 `docs/features/` 에 둔다 |
 
-### 도메인별 소유 원칙
+### 도메인 안의 레이어
 
-| 구성 요소                      | 배치 규칙                                                   |
-| ------------------------------ | ----------------------------------------------------------- |
-| Status enum (ExpenseStatus 등) | 해당 도메인의 `domain/value/`                               |
-| Status converter               | 해당 도메인의 `domain/converter/`                           |
-| 이벤트 클래스                  | **발행자** 도메인의 `application/event/`                    |
-| 이벤트 리스너                  | **구독자** 도메인의 `application/event/`                    |
-| Projection (read model DTO)    | **사용하는** 도메인의 `domain/repository/projection/`       |
-| CategoryInfo DTO               | `category/application/dto/` (다른 도메인이 category를 참조) |
-| Service 가 받거나 돌려주는 DTO | 해당 도메인의 `application/dto/`                            |
+| 폴더 | 넣는 것 | 넣지 않는 것 |
+| --- | --- | --- |
+| `presentation/` | 컨트롤러와 컨트롤러만 쓰는 DTO | 저장소 호출, 업무 규칙 |
+| `application/` | 서비스, 서비스가 주고받는 DTO, 이벤트와 리스너, 스케줄러 | SQL |
+| `domain/` | 엔티티, 상태 값과 변환기, 저장소 인터페이스와 조회 결과 | Spring Data 와 QueryDSL 구현 |
+| `infra/` | 저장소 구현. JPA 와 QueryDSL | 업무 규칙 |
 
-**의존성 방향**: `presentation → application → domain ← infra`
-하위 레이어는 상위 레이어를 참조하지 않는다.
-presentation은 DTO 변환을 위해 domain의 Entity와 값 타입을 참조할 수 있다.
-Controller는 Repository와 infra를 직접 사용하지 않는다.
+### 도메인
 
----
+| 폴더 | 맡는 것 |
+| --- | --- |
+| `user/` | 사용자, 로그인과 토큰 갱신, 프로필 |
+| `family/` | 가족, 구성원, 역할. 다른 도메인이 쓰는 가족 권한 검사는 `application/access/` 에 있다 |
+| `invitation/` | 가족 초대 |
+| `category/` | 지출과 수입 카테고리, 기본 카테고리, 카테고리 캐시 |
+| `expense/` | 지출과 고치기 전 값 |
+| `income/` | 수입 |
+| `recurring/` | 반복 지출과 반복 수입 설정, 자동 기록 |
+| `budgetitem/` | 예산 항목 |
+| `monthlygoal/` | 카테고리별 월 목표와 진행. 예산과 따로 저장한다([ADR-B30](adr/ADR-B30-monthly-goals.md)) |
+| `installment/` | 할부 기록과 진행 계산. 다른 업무 도메인의 서비스를 부르지 않는다 |
+| `notification/` | 앱 알림, 예산 알림 |
+| `dashboard/` | 여러 도메인을 읽어 내는 통계와 예산 요약. 자기 테이블은 없다 |
+| `apitoken/` | 외부 에이전트가 쓰는 연동 토큰 |
 
-## 도메인 의존성 맵
+## 새 파일을 둘 자리
 
-```
-user ◄── family ──► category
-  ▲        ▲           ▲
-  │        │           │
-  │     invitation     ├── expense ──► notification
-  │                    │       (event)
-  │                    ├── income
-  │                    │
-  │                    └── recurring ──► notification
-  │                              (반복 지출: event, 반복 수입: 같은 트랜잭션 안의 동기 호출, ADR-B29)
-  └── dashboard (read model, 여러 도메인 조회)
+1. 서비스가 받거나 돌려주는 DTO 는 `application/dto/` 에 둔다. 컨트롤러만 쓰면 `presentation/` 에 둔다.
+2. 상태 값은 `domain/value/`, DB 변환기는 `domain/converter/` 에 둔다.
+3. 저장소 인터페이스는 `domain/repository/`, 조회 결과는 그 아래 `projection/` 에 둔다. 구현은 `infra/repository/impl/`, Spring Data 인터페이스는 `infra/repository/jpa/` 에 둔다.
+4. 이벤트는 내는 도메인의, 리스너는 받는 도메인의 `application/event/` 에 둔다.
+5. 동적 조건이 붙는 조회는 QueryDSL 로 쓴다([ADR-B10](adr/ADR-B10-querydsl-dynamic-queries.md)).
+6. 가족의 기록을 다루는 경로는 `/families/{familyUuid}/` 아래에 둔다.
 
-monthlygoal ──► category, dashboard (카테고리별 예산 대상 합계)
+새 도메인을 만들면 아래도 함께 한다.
+
+- 마이그레이션을 더하고 [저장 형식 목차](data-schema.md#저장-형식-목차) 에 넣는다.
+- 카테고리를 가리키면 [카테고리를 지울 때](flow.md#카테고리를-지울-때) 옮길 대상에 넣는다. 가족을 지울 때 정리할지도 정한다.
+- 위의 도메인 표에 한 줄을 더한다. 다른 도메인과 주고받으면 [주요 흐름](flow.md) 에도 적는다.
+
+## 의존 방향
+
+```text
+presentation → application → domain ← infra
 ```
 
-### 서비스 간 의존성 상세
+- 레이어는 화살표를 거슬러 부르지 않는다. 컨트롤러는 저장소와 `infra` 를 쓰지 않고, 응답으로 바꾸려고 엔티티와 값은 읽을 수 있다.
+- `shared` 는 도메인을 모른다.
+- `@Transactional` 은 `application` 에만 붙인다.
 
-| 서비스                  | 의존 대상 (서비스)                                                        | 비고                                 |
-| ----------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
-| ExpenseService          | CategoryService, UserService, FamilyValidationService, ExpenseHistoryClock | 쓰기마다 가족 잠금 뒤 고치기 전 값을 남긴다 (ADR-B31) |
-| IncomeService           | CategoryService, UserService, FamilyValidationService                     |                                      |
-| CategoryService         | ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService, BudgetItemService (ObjectProvider) | 카테고리 삭제 시 종류별 이관과 예산 항목 정리 |
-| FamilyService           | UserService, CategoryService, UserProfileService, FamilyValidationService | 가족 생성 시 카테고리/프로필         |
-| RecurringExpenseService | CategoryService                                                           |                                      |
-| RecurringIncomeService  | CategoryService, FamilyValidationService                                  | 가족 행 잠금 뒤 설정 변경            |
-| RecurringIncomeGenerator | CategoryService, IncomeService, RecurringIncomeNotificationService       | 설정 하나를 수입·이력·알림과 한 트랜잭션에 기록 |
-| InvitationService       | UserService                                                               | FamilyRepository 직접 참조           |
-| NotificationService     | FamilyValidationService                                                   |                                      |
-| BudgetAlertService      | —                                                                         | Repository 직접 참조 (이벤트 구독자) |
-| DashboardService        | ExpenseHistoryClock                                                       | Repository 직접 참조 (read model). 시각 당시 합계는 가족 잠금 뒤 계산 |
-| MonthlyGoalService      | CategoryService                                                           | FamilyRepository, UserRepository, DashboardRepository 직접 참조. 가족 행 잠금 뒤 버전 비교 |
-| RecurringExpenseGenerator | ExpenseHistoryClock                                                     | 지출을 만들기 전에 가족을 잠그고 만든 시각을 정한다 (ADR-B31) |
-| BudgetItemService       | CategoryService                                                           | 항목 저장 시 카테고리 검증           |
-| InstallmentService      | —                                                                         | `Clock` 으로 이번 달을 정한다        |
-| AuthService             | UserService                                                               |                                      |
+이 규칙은 [ArchUnit 규칙](../src/test/java/com/bifos/accountbook/architecture/ArchitectureRules.java) 이 검사한다([ADR-B22](adr/ADR-B22-static-analysis-tools.md)).
 
-### 결합 포인트 (향후 MSA 전환 시 해소 대상)
+도메인끼리는 서비스를 부르거나 이벤트로 알린다.
 
-1. **JPA `@ManyToOne` 관계**: Expense↔Family, Income↔Family, FamilyMember↔Family/User, Invitation↔Family/User
-2. **동기 호출**: FamilyService→CategoryService. CategoryService는 ObjectProvider로 ExpenseService, RecurringExpenseService, RecurringIncomeService, IncomeService를 조회해 삭제할 카테고리의 종류에 맞게 거래를 이관한다.
-3. **FamilyValidationService**: 6개 서비스가 공유하는 AOP 관심사
-
-이미 잘 분리된 부분:
-
-- `RecurringExpense`: String UUID 참조 (JPA 관계 없음) — MSA-ready 패턴
-- `Category`, `Notification`: CustomUuid 참조 (JPA 관계 없음)
-- `Expense→Notification`: 이벤트 기반 통신
-
----
-
-## 핵심 패턴
-
-### 인증 흐름
-
-```
-프론트엔드 (NextAuth)
-    │
-    │  소셜 로그인 후 백엔드 /api/v1/auth/social-login 호출
-    ▼
-백엔드 JWT 발급 (HS512, subject: user.uuid)
-    │
-    │  Access Token + Refresh Token 반환
-    ▼
-이후 API 요청: Authorization: Bearer <AccessToken>
-    │
-    ├── ApiTokenAuthenticationFilter: Bearer fab_ 이면 연동 토큰 주인으로 인증, 허용 목록 밖은 403 (JWT 필터보다 먼저. 상세는 flow.md 7절)
-    ├── JwtAuthenticationFilter: 토큰 검증 → SecurityContext 설정
-    ├── LoginUserArgumentResolver: @LoginUser → LoginUserDto 주입
-    └── FamilyAccessAspect: @ValidateFamilyAccess → 가족 멤버십 AOP 검증
+```mermaid
+flowchart LR
+    invitation --> family
+    family --> user
+    family --> category
+    expense --> category
+    income --> category
+    recurring --> category
+    recurring --> income
+    budgetitem --> category
+    monthlygoal --> category
+    monthlygoal --> dashboard
+    recurring -- 반복 수입 --> notification
+    expense -. 이벤트 .-> notification
+    recurring -. 반복 지출 이벤트 .-> notification
 ```
 
-- 인증 관련 클래스: `config/security/` (AbstractJwtTokenProvider, JwtTokenProvider, JwtAuthenticationFilter, SocialLoginAssertionVerifier, ApiTokenAuthenticationFilter, ApiTokenAccessPolicy)
-- 프론트엔드 인증(NextAuth)은 프론트엔드가 관리. 백엔드는 자체 JWT 와 연동 토큰([ADR-B18](adr/ADR-B18-agent-integration-token.md))만 검증
+- 가족의 기록을 다루는 도메인은 모두 `family` 의 권한 검사를 쓴다. 그림에는 그리지 않았다.
+- `dashboard` 와 예산 알림은 여러 도메인의 저장소를 직접 읽는다.
+- 카테고리를 지울 때는 반대로 `category` 가 지출, 수입, 반복 거래, 예산 항목의 서비스를 부른다. 서로 가리키게 되므로 `ObjectProvider` 로 늦게 얻는다.
+- 지출과 수입은 가족을 JPA 관계로 잇고 카테고리와 사용자는 UUID 로만 잇는다. 가족은 거래 컬렉션을 갖지 않는다([ADR-B24](adr/ADR-B24-family-without-transaction-collections.md)).
 
-### 소유권 검증
+## 이름 규칙
 
-```java
-// Controller: @LoginUser로 인증 사용자 주입
-public ResponseEntity<?> endpoint(@LoginUser LoginUserDto loginUser, ...) { }
+| 대상 | 규칙 |
+| --- | --- |
+| 저장소 | 인터페이스 `*Repository`, 구현 `*RepositoryImpl`, Spring Data `*JpaRepository` |
+| 요청과 응답 | `*Request`, `*Response` |
+| 조회 결과 | `*Projection` |
+| 이벤트와 리스너 | `*Event`, `*EventListener` |
+| 마이그레이션 | `V<날짜>_<시각>__<설명>.sql`. 날짜와 시각은 `20261202_1300` 꼴이다 |
+| 테스트 | `*Test.java` |
 
-// Service: @ValidateFamilyAccess AOP → familyUuid 기준 멤버십 자동 검증
-@ValidateFamilyAccess
-@Transactional
-public Response doSomething(@UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, ...) { }
-```
-
-모든 가족 리소스는 URL에 `familyUuid` 포함: `/families/{familyUuid}/expenses`
-
-### Repository 패턴
-
-```
-{domain}/domain/repository/          인터페이스 선언만
-{domain}/infra/repository/impl/      JPA + QueryDSL 구현체
-{domain}/infra/repository/jpa/       Spring Data JPA 인터페이스
-```
-
-### 이벤트 기반 사이드이펙트
-
-지출 생성/수정 등의 사이드이펙트(알림)는 트랜잭션 분리를 위해 Spring ApplicationEvent 사용:
-
-```java
-// expense/application/event/: 이벤트 발행
-applicationEventPublisher.publishEvent(new ExpenseCreatedEvent(familyUuid, date));
-
-// notification/application/event/: 트랜잭션 커밋 후 처리, 예외는 삼킴
-@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-public void handle(ExpenseCreatedEvent event) { ... }
-```
-
-반복 지출 이벤트는 스케줄러가 트랜잭션 밖에서 발행하므로 `fallbackExecution = true` 로 받는다. 구성원별 알림은 새 트랜잭션에 저장하며, 저장 실패 시 알림 전체를 롤백하고 지출은 유지한다.
-
-### 스케줄러 패턴 (반복 지출)
-
-```java
-@Component
-@RequiredArgsConstructor
-public class RecurringExpenseScheduler {
-
-  @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Seoul")  // 매일 KST 새벽 1시
-  public void generateRecurringExpenses() {
-    // 1. 오늘 day_of_month인 ACTIVE 템플릿 조회
-    // 2. 별도 RecurringExpenseGenerator 빈에서 템플릿마다 트랜잭션으로 Expense 생성
-    //    - 중복 또는 예외는 log.warn 후 해당 템플릿만 skip, 다음 템플릿 계속
-    // 3. 모든 템플릿 처리 뒤 가족별 성공 수 집계 → 트랜잭션 밖에서 이벤트 발행
-  }
-}
-```
-
-멱등성: DB UNIQUE constraint로 보장. 재실행 시 중복 생성 없음.
-
-### Clock 주입으로 시간에 의존하는 로직 테스트하기
-
-JPA 감사 시각(`@CreatedDate`, `@LastModifiedDate`)도 `Clock` 빈에서 받는다(`AuditingConfig`). 지출 쓰기는 가족 잠금 뒤 정한 시각을 트랜잭션에 묶어 감사 시각으로 쓴다 ([ADR-B31](adr/ADR-B31-expense-revisions.md)). 감사 시각과 지출 이력 시각을 함께 움직이는 테스트는 `MutableClock` 을 쓴다.
-
-날짜/시간에 의존하는 로직(스케줄러 등)은 `Clock` Bean을 주입하여 테스트 가능성을 확보한다:
-
-```java
-// Config: Clock Bean 등록
-@Bean
-public Clock clock() {
-    return Clock.systemDefaultZone();
-}
-
-// Scheduler: 업무 날짜에만 Asia/Seoul 적용
-@RequiredArgsConstructor
-public class RecurringExpenseScheduler {
-    private final Clock clock;
-
-    public void generateRecurringExpenses() {
-        LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
-        // ...
-    }
-}
-
-// Test: 고정 날짜 Clock 주입
-@TestConfiguration
-static class TestClockConfig {
-    @Bean @Primary
-    public Clock clock() {
-        return Clock.fixed(Instant.parse("2026-04-15T00:00:00Z"), ZoneId.of("Asia/Seoul"));
-    }
-}
-```
-
----
-
-## 테스트 전략
-
-상세한 테스트 피라미드, 필수 시나리오, OpenAPI 계약 검증 방식은 `docs/testing-strategy.md` 참고.
-
----
-
-## 기술 결정 참조
-
-| ADR     | 결정                                   |
-| ------- | -------------------------------------- |
-| [ADR-B02](adr/ADR-B02-uuid-dual-key.md) | UUID 이중 키 (내부 BIGINT + 외부 UUID) |
-| [ADR-B03](adr/ADR-B03-soft-delete-strategy.md) | Soft Delete — `status` Enum            |
-| [ADR-B05](adr/ADR-B05-category-cache-strategy.md) | Category FK 없음 → Caffeine 캐시       |
-| [ADR-B08](adr/ADR-B08-event-budget-notifications.md) | 이벤트 기반 예산 알림                  |
-| [ADR-B10](adr/ADR-B10-querydsl-dynamic-queries.md) | QueryDSL 동적 쿼리                     |
-| [ADR-B12](adr/ADR-B12-recurring-expense-scheduler.md) | Spring @Scheduled 스케줄러             |
-| [ADR-B13](adr/ADR-B13-recurring-expense-update.md) | 반복 지출 수정 즉시 전체 반영          |
-| [ADR-B16](adr/ADR-B16-domain-package-structure.md) | 도메인 기반 패키지 리팩토링            |
-
-전체 결정 이력: `docs/adr/INDEX.md`
-
----
-
-## 새 도메인 추가 체크리스트
-
-1. `{domain}/domain/`: Entity (`@Entity`, `@Builder`), Repository 인터페이스, Value Object
-2. `{domain}/infra/`: Repository 구현체 (JPA와 QueryDSL)
-3. `{domain}/application/`: Service (`@Transactional(readOnly=true)` 기본)와 DTO
-4. `{domain}/presentation/`: Controller와 Controller만 쓰는 Request/Response DTO
-5. `db/migration/` — Flyway SQL (`V{N}__{description}.sql`)
-6. `docs/data-schema.md`: 스키마와 API 엔드포인트 업데이트
-7. 기존 삭제/이관 로직에 새 도메인 반영 (예: 카테고리 삭제 시 새 도메인 데이터도 기본 카테고리로 이동)
-8. `docs/flow.md` — 사용자 흐름에 새 도메인 시나리오 추가
+<!-- 문서 양식: code-architecture -->
