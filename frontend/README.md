@@ -77,9 +77,10 @@ CI 는 `pnpm tsc --noEmit`, `pnpm lint`, `pnpm lint:md`, `pnpm test:ci` 를 돌�
 | 문서 | 내용 |
 | --- | --- |
 | [docs/prd.md](docs/prd.md) | 제품 요구사항 |
-| [docs/flow.md](docs/flow.md) | 사용자 흐름 |
-| [docs/code-architecture.md](docs/code-architecture.md) | 디렉터리와 레이어 규칙 |
-| [docs/data-schema.md](docs/data-schema.md) | 화면이 쓰는 데이터 형태 |
+| [docs/flow.md](docs/flow.md) | 여러 기능이 지나는 흐름과 기능별 문서 목록 |
+| [docs/glossary.md](docs/glossary.md) | 용어집 |
+| [docs/code-architecture.md](docs/code-architecture.md) | 폴더 배치와 의존 방향 |
+| [docs/data-schema.md](docs/data-schema.md) | 데이터 형식을 정의한 코드 목차 |
 | [docs/testing-strategy.md](docs/testing-strategy.md) | 테스트 전략 |
 | [docs/adr/INDEX.md](docs/adr/INDEX.md) | 결정 기록 (ADR-F) |
 
