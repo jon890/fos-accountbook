@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "id": "fos-accountbook",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "title": "가계부",
   "icon": "icon.svg",
   "link": "https://accountbook.fosworld.co.kr",
