@@ -146,7 +146,7 @@ PUT 의 검사와 거절:
 
 ### 플러그인 도구
 
-도구 이름과 정책이다. 입력과 출력의 정본은 [MCP 계약](../../../plugin/docs/data-schema.md#mcp-계약)이다.
+도구 이름과 정책이다. 입력과 출력의 정본은 [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md)이다.
 
 | 도구 | 정책 | 입력 | 출력 |
 | --- | --- | --- | --- |
@@ -248,7 +248,7 @@ PUT 의 검사와 거절:
 - **마이그레이션.** 가족별 이력 시각 상한(초깃값 NULL), 목표, 항목, 지출 이력 테이블, 이력 보장 시작 시각을 보관하는 단일 행 테이블과 기존 expenses의 조회 색인을 Flyway로 추가한다. 지난 지출의 고치기 전 값을 만들어 넣지 않는다. 버전은 `V20261202_1200`(지출 이력)과 `V20261202_1300`(월 목표)이다. [Flyway 규칙](../../../backend/docs/adr/ADR-B15-flyway-backtick-convention.md)
 
 - **낡은 저장의 결과.** 플러그인은 409의 검증된 현재 값을 세부 정보로 반환하고, 비서에는 오류 코드와 recheck 안내가 전달된다. 비서는 같은 가족·달을 읽어 현재 값을 확인한다. 낡은 저장이 다른 가족 구성원의 변경을 덮지 않고, 바뀐 값을 본 사용자가 재제안을 선택하고 확인할 때만 다시 저장한다.
-- **문서.** 백엔드의 [스키마 문서](../../../backend/docs/data-schema.md), [구조 문서](../../../backend/docs/code-architecture.md)의 도메인 목록, [흐름 문서](../../../backend/docs/flow.md)의 허용 목록이 A1 의 계약을 갖는다. 플러그인의 [MCP 계약](../../../plugin/docs/data-schema.md#mcp-계약), [구조 문서](../../../plugin/docs/code-architecture.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md)이 A2 의 계약을 갖는다.
+- **문서.** 백엔드의 [스키마 문서](../../../backend/docs/data-schema.md), [구조 문서](../../../backend/docs/code-architecture.md)의 도메인 목록, [흐름 문서](../../../backend/docs/flow.md)의 허용 목록이 A1 의 계약을 갖는다. 플러그인의 [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md), [구조 문서](../../../plugin/docs/code-architecture.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md)이 A2 의 계약을 갖는다.
 
 ## 도메인 규칙 적용
 

@@ -11,16 +11,19 @@ const MAX_UPDATES = 3;
  * 세션 갱신 훅
  *
  * 기본 가족을 바꾼 뒤 세션에 담긴 프로필을 새로 받는다.
- * 서버는 세션의 기본 가족으로 거래를 저장하고 조회하므로, 화면은 세션이 바뀐 것을 확인한 뒤에 바꾼 가족을 보여야 한다.
+ * 서버는 전용 쿠키에 고른 가족으로 저장하고 조회한다. 액션이 성공하면 선택은 이미 바뀌었으므로, 갱신이 실패해도 이전 가족으로 되돌려 보이지 않는다 (ADR-F03).
  *
  * @example
  * ```tsx
  * const { refreshSession } = useSessionRefresh();
  *
  * const result = await selectFamilyAction(familyUuid);
- * if (!result.success || !(await refreshSession(familyUuid))) {
- *   // 전환 실패를 알린다
+ * if (!result.success) {
+ *   // 전환 실패를 알리고 이전 가족을 그대로 보인다
+ *   return;
  * }
+ * await refreshSession(familyUuid).catch(() => false);
+ * // 갱신이 실패해도 화면을 새 가족으로 다시 받는다
  * ```
  */
 export function useSessionRefresh() {

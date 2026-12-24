@@ -20,7 +20,7 @@ import { revalidatePath } from "next/cache";
 export async function updateCategoryAction(
   categoryUuid: string,
   data: UpdateCategoryInput,
-  screenFamilyUuid?: string
+  screenFamilyUuid: string
 ): Promise<ActionResult<CategoryResponse>> {
   try {
     await requireAuth();

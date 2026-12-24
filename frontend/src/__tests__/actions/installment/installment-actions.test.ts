@@ -68,7 +68,7 @@ describe("할부 액션", () => {
   it("생성은 세션 가족으로 서비스를 부르고 /transactions 만 revalidate 한다", async () => {
     jest.mocked(createInstallment).mockResolvedValue(installment);
 
-    const result = await createInstallmentAction(input);
+    const result = await createInstallmentAction(input, "family-1");
 
     expect(result).toEqual({ success: true, data: installment });
     expect(createInstallment).toHaveBeenCalledWith("family-1", input);
@@ -79,7 +79,7 @@ describe("할부 액션", () => {
   it("수정과 삭제도 성공하면 /transactions 를 revalidate 한다", async () => {
     jest.mocked(updateInstallment).mockResolvedValue(installment);
 
-    await updateInstallmentAction(installmentUuid, input);
+    await updateInstallmentAction(installmentUuid, input, "family-1");
     await deleteInstallmentAction(installmentUuid);
 
     expect(updateInstallment).toHaveBeenCalledWith(
@@ -95,7 +95,7 @@ describe("할부 액션", () => {
   it("가족을 고르지 않았으면 F002 를 반환하고 서비스를 부르지 않는다", async () => {
     jest.mocked(getSelectedFamilyUuid).mockResolvedValue(null);
 
-    const result = await createInstallmentAction(input);
+    const result = await createInstallmentAction(input, "family-1");
 
     expect(result).toMatchObject({ success: false, error: { code: "F002" } });
     expect(createInstallment).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe("할부 액션", () => {
     const result = await createInstallmentAction({
       ...input,
       installmentMonths: 1,
-    });
+    }, "family-1");
 
     expect(result).toMatchObject({
       success: false,
@@ -118,7 +118,7 @@ describe("할부 액션", () => {
   });
 
   it.each([
-    ["수정", () => updateInstallmentAction("not-a-uuid", input)],
+    ["수정", () => updateInstallmentAction("not-a-uuid", input, "family-1")],
     ["삭제", () => deleteInstallmentAction("not-a-uuid")],
   ])(
     "UUID 형식이 아닌 할부로 %s 을 부르면 서비스를 부르지 않고 C001 을 반환한다",
@@ -143,7 +143,7 @@ describe("할부 액션", () => {
       }),
     );
 
-    const result = await createInstallmentAction(input);
+    const result = await createInstallmentAction(input, "family-1");
 
     expect(result).toMatchObject({
       success: false,

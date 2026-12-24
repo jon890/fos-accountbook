@@ -2,8 +2,9 @@
  * 가족마다 자료가 다른 가짜 백엔드.
  *
  * browser/fake-backend.mjs 는 두 번째 가족에 첫 가족과 같은 자료를 주고 어느 가족에 썼는지 남기지 않는다.
- * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리 쓰기를 가족과 함께 기록한다.
+ * 여기서 두 번째 가족의 자료를 구분되게 바꾸고, 거래, 정기 등록, 카테고리, 예산 항목, 할부 쓰기를 가족과 함께 기록한다.
  * 백엔드처럼 다른 가족의 카테고리로 쓰는 요청은 거절한다. 나머지는 그대로 넘긴다.
+ * 예산 항목과 고정 수입은 browser/fake-backend.mjs 가 빈 목록을 주므로 고칠 항목을 여기서 하나씩 준다.
  */
 import { createServer } from "node:http";
 import { BACKEND_BASE_URL, FAMILY_UUID, SECOND_FAMILY_UUID } from "../browser/settings.ts";
@@ -12,7 +13,31 @@ import { FAMILY_BACKEND_PORT } from "./settings.ts";
 const CATEGORY_PREFIX = "33333333-3333-4333-8333-";
 const SECOND_CATEGORY_PREFIX = "33333333-3333-4333-9333-";
 const createdAt = "2026-01-01T00:00:00.000Z";
-const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes)(?:\/[^/]+)?$/;
+const WRITE_PATH = /^\/api\/v1\/families\/([^/]+)\/(expenses|incomes|categories|recurring-expenses|recurring-incomes|budget-items|installments)(?:\/[^/]+)?$/;
+
+const LIST_PATH = /^\/api\/v1\/families\/[^/]+\/(budget-items|recurring-incomes)$/;
+
+const lists = {
+  "budget-items": [{
+    uuid: "88888888-8888-4888-8888-888888888881",
+    name: "용돈",
+    monthlyLimit: 400000,
+    categoryUuids: [`${CATEGORY_PREFIX}333333333331`],
+    createdAt,
+    updatedAt: createdAt,
+  }],
+  "recurring-incomes": {
+    items: [{
+      uuid: "66666666-6666-4666-8666-666666666661",
+      name: "정기 급여",
+      amount: 3200000,
+      categoryUuid: `${CATEGORY_PREFIX}333333333334`,
+      category: { uuid: `${CATEGORY_PREFIX}333333333334`, name: "급여", icon: "💰", color: "oklch(0.650 0.140 145)", type: "INCOME" },
+      schedule: { kind: "LAST_DAY", dayOfMonth: null },
+      processedForMonth: false,
+    }],
+  },
+};
 
 let writes = [];
 
@@ -21,7 +46,10 @@ const toSecondFamily = (text) => text
   .replaceAll(CATEGORY_PREFIX, SECOND_CATEGORY_PREFIX)
   .replaceAll("점심 식사", "두 번째 가족 점심")
   .replaceAll("10월 월급", "두 번째 가족 월급")
-  .replaceAll("월세", "두 번째 가족 월세");
+  .replaceAll("월세", "두 번째 가족 월세")
+  .replaceAll("용돈", "두 번째 가족 용돈")
+  .replaceAll("정기 급여", "두 번째 가족 급여")
+  .replaceAll("노트북", "두 번째 가족 노트북");
 
 function sendJson(response, status, body) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -31,7 +59,8 @@ function sendJson(response, status, body) {
 function handleWrite(method, [, familyUuid, resource], text, response) {
   const body = JSON.parse(text);
   const prefix = familyUuid === SECOND_FAMILY_UUID ? SECOND_CATEGORY_PREFIX : CATEGORY_PREFIX;
-  if (body.categoryUuid && !body.categoryUuid.startsWith(prefix)) {
+  const categoryUuids = body.categoryUuids ?? (body.categoryUuid ? [body.categoryUuid] : []);
+  if (categoryUuids.some((uuid) => !uuid.startsWith(prefix))) {
     sendJson(response, 404, { success: false, code: "CT001", message: "카테고리를 찾을 수 없습니다" });
     return;
   }
@@ -59,13 +88,20 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  const isSecondFamily = url.pathname.includes(`/families/${SECOND_FAMILY_UUID}`);
+  const listPath = LIST_PATH.exec(url.pathname);
+  if (listPath && method === "GET") {
+    const list = JSON.stringify({ success: true, data: lists[listPath[1]] });
+    sendJson(response, 200, isSecondFamily ? toSecondFamily(list) : list);
+    return;
+  }
+
   const upstream = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: text || undefined,
   });
   const upstreamText = await upstream.text();
-  const isSecondFamily = url.pathname.includes(`/families/${SECOND_FAMILY_UUID}`);
   sendJson(response, upstream.status, isSecondFamily ? toSecondFamily(upstreamText) : upstreamText);
 });
 

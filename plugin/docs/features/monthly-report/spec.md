@@ -42,7 +42,7 @@
 | R2 | 지출 목록 파일의 행마다 카테고리 예산 제외와 예산 대상 여부를 싣는다 | `list_expenses` 의 `output: "file"` JSONL 에 `categoryExcludeFromBudget` 과 `countsTowardBudget` 칸이 더해지고 `columns` 에도 나온다. 판정 규칙은 「설계」 의 예산 대상 판정을 따른다. 거래 제외, 카테고리 제외, 반복지출 생성, 목록에 없는 카테고리, 해당 없음의 다섯 경우를 테스트 fixture 로 확인한다. 기존 칸과 수입 파일은 바뀌지 않는다 |
 | R3 | `get_budget_summary` 가 한 달의 예산 합계, 생활비, 예산 항목을 돌려준다 | 「설계」 의 입력과 출력 모양을 테스트로 확인한다. 항목마다 속한 카테고리의 UUID 와 이름이 있다. 토큰이 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN` 이다 |
 | R4 | 연동 토큰이 예산 읽기 경로 두 개를 부를 수 있고 그 밖의 예산·대시보드 경로는 계속 막힌다 | `ApiTokenAccessPolicyTest` 에서 `GET /api/v1/families/{f}/dashboard/budget-summary`, `GET /api/v1/families/{f}/budget-items` 가 허용되고, `POST /budget-items`, `PUT`·`DELETE /budget-items/{budgetItemUuid}`, `GET /budget-items/{budgetItemUuid}`, 다른 `/dashboard/**` 경로는 거절된다. backend `docs/flow.md` 의 허용 목록과 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 결정 문장이 같은 목록을 적는다 |
-| R5 | 새 도구가 connector 정책과 문서에 선언된다 | `plugin/connector.json` 의 `tools.get_budget_summary` 가 `READ`/`none` 이고, `tool-metadata.test.ts`, `connector-config.test.ts`, 도구 수를 고정한 `server.test.ts` 가 새 도구 수로 통과한다. `docs/data-schema.md` 의 MCP 계약, `docs/code-architecture.md` 의 도구 수 서술이 새 도구와 칸을 반영한다 |
+| R5 | 새 도구가 connector 정책과 문서에 선언된다 | `plugin/connector.json` 의 `tools.get_budget_summary` 가 `READ`/`none` 이고, `tool-metadata.test.ts`, `connector-config.test.ts`, 도구 수를 고정한 `server.test.ts` 가 새 도구 수로 통과한다. `docs/contracts/mcp-tools.md` 의 MCP 도구 계약, `docs/code-architecture.md` 의 도구 수 서술이 새 도구와 칸을 반영한다 |
 | R6 | 스킬에 월 리포트 절차가 있다 | `plugin/skills/accountbook-api/references/monthly-report.md` 가 있고, `SKILL.md` 의 설명에 월 리포트 요청 예시가 있다. 본문에는 예산 판정 원칙과 참조 링크만 두고 앞머리를 뺀 본문이 8,000자 이하다(`connector-config.test.ts`) |
 | R7 | 월 리포트가 예산 대비 평가와 줄일 금액을 숫자로 낸다 | 리포트에 총지출, 총수입, 수지, 예산 대상 지출과 월 예산, 항목별 사용액과 한도, 생활비 사용액과 한도, 예산 대상 카테고리별 금액, 전월 대비(D4), 줄일 카테고리별 금액과 다음 달 목표치(D5)가 있다. 모든 숫자는 도구 응답이나 `execute_code` 결과에서 나온다. 참조 스크립트를 fixture(한도 안, 생활비 초과, 항목 초과, 월 예산 0)로 돌려 줄일 금액과 목표치가 D5 의 산식과 같은지 확인한다 |
 | R8 | 예산 합계, 생활비, 항목별 사용액을 서버 값과 대조한다 | 참조 스크립트가 세 값을 계산해 `get_budget_summary` 와 비교한다. `countsTowardBudget` 이 `true` 인 행의 합은 `total.spent`, 그 가운데 어느 항목의 카테고리에도 속하지 않는 행의 합은 `living.spent`, 항목마다 그 카테고리이면서 `excludeFromBudget` 이 `false` 인 행의 합은 그 항목의 `spent` 와 같아야 한다. 하나라도 다르면 두 값을 함께 보이고 어느 쪽도 고르지 않는다. 일치, 합계 불일치, 생활비 불일치, 항목 불일치 fixture 로 확인한다 |
@@ -232,7 +232,7 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 
 ### 문서
 
-- `plugin/docs/data-schema.md`: MCP 계약의 도구 이름 목록, 카테고리 응답, 파일 칸, `get_budget_summary`.
+- `plugin/docs/contracts/mcp-tools.md`: MCP 도구 계약의 도구 이름 목록, 카테고리 응답, 파일 칸, `get_budget_summary`.
 - `plugin/docs/code-architecture.md`: 도구 수 서술.
 - `plugin/docs/adr/ADR-P07`: 플러그인이 서버 예산 규칙을 행 판정으로 옮기고 서버 합계로 대조한다는 결정(D14). [ADR-P06](../../adr/ADR-P06-list-output-file.md) 은 유지한다.
 - fos-accountbook `backend/docs/flow.md`, [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md)(D13).

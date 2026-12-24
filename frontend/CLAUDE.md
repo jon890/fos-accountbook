@@ -72,7 +72,7 @@
   - 가족 미선택 (`getSelectedFamilyUuid() === null`): `ActionError.familyNotSelected()` (F002). `ActionError.invalidInput("familyUuid", ...)` 는 쓰지 않는다.
   - 기준 패턴은 `actions/notification/mark-notification-read-action.ts` 이다.
   - 가족 불일치 (다른 familyUuid 접근): `new ActionError(ErrorCode.NOT_FAMILY_MEMBER, "...")` (F003)
-  - 등록과 수정은 화면의 가족을 받아 `requireScreenFamily()` 로 대조한다. 액션마다 따로 비교하지 않는다 ([ADR-F44](docs/adr/ADR-F44-screen-family-check.md))
+  - 등록과 수정은 화면의 가족을 받아 `requireScreenFamily()` 로 대조한다. 창은 고치는 항목의 가족이나 `useFamilyAtOpen()` 을 보낸다. 액션마다 따로 비교하지 않는다 ([ADR-F44](docs/adr/ADR-F44-screen-family-check.md))
   - 인증 실패: `ActionError.unauthorized()`
 - **외부 UUID 입력 형식 검증 필수** — Server Action 파라미터로 받은 UUID 가 API 경로에 직접 삽입될 때는 형식 검증 후 사용한다 (예: `notificationUuid`, `categoryUuid`).
   - 기준 패턴: `actions/invitation/_schemas.ts` 의 Zod `z.string().uuid()` 스키마

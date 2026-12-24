@@ -1,6 +1,7 @@
 "use client";
 
 import { updateCategoryAction } from "@/actions/category/update-category-action";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,18 +72,22 @@ function EditCategoryDialogBody({
 
     setIsSubmitting(true);
     try {
-      const result = await updateCategoryAction(category.uuid, {
-        name: name.trim(),
-        color,
-        icon,
-        excludeFromBudget,
-      });
+      const result = await updateCategoryAction(
+        category.uuid,
+        {
+          name: name.trim(),
+          color,
+          icon,
+          excludeFromBudget,
+        },
+        category.familyUuid,
+      );
 
       if (result.success) {
         toast.success("카테고리가 수정되었습니다");
         onSuccess(result.data);
         onOpenChange(false);
-      } else {
+      } else if (!closeIfFamilyMismatch(result.error, () => onOpenChange(false))) {
         toast.error(result.error.message);
       }
     } catch {
