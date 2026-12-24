@@ -501,7 +501,7 @@ DELETE /families/{uuid}/recurring-incomes/{uuid}              종료 (ENDED, 기
 
 # [invitation] 초대
 POST   /invitations/families/{uuid}           초대장 생성 (OWNER)
-GET    /invitations/families/{uuid}           초대장 목록
+GET    /invitations/families/{uuid}           초대장 목록 (OWNER)
 GET    /invitations/token/{token}             초대장 조회 (공개)
 POST   /invitations/accept                    초대 수락
 DELETE /invitations/{uuid}                    초대장 삭제
