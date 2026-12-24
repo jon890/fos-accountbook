@@ -35,7 +35,7 @@ export async function requireAuth(): Promise<Session> {
 
 /**
  * 선택된 가족 UUID 가져오기
- * 세션의 profile.defaultFamilyUuid를 반환
+ * 세션의 profile.defaultFamilyUuid를 반환 (session callback 이 전용 쿠키의 선택을 먼저 쓴다)
  *
  * @returns 선택된 가족 UUID 또는 null
  */

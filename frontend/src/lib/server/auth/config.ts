@@ -4,6 +4,7 @@ import Naver from "next-auth/providers/naver";
 import { requestSocialLogin } from "./backend-auth";
 import { fetchUserProfile } from "./profile-fetcher";
 import { refreshTokenIfNeeded } from "./refresh-token";
+import { clearSelectedFamily, readSelectedFamily } from "./selected-family-cookie";
 
 export const authConfig = {
   providers: [Google, Naver],
@@ -49,6 +50,7 @@ export const authConfig = {
 
         // 프로필 정보 조회 후 토큰에 저장
         token.profile = await fetchUserProfile();
+        await clearSelectedFamily();
 
         return token;
       }
@@ -77,14 +79,21 @@ export const authConfig = {
      * 프로필 업데이트가 필요한 경우:
      * 1. Server Action에서 프로필 수정 후 update() 호출
      * 2. jwt callback(trigger="update")에서 프로필 재조회
+     *
+     * 선택한 가족은 토큰보다 전용 쿠키가 앞선다. 토큰은 늦게 온 응답이 이전 값으로 되돌릴 수 있다.
      */
     async session({ session, token }) {
+      const profile = token.profile ?? null;
+      const selectedFamilyUuid = await readSelectedFamily();
       return {
         ...session,
         user: {
           ...session.user,
           userUuid: token.userUuid,
-          profile: token.profile ?? null,
+          profile:
+            profile && selectedFamilyUuid
+              ? { ...profile, defaultFamilyUuid: selectedFamilyUuid }
+              : profile,
         },
       };
     },

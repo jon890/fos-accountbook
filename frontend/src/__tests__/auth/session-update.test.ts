@@ -10,6 +10,7 @@ jest.mock("next-auth/providers/naver", () => ({ __esModule: true, default: {} })
 jest.mock("@/lib/server/auth/backend-auth", () => ({ requestSocialLogin: jest.fn() }));
 jest.mock("@/lib/server/auth/refresh-token", () => ({ refreshTokenIfNeeded: jest.fn() }));
 jest.mock("@/lib/server/auth/profile-fetcher", () => ({ fetchUserProfile: jest.fn() }));
+jest.mock("@/lib/server/auth/selected-family-cookie", () => ({}));
 
 import { authConfig } from "@/lib/server/auth/config";
 import { fetchUserProfile } from "@/lib/server/auth/profile-fetcher";
