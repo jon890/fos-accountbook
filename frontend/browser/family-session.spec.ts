@@ -56,3 +56,37 @@ test("가족이 없던 사용자가 가족을 만들면 그 가족의 달력이 
     await expect(familySelect(page)).toHaveText(FAMILY_NAME);
   }
 });
+
+test("초대를 수락한 뒤 화면 새로 받기 요청이 끊겨도 가족 만들기로 가지 않고 달력이 열린다", async ({ page, context, request }) => {
+  await prepareBackend(request, "no-family");
+  await signIn(context, null);
+  let isSessionUpdated = false;
+  let refreshActionId: string | undefined;
+  let abortedCount = 0;
+  await page.route("**/*", async (route) => {
+    const current = route.request();
+    const actionId = current.headers()["next-action"];
+    if (current.method() === "POST" && current.url().includes("/api/auth/session")) {
+      isSessionUpdated = true;
+    }
+    // 세션을 갱신한 뒤 처음 부르는 Server Action 이 화면 새로 받기다
+    if (isSessionUpdated && actionId) {
+      refreshActionId ??= actionId;
+    }
+    if (actionId && actionId === refreshActionId) {
+      abortedCount += 1;
+      await route.abort();
+      return;
+    }
+    await route.fallback();
+  });
+  await page.goto("/invite/BrowserInviteToken0123456789abcd");
+  // 헤더의 달력 링크를 「가족 없음」 상태로 미리 받을 때까지 기다린다
+  await page.waitForLoadState("networkidle");
+
+  await page.getByRole("button", { name: "초대 수락하기" }).click();
+
+  await expect(page).toHaveURL(/\/calendar/);
+  await expect(page.getByRole("heading", { name: /년.*월/ })).toBeVisible();
+  expect(abortedCount).toBe(1);
+});
