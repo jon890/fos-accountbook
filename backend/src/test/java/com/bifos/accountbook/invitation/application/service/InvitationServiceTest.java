@@ -3,8 +3,6 @@ package com.bifos.accountbook.invitation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.bifos.accountbook.family.application.dto.CreateFamilyRequest;
-import com.bifos.accountbook.family.application.service.FamilyService;
 import com.bifos.accountbook.family.domain.repository.FamilyMemberRepository;
 import com.bifos.accountbook.invitation.application.dto.CreateInvitationRequest;
 import com.bifos.accountbook.invitation.application.dto.InvitationResponse;
@@ -60,7 +58,6 @@ class InvitationServiceTest extends TestFixturesSupport {
     }
   }
 
-  @Autowired private FamilyService familyService;
   @Autowired private InvitationService invitationService;
   @Autowired private InvitationRepository invitationRepository;
   @Autowired private FamilyMemberRepository familyMemberRepository;
@@ -72,12 +69,7 @@ class InvitationServiceTest extends TestFixturesSupport {
   @BeforeEach
   void setUp() {
     owner = fixtures.getDefaultUser();
-    // 가족 fixture 는 만든 사람도 MEMBER 로 저장하므로, OWNER 가 되도록 실제 가족 생성을 쓴다
-    familyUuid =
-        CustomUuid.from(
-            familyService
-                .createFamily(owner.getUuid(), CreateFamilyRequest.builder().name("초대 가족").build())
-                .getUuid());
+    familyUuid = fixtures.families.family().name("초대 가족").owner(owner).build().getUuid();
   }
 
   private Invitation saveInvitation(String token, LocalDateTime expiresAt) {

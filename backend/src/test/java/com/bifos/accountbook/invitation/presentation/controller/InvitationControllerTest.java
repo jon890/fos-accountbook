@@ -239,12 +239,8 @@ class InvitationControllerTest extends AbstractControllerTest {
         .isTrue();
   }
 
-  /** 가족 fixture 는 만든 사람도 MEMBER 로 저장하므로, 역할이 필요한 테스트는 실제 가족 생성을 쓴다. */
   private CustomUuid createFamilyOwnedByTestUser() {
-    return CustomUuid.from(
-        familyService
-            .createFamily(testUser.getUuid(), CreateFamilyRequest.builder().name("초대할 가족").build())
-            .getUuid());
+    return fixtures.families.family().name("초대할 가족").owner(testUser).build().getUuid();
   }
 
   private User joinAsMember(CustomUuid familyUuid) {
