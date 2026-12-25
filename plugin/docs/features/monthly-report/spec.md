@@ -13,7 +13,7 @@
 - 카테고리에 걸린 예산 제외를 보지 못해 「예산 제외 항목이 없다」 고 단정했다.
   `plugin/src/tools.ts` 의 `categories()` 가 응답을 `{ uuid, name, type }` 로만 검증해 카테고리의 `excludeFromBudget` 을 버린다.
 - 예산을 읽을 도구가 없어 목표 금액을 사용자에게 다시 물었다.
-  연동 토큰 허용 목록(fos-accountbook [연동 토큰 설계](../../../../backend/docs/features/api-tokens/design.md))에 예산 읽기 경로가 없다.
+  이 스펙을 쓴 2026-11-02 에는 연동 토큰 허용 목록에 예산 읽기 경로가 없었다. 지금 여는 범위는 fos-accountbook [연동 토큰 설계](../../../../backend/docs/features/api-tokens/design.md) 에 있다.
 
 ## 범위
 
