@@ -32,14 +32,16 @@ jest.mock("@/app/(authenticated)/analytics/_components/AnalyticsClient", () => (
     initialTotalElements,
     categories,
     initialTrend,
+    timezone,
   }: {
+    timezone?: string;
     initialTrend: unknown;
     initialYear: number;
     initialMonth: number;
     initialTotalElements: number;
     categories: unknown[];
   }) => (
-    <div data-testid="analytics-client" data-category-count={categories.length} data-total-elements={initialTotalElements}>
+    <div data-testid="analytics-client" data-category-count={categories.length} data-total-elements={initialTotalElements} data-timezone={timezone}>
       분석:{initialYear}-{initialMonth}
       {initialTrend === null && <p>월별 추이를 불러오지 못했습니다</p>}
     </div>
@@ -206,4 +208,12 @@ it.each(["A001", "A002"] as const)("앞선 일반 오류보다 뒤의 인증 오
   expect(redirect).toHaveBeenCalledWith(
     `/auth/signin?error=auth&message=${encodeURIComponent("로그인 필요")}`,
   );
+});
+
+it("이번 달을 같은 기준으로 정하도록 로그인 세션의 시간대를 클라이언트에 전달한다", async () => {
+  (auth as jest.Mock).mockResolvedValue({ user: { profile: { timezone: "America/New_York" } } });
+
+  render(await AnalyticsPage({ searchParams: Promise.resolve({}) }));
+
+  expect(screen.getByTestId("analytics-client")).toHaveAttribute("data-timezone", "America/New_York");
 });
