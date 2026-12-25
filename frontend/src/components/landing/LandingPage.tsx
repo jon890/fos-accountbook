@@ -48,7 +48,7 @@ export function LandingPage() {
             f
           </div>
           <span className="text-[14.5px] font-bold tracking-[-0.015em] text-brand-700 md:text-base">
-            fos-accountbook
+            우리집 가계부
           </span>
         </div>
         <Link
@@ -134,7 +134,7 @@ export function LandingPage() {
       {/* Footer */}
       <div className="px-5 pt-[18px] pb-8 border-t border-border mt-2 text-center md:px-14 md:py-6 md:flex md:items-center md:justify-between md:text-left">
         <div className="text-[11px] text-fg-subtle font-medium">
-          © {new Date().getFullYear()} fos-accountbook
+          © {new Date().getFullYear()} 우리집 가계부
         </div>
         <div className="mt-2 flex gap-4 justify-center md:mt-0 md:gap-[22px]">
           <span className="text-[11px] text-fg-muted font-medium">이용약관</span>
