@@ -73,3 +73,28 @@ it("1000건을 넘는 달로 옮겨도 월 지출 합계는 전체를 더한 값
 
   expect(await screen.findByText("₩200만")).toBeInTheDocument();
 });
+
+it("같은 달의 지출 합계는 요약 카드와 월별 추이에서 같은 금액으로 보인다", () => {
+  render(
+    <AnalyticsClient
+      initialYear={2026}
+      initialMonth={9}
+      initialStats={null}
+      initialDailyStats={[{ date: "2026-09-10", income: 0, expense: 19_900 }]}
+      initialExpenses={[]}
+      initialTotalElements={0}
+      categories={[]}
+      familyUuid="family-1"
+      period="m1"
+      initialBreakdown={null}
+      initialTrend={{
+        period: "m1",
+        points: [{ year: 2026, month: 9, totalExpense: 19_900 }],
+        average: 0,
+      }}
+    />,
+  );
+
+  expect(screen.getAllByText("₩2만")).toHaveLength(2);
+  expect(screen.queryByText("₩1만")).not.toBeInTheDocument();
+});

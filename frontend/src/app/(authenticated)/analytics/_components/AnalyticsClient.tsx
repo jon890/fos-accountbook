@@ -37,7 +37,7 @@ interface AnalyticsClientProps {
 
 function formatShortAmount(amount: number) {
   if (amount >= 100_000_000) return `${(amount / 100_000_000).toFixed(1)}억`;
-  if (amount >= 10_000) return `${Math.floor(amount / 10_000)}만`;
+  if (amount >= 10_000) return `${Math.round(amount / 10_000)}만`;
   return `${amount.toLocaleString()}`;
 }
 
