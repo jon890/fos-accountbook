@@ -72,7 +72,8 @@ cd backend && ./gradlew qualityCheck test
 
 | 워크플로 | 하는 일 |
 | --- | --- |
-| `frontend-ci.yml`, `backend-ci.yml` | 그 하위 프로젝트가 바뀐 PR 과 main push 에서 타입 검사, lint, 테스트 |
+| `frontend-ci.yml` | `frontend/` 가 바뀐 PR 과 main push 에서 타입 검사, lint, 테스트 |
+| `backend-ci.yml` | 백엔드의 소스나 빌드 설정이 바뀐 PR 과 main push 에서 포맷과 구조 검사, 테스트. 문서와 `backend/scripts/` 만 바뀌면 돌지 않는다 |
 | `plugin-ci.yml` | `plugin/` 이 바뀐 PR 과 main push 에서 플러그인 테스트와 타입 검사 |
 | `docs-ci.yml` | 문서가 바뀐 PR 에서 ADR 링크 검사 |
 | `frontend-image.yml`, `backend-image.yml` | main 에 머지되면 이미지를 `ghcr.io/jon890/fos-accountbook-{frontend,backend}` 로 올린다 |

@@ -478,5 +478,5 @@ MCP 도구는 `preview_card_transactions`(`READ`, 승인 없음)와 `submit_card
 
 웹 PR 은 없다. 지출과 할부의 기존 테이블과 응답을 바꾸지 않는다. PR 1 은 환급액 기능(#571)의 구현과 결제수단의 백엔드 PR 이 머지된 뒤에, PR 2 는 결제수단의 플러그인 PR 뒤에 시작한다.
 
-- PR 1: 새 모듈 `backend/src/main/java/com/bifos/accountbook/cardimport`. `expense` 와 `installment` 의 저장소와 서비스(대조 조회, 가져오기용 저장). `recurring` 의 예정 지출 조회. `ErrorCode`, `ApiTokenAccessPolicy` 와 그 테스트, 새 마이그레이션, `backend/docs` 의 `data-schema.md`, `flow.md`, `code-architecture.md`, 새 ADR, [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 허용 경로.
+- PR 1: 새 모듈 `backend/src/main/java/com/bifos/accountbook/cardimport`. `expense` 와 `installment` 의 저장소와 서비스(대조 조회, 가져오기용 저장). `recurring` 의 예정 지출 조회. `ErrorCode`, `ApiTokenAccessPolicy` 와 그 테스트, 새 마이그레이션, `backend/docs` 의 `data-schema.md`, `flow.md`, `code-architecture.md`, 새 ADR, [연동 토큰 문서](../../../backend/docs/features/api-tokens/design.md) 의 허용 경로.
 - PR 2: `plugin/src` 의 새 도구 파일, `tools.ts`, `client.ts`, `connector.json`, 새 계약 문서 `plugin/docs/contracts/card-transactions.md`, `plugin/docs/contracts/plugin-install.md`, `plugin/scripts/connector-config.test.ts`, 스킬의 새 참조 문서와 본문 안내, `plugin/CLAUDE.md` 의 등록 안전 규칙, `plugin/docs` 의 `prd.md` 와 `flow.md`, `CHANGELOG.md`, 버전, `dist` 번들. 안전 규칙에는 "사용자가 시작한 카드 거래 가져오기의 새 거래" 만 확인 예외로 적는다.

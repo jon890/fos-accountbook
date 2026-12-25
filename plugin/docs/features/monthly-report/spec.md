@@ -13,7 +13,7 @@
 - 카테고리에 걸린 예산 제외를 보지 못해 「예산 제외 항목이 없다」 고 단정했다.
   `plugin/src/tools.ts` 의 `categories()` 가 응답을 `{ uuid, name, type }` 로만 검증해 카테고리의 `excludeFromBudget` 을 버린다.
 - 예산을 읽을 도구가 없어 목표 금액을 사용자에게 다시 물었다.
-  연동 토큰 허용 목록(fos-accountbook [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md))에 예산 읽기 경로가 없다.
+  연동 토큰 허용 목록(fos-accountbook [연동 토큰 설계](../../../../backend/docs/features/api-tokens/design.md))에 예산 읽기 경로가 없다.
 
 ## 범위
 
@@ -90,7 +90,7 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
 | `/api/v1/families/{familyUuid}/budget-items` | GET | `BudgetItemResponse[]`: `uuid`, `name`, `monthlyLimit`, `categoryUuids`, 생성·수정 시각 |
 
 가족 권한은 로그인과 같은 `@ValidateFamilyAccess` 경로가 본다. 예산 항목의 생성, 수정, 삭제와 다른 대시보드 경로는 열지 않는다.
-같은 PR 에서 backend `docs/features/api-tokens/design.md` 「여는 범위」 와 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목(「기록 경로만」)과 결정 문장을 고친다(D13).
+같은 PR 에서 backend `docs/features/api-tokens/design.md` 「여는 범위」 와 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 제목(「기록 경로만」)과 결정 문장을 고친다(D13). 2026-12-25 부터 이 ADR 은 경로를 적지 않고, 여는 범위는 연동 토큰 문서만 갖는다.
 
 ### fos-agents: 도구 계약
 

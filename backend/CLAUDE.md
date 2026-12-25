@@ -36,7 +36,7 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | Flyway 마이그레이션 작성 | [테이블 관리 원칙](docs/data-schema.md#테이블과-마이그레이션) — 예약어일 수 있는 이름은 SQL 과 `@Column` 에서 백틱으로 감싼다 |
 | 패키지/도메인 구조 변경 | [ADR-B16](docs/adr/ADR-B16-domain-package-structure.md) — 도메인 기반 패키지 리팩토링 |
 | 소셜 로그인 서명 검증 | [ADR-B17](docs/adr/ADR-B17-social-login-signature.md) — 프론트엔드 서버 서명 필수 |
-| 외부 에이전트 연동 토큰 | [ADR-B18](docs/adr/ADR-B18-agent-integration-token.md) — 사용자별 토큰과 허용 경로 |
+| 외부 에이전트 연동 토큰 | [ADR-B18](docs/adr/ADR-B18-agent-integration-token.md), [연동 토큰 설계](docs/features/api-tokens/design.md) — 사용자별 토큰, 여는 경로 |
 | JWT 발급과 검증 | [ADR-B19](docs/adr/ADR-B19-jwt-token-type-claim.md) — access 와 refresh 를 `typ` 클레임으로 구분, `typ` 없는 토큰 거부 |
 | 요청 응답 로깅, 예외 로그 | [로그](docs/flow.md#로그) — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
 | 업무 날짜, Clock 또는 스케줄러 시간대 변경 | [ADR-B21](docs/adr/ADR-B21-business-date-asia-seoul.md) — 업무 날짜는 Asia/Seoul, 기본 Clock과 감사 시각은 JVM 기준 유지 |
