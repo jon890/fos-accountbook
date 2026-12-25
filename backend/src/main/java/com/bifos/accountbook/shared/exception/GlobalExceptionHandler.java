@@ -76,16 +76,15 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(e.getErrorCode().getHttpStatus()).body(errorResponse);
   }
 
-  /** 타입 불일치 예외 처리 Request Parameter 타입이 맞지 않을 때 발생 */
+  /**
+   * 타입 불일치 예외 처리 Request Parameter 타입이 맞지 않을 때 발생
+   *
+   * <p>예외 메시지에도 보낸 값이 들어 있어 예외를 로그에 넘기지 않는다 (backend/docs/flow.md 의 「로그」).
+   */
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ResponseEntity<ApiErrorResponse> handleMethodArgumentTypeMismatchException(
       MethodArgumentTypeMismatchException ex, WebRequest request) {
-    log.error(
-        "Type mismatch: parameter={}, requiredType={}, providedValue={}",
-        ex.getName(),
-        ex.getRequiredType(),
-        ex.getValue(),
-        ex);
+    log.warn("Type mismatch: parameter={}, requiredType={}", ex.getName(), ex.getRequiredType());
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(
@@ -157,7 +156,11 @@ public class GlobalExceptionHandler {
     return path.isEmpty() ? null : path.toString();
   }
 
-  /** Validation 예외 처리 */
+  /**
+   * Validation 예외 처리
+   *
+   * <p>로그에는 필드와 어긴 규칙의 이름(NotBlank 등)만 남긴다. 예외 메시지에는 보낸 값이 들어 있고, 검증 문구에도 값을 끼워 넣을 수 있다.
+   */
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ApiErrorResponse> handleValidationExceptions(
       MethodArgumentNotValidException ex) {
@@ -178,7 +181,11 @@ public class GlobalExceptionHandler {
                 })
             .collect(Collectors.toList());
 
-    log.error("Validation error: {} errors, details: {}", errorDetails.size(), errorDetails, ex);
+    log.warn(
+        "Validation error: {}",
+        ex.getBindingResult().getFieldErrors().stream()
+            .map(error -> error.getField() + "=" + error.getCode())
+            .collect(Collectors.joining(", ")));
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(ApiErrorResponse.of("입력값 검증에 실패했습니다.", errorDetails));
@@ -210,11 +217,15 @@ public class GlobalExceptionHandler {
                 ApiErrorResponse.ErrorDetails.builder().code("ACCESS_DENIED").build()));
   }
 
-  /** IllegalArgumentException 처리 */
+  /**
+   * IllegalArgumentException 처리
+   *
+   * <p>메시지에 보낸 값이 들어 있을 수 있어 로그에서 뺀다. 서버 오류로도 생기는 예외라 스택은 남긴다.
+   */
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(
       IllegalArgumentException ex, WebRequest request) {
-    log.error("Illegal argument: {}", ex.getMessage(), ex);
+    log.error("Illegal argument", new MessageOmittedException(ex));
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(
@@ -236,12 +247,15 @@ public class GlobalExceptionHandler {
                 ApiErrorResponse.ErrorDetails.builder().code("INVALID_STATE").build()));
   }
 
-  /** NoResourceFoundException 처리 요청한 리소스를 찾을 수 없을 때 발생 */
+  /**
+   * NoResourceFoundException 처리 요청한 리소스를 찾을 수 없을 때 발생
+   *
+   * <p>경로에 초대 토큰이 들어 있을 수 있어 로그에 싣지 않는다. 토큰을 가린 경로는 요청 로그에 있다.
+   */
   @ExceptionHandler(NoResourceFoundException.class)
   public ResponseEntity<ApiErrorResponse> handleNoResourceFoundException(
       NoResourceFoundException ex, HttpServletRequest request) {
-    log.error(
-        "Resource not found: path={}, method={}", request.getRequestURI(), request.getMethod(), ex);
+    log.warn("Resource not found: method={}", request.getMethod());
 
     String message = String.format("요청한 리소스를 찾을 수 없습니다: %s", request.getRequestURI());
 
@@ -273,5 +287,16 @@ public class GlobalExceptionHandler {
     return Arrays.asList(environment.getActiveProfiles()).contains("local")
         || Arrays.asList(environment.getActiveProfiles()).contains("dev")
         || Arrays.asList(environment.getActiveProfiles()).contains("test");
+  }
+
+  /** 로그에 남길 예외의 사본. 메시지 자리에 원래 예외의 종류를 넣고, 스택과 원인 예외는 그대로 옮긴다. */
+  private static final class MessageOmittedException extends RuntimeException {
+
+    private MessageOmittedException(Throwable original) {
+      super(
+          original.getClass().getName(),
+          original.getCause() == null ? null : new MessageOmittedException(original.getCause()));
+      setStackTrace(original.getStackTrace());
+    }
   }
 }
