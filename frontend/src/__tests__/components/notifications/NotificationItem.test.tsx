@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
+import { checkNotificationFamilyAction } from "@/actions/notification/check-notification-family-action";
 import { markNotificationReadAction } from "@/actions/notification/mark-notification-read-action";
 import { useAppRouter } from "@/lib/client/navigation";
 import { toast } from "sonner";
@@ -11,6 +12,9 @@ import type { Notification } from "@/types/actions/notification";
 jest.mock("@/actions/notification/mark-notification-read-action", () => ({
   markNotificationReadAction: jest.fn(),
 }));
+jest.mock("@/actions/notification/check-notification-family-action", () => ({
+  checkNotificationFamilyAction: jest.fn(),
+}));
 jest.mock("@/lib/client/navigation", () => ({ useAppRouter: jest.fn() }));
 jest.mock("@/lib/client/timezone-context", () => ({
   useTimeZone: () => ({ timezone: "Asia/Seoul" }),
@@ -19,6 +23,7 @@ jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 
 const mockPush = jest.fn();
 const mockMarkNotificationReadAction = jest.mocked(markNotificationReadAction);
+const mockCheckNotificationFamilyAction = jest.mocked(checkNotificationFamilyAction);
 const mockUseAppRouter = jest.mocked(useAppRouter);
 
 const createNotification = (overrides: Partial<Notification> = {}): Notification => ({
@@ -53,6 +58,7 @@ beforeEach(() => {
     success: true,
     data: createNotification({ isRead: true }),
   });
+  mockCheckNotificationFamilyAction.mockResolvedValue({ success: true, data: undefined });
 });
 
 describe("NotificationItem", () => {
@@ -110,9 +116,58 @@ describe("NotificationItem", () => {
 
     await userEvent.setup().click(screen.getByRole("button"));
 
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/budget"));
+    expect(mockCheckNotificationFamilyAction).toHaveBeenCalledWith("family-1");
     expect(mockMarkNotificationReadAction).not.toHaveBeenCalled();
-    expect(mockPush).toHaveBeenCalledWith("/budget");
   });
+
+  it("이미 읽은 알림의 가족을 확인하지 못하면 알리지 않고 예산 화면으로 이동한다", async () => {
+    mockCheckNotificationFamilyAction.mockRejectedValue(new Error("network"));
+    render(<NotificationItem notification={createNotification({ isRead: true })} />);
+
+    await userEvent.setup().click(screen.getByRole("button"));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/budget"));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("이미 읽은 알림의 가족 확인이 다른 이유로 거절되면 알리지 않고 예산 화면으로 이동한다", async () => {
+    mockCheckNotificationFamilyAction.mockResolvedValue({
+      success: false,
+      error: { code: ErrorCode.SESSION_EXPIRED, message: "세션이 만료되었습니다" },
+    });
+    render(<NotificationItem notification={createNotification({ isRead: true })} />);
+
+    await userEvent.setup().click(screen.getByRole("button"));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/budget"));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    "이동할 화면이 없는 알림도 가족이 다르면 읽음으로 바꾸지 않고 알린다 (읽음: %s)",
+    async (isRead) => {
+      const mismatch = {
+        success: false as const,
+        error: { code: ErrorCode.NOT_FAMILY_MEMBER, message: "가족이 다릅니다" },
+      };
+      mockMarkNotificationReadAction.mockResolvedValue(mismatch);
+      mockCheckNotificationFamilyAction.mockResolvedValue(mismatch);
+      const onRead = jest.fn();
+      render(
+        <NotificationItem
+          notification={createNotification({ type: "RECURRING_INCOME_CREATED", isRead })}
+          onRead={onRead}
+        />,
+      );
+
+      await userEvent.setup().click(screen.getByRole("button"));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("가족이 다릅니다"));
+      expect(onRead).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+    },
+  );
 
   it("읽음 처리와 화면 이동 대기 중에는 다시 누를 수 없다", async () => {
     let resolveRead: ((result: ActionResult<Notification>) => void) | undefined;
@@ -183,8 +238,8 @@ describe("NotificationItem", () => {
 
       await userEvent.setup().click(screen.getByRole("button"));
 
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/transactions?tab=recurring"));
       expect(mockMarkNotificationReadAction).not.toHaveBeenCalled();
-      expect(mockPush).toHaveBeenCalledWith("/transactions?tab=recurring");
     });
 
     it("읽음 처리에 실패해도 정기 등록 화면으로 이동한다", async () => {
