@@ -131,7 +131,7 @@ public class MonthlyGoalService {
    * 한 달 목표를 통째로 바꾼다.
    *
    * <p>READ COMMITTED 로 연다. 가족 권한 검사가 트랜잭션 안에서 먼저 읽어, REPEATABLE READ 면 가족 잠금 뒤에도 잠금 전 스냅샷의 목표를 읽기
-   * 때문이다. 가족 행을 잠근 뒤 지금 버전을 읽어 expectedVersion 과 비교한다.
+   * 때문이다. 가족 행을 잠근 뒤 지금 버전을 읽어 expectedVersion 과 비교하고, 카테고리를 DB 에서 확인한다.
    *
    * @throws BusinessException 달이 한국 시간 이번 달도 다음 달도 아니면 MG002, 버전이 다르면 MG001(data 에 지금 목표), 새로 넣거나
    *     값을 고칠 카테고리가 예산 제외면 MG003
@@ -223,7 +223,7 @@ public class MonthlyGoalService {
               CustomUuid categoryUuid = item.categoryUuid();
               if (!item.sameAs(existingByCategory.get(categoryUuid))) {
                 CategoryResponse category =
-                    categoryService.validateAndFindCached(
+                    categoryService.validateAndFindAfterFamilyLock(
                         familyUuid, categoryUuid, CategoryType.EXPENSE);
                 if (category.isExcludeFromBudget()) {
                   throw new BusinessException(ErrorCode.MONTHLY_GOAL_CATEGORY_EXCLUDED)

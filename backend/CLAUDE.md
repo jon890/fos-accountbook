@@ -106,7 +106,7 @@ docker compose -f docker/compose.yml up -d
 컨트롤러는 `@LoginUser LoginUserDto` 로 로그인 사용자를 받는다.
 서비스 메서드에 `@ValidateFamilyAccess` 를 붙이고 인자에 `@UserUuid`, `@FamilyUuid` 를 붙이면 AOP 가 가족 구성원인지 확인한다.
 
-거래나 반복 설정을 등록하고 고치는 메서드에는 `@ValidateFamilyAccess` 를 쓰지 않는다. 트랜잭션의 첫 조회로 가족 행을 잠근 뒤 `FamilyValidationService` 를 직접 부른다. 까닭은 `CategoryService.validateAndFindAfterFamilyLock` 의 주석에 있다.
+거래, 반복 설정, 예산 항목을 등록하고 고치는 메서드와 카테고리를 고치고 지우는 메서드에는 `@ValidateFamilyAccess` 를 쓰지 않는다. 트랜잭션의 첫 조회로 가족 행을 잠근 뒤 `FamilyValidationService` 를 직접 부른다. 까닭은 `CategoryService.validateAndFindAfterFamilyLock` 의 주석에 있다.
 
 Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-tokens` 는 가족 리소스 URL 에 `familyUuid` 를 넣는 규칙의 예외다.
 

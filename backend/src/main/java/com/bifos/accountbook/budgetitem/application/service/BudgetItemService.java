@@ -8,8 +8,10 @@ import com.bifos.accountbook.budgetitem.domain.repository.BudgetItemRepository;
 import com.bifos.accountbook.category.application.service.CategoryService;
 import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.family.application.access.FamilyUuid;
+import com.bifos.accountbook.family.application.access.FamilyValidationService;
 import com.bifos.accountbook.family.application.access.UserUuid;
 import com.bifos.accountbook.family.application.access.ValidateFamilyAccess;
+import com.bifos.accountbook.family.domain.repository.FamilyRepository;
 import com.bifos.accountbook.shared.exception.BusinessException;
 import com.bifos.accountbook.shared.exception.ErrorCode;
 import com.bifos.accountbook.shared.value.CustomUuid;
@@ -35,6 +37,8 @@ public class BudgetItemService {
 
   private final BudgetItemRepository budgetItemRepository;
   private final CategoryService categoryService;
+  private final FamilyRepository familyRepository;
+  private final FamilyValidationService familyValidationService;
 
   @ValidateFamilyAccess
   public List<BudgetItemResponse> getBudgetItems(
@@ -50,10 +54,11 @@ public class BudgetItemService {
         .toList();
   }
 
-  @ValidateFamilyAccess
   @Transactional
   public BudgetItemResponse createBudgetItem(
-      @UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, BudgetItemRequest request) {
+      CustomUuid userUuid, CustomUuid familyUuid, BudgetItemRequest request) {
+    lockFamilyForMember(userUuid, familyUuid);
+
     if (budgetItemRepository.countActiveByFamilyUuid(familyUuid) >= MAX_ACTIVE_ITEMS) {
       throw new BusinessException(ErrorCode.BUDGET_ITEM_LIMIT_EXCEEDED);
     }
@@ -78,13 +83,14 @@ public class BudgetItemService {
     return BudgetItemResponse.from(item, toValues(categoryUuids));
   }
 
-  @ValidateFamilyAccess
   @Transactional
   public BudgetItemResponse updateBudgetItem(
-      @UserUuid CustomUuid userUuid,
-      @FamilyUuid CustomUuid familyUuid,
+      CustomUuid userUuid,
+      CustomUuid familyUuid,
       CustomUuid budgetItemUuid,
       BudgetItemRequest request) {
+    lockFamilyForMember(userUuid, familyUuid);
+
     BudgetItem item = findActiveItem(familyUuid, budgetItemUuid);
 
     String name = normalizeName(request.getName());
@@ -121,6 +127,16 @@ public class BudgetItemService {
     budgetItemRepository.deleteCategoriesByCategoryUuid(categoryUuid);
   }
 
+  /**
+   * 가족 잠금은 트랜잭션의 첫 조회여야 카테고리 삭제의 커밋을 본다 ({@link CategoryService#validateAndFindAfterFamilyLock}).
+   * 그래서 먼저 조회하는 @ValidateFamilyAccess 를 쓰지 않는다.
+   */
+  private void lockFamilyForMember(CustomUuid userUuid, CustomUuid familyUuid) {
+    var family = familyRepository.lockActiveByUuid(familyUuid);
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    family.orElseThrow(() -> new BusinessException(ErrorCode.FAMILY_NOT_FOUND));
+  }
+
   /** 앞뒤 공백을 뺀 이름이 비었거나 30자를 넘으면 거부한다. */
   private String normalizeName(String rawName) {
     String name = rawName.trim();
@@ -150,7 +166,8 @@ public class BudgetItemService {
       categoryUuids.add(CustomUuid.from(raw));
     }
     for (CustomUuid categoryUuid : categoryUuids) {
-      categoryService.validateAndFindCached(familyUuid, categoryUuid, CategoryType.EXPENSE);
+      categoryService.validateAndFindAfterFamilyLock(
+          familyUuid, categoryUuid, CategoryType.EXPENSE);
     }
     return categoryUuids;
   }
@@ -178,7 +195,7 @@ public class BudgetItemService {
     try {
       budgetItemRepository.saveCategories(rows);
     } catch (DataIntegrityViolationException e) {
-      // 동시 요청이 같은 카테고리를 먼저 넣은 경우
+      // 가족 잠금으로 겹치지 않지만, 유일 키에 걸리면 같은 충돌로 답한다
       throw new BusinessException(ErrorCode.BUDGET_ITEM_CATEGORY_CONFLICT);
     }
   }
