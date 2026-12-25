@@ -111,10 +111,11 @@ public class BudgetItemService {
     return BudgetItemResponse.from(saved, toValues(categoryUuids));
   }
 
-  @ValidateFamilyAccess
   @Transactional
   public void deleteBudgetItem(
-      @UserUuid CustomUuid userUuid, @FamilyUuid CustomUuid familyUuid, CustomUuid budgetItemUuid) {
+      CustomUuid userUuid, CustomUuid familyUuid, CustomUuid budgetItemUuid) {
+    lockFamilyForMember(userUuid, familyUuid);
+
     BudgetItem item = findActiveItem(familyUuid, budgetItemUuid);
     item.delete();
     budgetItemRepository.save(item);
@@ -128,8 +129,8 @@ public class BudgetItemService {
   }
 
   /**
-   * 가족 잠금은 트랜잭션의 첫 조회여야 카테고리 삭제의 커밋을 본다 ({@link CategoryService#validateAndFindAfterFamilyLock}).
-   * 그래서 먼저 조회하는 @ValidateFamilyAccess 를 쓰지 않는다.
+   * 가족 잠금은 트랜잭션의 첫 조회여야 카테고리나 항목 삭제의 커밋을 본다 ({@link
+   * CategoryService#validateAndFindAfterFamilyLock}). 그래서 먼저 조회하는 @ValidateFamilyAccess 를 쓰지 않는다.
    */
   private void lockFamilyForMember(CustomUuid userUuid, CustomUuid familyUuid) {
     var family = familyRepository.lockActiveByUuid(familyUuid);
