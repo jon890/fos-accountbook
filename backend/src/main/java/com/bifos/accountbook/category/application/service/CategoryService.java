@@ -129,38 +129,6 @@ public class CategoryService {
   }
 
   /**
-   * UUID로 단일 카테고리 조회 + 가족 소속 검증 (캐시 활용)
-   *
-   * <p>findByUuidCached()와 동일하지만, 조회한 카테고리가 해당 가족에 속하는지 추가 검증합니다. ExpenseService, IncomeService에서
-   * 중복되는 검증 로직을 제거하기 위해 추가되었습니다.
-   *
-   * @param familyUuid 가족 UUID (캐시 키)
-   * @param categoryUuid 조회할 카테고리 UUID (필터링)
-   * @return 카테고리 응답 (없거나 가족에 속하지 않으면 예외)
-   * @throws BusinessException 카테고리가 해당 가족에 속하지 않는 경우
-   */
-  public CategoryResponse validateAndFindCached(CustomUuid familyUuid, CustomUuid categoryUuid) {
-    CategoryResponse category = findByUuidCached(familyUuid, categoryUuid);
-
-    // 카테고리가 해당 가족의 것인지 확인
-    if (!category.getFamilyUuid().equals(familyUuid.getValue())) {
-      throw new BusinessException(ErrorCode.ACCESS_DENIED, "해당 가족의 카테고리가 아닙니다")
-          .addParameter("categoryFamilyUuid", category.getFamilyUuid())
-          .addParameter("requestFamilyUuid", familyUuid.getValue());
-    }
-
-    return category;
-  }
-
-  /** UUID로 카테고리를 조회하고 가족 소속 및 거래 종류를 검증한다. */
-  public CategoryResponse validateAndFindCached(
-      CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
-    CategoryResponse category = validateAndFindCached(familyUuid, categoryUuid);
-    validateType(category.getType(), expectedType);
-    return category;
-  }
-
-  /**
    * 가족의 카테고리 Entity 목록 조회 (캐시 활용)
    *
    * <p>Repository에서 캐시된 Entity를 직접 반환합니다. IncomeService, ExpenseService에서 CategoryInfo 변환을 위해
@@ -202,30 +170,17 @@ public class CategoryService {
   /**
    * 카테고리 수정
    *
-   * <p>커밋 뒤 해당 가족의 캐시를 무효화합니다.
+   * <p>저장이 상태까지 모든 칸을 덮어쓰므로, 삭제와 겹쳐 지운 카테고리를 되살리지 않게 가족 행을 먼저 잠근다. 커밋 뒤 해당 가족의 캐시를 무효화합니다.
    */
-  @ValidateFamilyAccess
   @Transactional
   public CategoryResponse updateCategory(
-      @UserUuid CustomUuid userUuid,
-      @FamilyUuid CustomUuid familyUuid,
+      CustomUuid userUuid,
+      CustomUuid familyUuid,
       String categoryUuid,
       UpdateCategoryRequest request) {
-    CustomUuid categoryCustomUuid = CustomUuid.from(categoryUuid);
+    lockFamilyForMember(userUuid, familyUuid);
 
-    Category category =
-        categoryRepository
-            .findActiveByUuid(categoryCustomUuid)
-            .orElseThrow(
-                () ->
-                    new BusinessException(ErrorCode.CATEGORY_NOT_FOUND)
-                        .addParameter("categoryUuid", categoryCustomUuid.getValue()));
-
-    // 카테고리가 해당 가족에 속하는지 확인
-    if (!category.getFamilyUuid().equals(familyUuid)) {
-      throw new BusinessException(ErrorCode.ACCESS_DENIED)
-          .addParameter("categoryUuid", categoryUuid);
-    }
+    Category category = findActiveCategory(familyUuid, CustomUuid.from(categoryUuid));
 
     // 이름 변경 시 중복 확인
     if (request.getName() != null && !request.getName().equals(category.getName())) {
@@ -266,9 +221,7 @@ public class CategoryService {
    */
   @Transactional
   public void deleteCategory(CustomUuid userUuid, CustomUuid familyUuid, String categoryUuid) {
-    var family = familyRepository.lockActiveByUuid(familyUuid);
-    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
-    family.orElseThrow(() -> new BusinessException(ErrorCode.FAMILY_NOT_FOUND));
+    lockFamilyForMember(userUuid, familyUuid);
 
     Category category = findActiveCategory(familyUuid, CustomUuid.from(categoryUuid));
 
@@ -306,6 +259,13 @@ public class CategoryService {
     log.info("Deleted category: {} by user: {}", categoryUuid, userUuid);
   }
 
+  /** 가족 잠금은 트랜잭션의 첫 조회다. 먼저 조회하는 @ValidateFamilyAccess 를 함께 쓰지 않는다. */
+  private void lockFamilyForMember(CustomUuid userUuid, CustomUuid familyUuid) {
+    var family = familyRepository.lockActiveByUuid(familyUuid);
+    familyValidationService.validateFamilyAccess(userUuid, familyUuid);
+    family.orElseThrow(() -> new BusinessException(ErrorCode.FAMILY_NOT_FOUND));
+  }
+
   /** 저장 트랜잭션에서 가족의 활성 카테고리와 거래 종류를 DB에서 확인한다. */
   public void validateActiveCategory(
       CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
@@ -313,10 +273,11 @@ public class CategoryService {
   }
 
   /**
-   * 거래를 저장하는 트랜잭션에서 카테고리가 살아 있는지 캐시가 아닌 DB 에서 확인한다. 거절 오류는 {@link #validateAndFindCached} 와 같다.
+   * 카테고리를 가리키는 값을 저장하는 트랜잭션에서 카테고리가 살아 있는지 캐시가 아닌 DB 에서 확인한다. 없거나 지웠거나 다른 가족의 카테고리면
+   * CATEGORY_NOT_FOUND 다.
    *
    * <p>호출하는 쪽은 트랜잭션의 첫 조회로 가족 행을 잠가야 한다. 잠그기 전에 다른 조회를 하면 MySQL 의 REPEATABLE READ 스냅샷이 그때로 고정되어,
-   * 잠금을 기다리는 동안 커밋된 카테고리 삭제를 보지 못한다.
+   * 잠금을 기다리는 동안 커밋된 카테고리 삭제를 보지 못한다. READ COMMITTED 트랜잭션은 조회마다 새로 읽으므로 이 확인보다 먼저 잠그기만 하면 된다.
    */
   public CategoryResponse validateAndFindAfterFamilyLock(
       CustomUuid familyUuid, CustomUuid categoryUuid, CategoryType expectedType) {
