@@ -64,7 +64,7 @@ src/app → src/actions → src/services → src/lib/server/api → 백엔드
 | B. 여러 가족 | 설정처럼 내가 속한 여러 가족을 다룰 때 | `assertFamilyAccess(familyUuid)` 로 내가 속한 가족인지 확인한다 |
 | C. 항목의 소유 | 항목의 UUID 만 받고 백엔드가 고른 가족의 것인지 보지 않을 때 | 고른 가족의 목록에 그 항목이 있는지 확인한다. 초대 링크 취소가 쓴다 |
 
-등록과 수정, 초대 링크의 생성과 목록 조회는 패턴 A 가운데서도 화면이 보던 가족을 받아 `requireScreenFamily()` 로 대조한다. 이유와 대조하지 않는 곳은 [가족 전환 설계](../../docs/features/family-switch-race/design.md#저장할-때-화면의-가족을-대조한다) 에 있다.
+등록과 수정, 초대 링크의 생성과 목록 조회, 알림 열기는 패턴 A 가운데서도 화면이 보던 가족을 받아 `requireScreenFamily()` 로 대조한다. 이유와 대조하지 않는 곳은 [가족 전환 설계](../../docs/features/family-switch-race/design.md#저장할-때-화면의-가족을-대조한다) 에 있다.
 
 수입 목록과 카테고리 목록 조회는 인자로 받은 가족을 비교하지 않고 그대로 쓴다. 이때 구성원인지는 백엔드가 확인한다.
 

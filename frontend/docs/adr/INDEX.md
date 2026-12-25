@@ -35,7 +35,7 @@
 
 여기에는 기술이나 구조를 고른 기록만 둔다. 화면, 동작, 권한, 코드 작성 규칙만 적은 기록은 2026-12-25 에 지우고, 지금도 필요한 규칙과 이유를 아래 자리로 옮겼다.
 
-지운 본문은 [커밋 2a55a437](https://github.com/jon890/fos-accountbook/tree/2a55a4372715c5baa4ce4e3c5c203bdfc437abc7/frontend/docs/adr) 에서 볼 수 있다. F04 와 F38 에서 덜어 낸 규칙도 같은 커밋에 있다. 지운 번호는 다시 쓰지 않는다.
+지운 본문은 [커밋 2a55a437](https://github.com/jon890/fos-accountbook/tree/2a55a4372715c5baa4ce4e3c5c203bdfc437abc7/frontend/docs/adr) 에서 볼 수 있다. F04 와 F38 에서 덜어 낸 규칙도 같은 커밋에 있다. F44 는 그 뒤에 알림 규칙이 더해져 마지막 본문이 [커밋 7a9b058](https://github.com/jon890/fos-accountbook/blob/7a9b058/frontend/docs/adr/ADR-F44-screen-family-check.md) 에 있다. 지운 번호는 다시 쓰지 않는다.
 
 | 지운 번호 | 결정 | 옮긴 자리 |
 | --- | --- | --- |
