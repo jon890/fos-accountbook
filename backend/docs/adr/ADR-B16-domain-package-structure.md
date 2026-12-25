@@ -1,5 +1,7 @@
 # ADR-B16: 도메인 기반 패키지 리팩토링 (2026-04-05)
 
+**현재 규칙의 원본**: 도메인 목록과 파일을 둘 자리는 [코드 구조](../code-architecture.md)
+
 **결정**: 레이어 중심 패키지 구조(`presentation/application/domain/infra`)를 도메인 중심 구조(`expense/`, `category/` 등)로 전환한다. 각 도메인 패키지 내에 레이어 구조를 유지한다.
 
 **이유**:
@@ -7,34 +9,6 @@
 - 도메인이 10개로 증가하면서 하나의 기능을 수정하려면 4개 레이어 패키지를 넘나들어야 함 → 코드 탐색 비용 증가
 - 도메인별 응집도를 높여 "이 패키지만 보면 전체 흐름을 파악할 수 있는" 구조 지향
 - 향후 MSA 전환 시 도메인 패키지를 그대로 독립 모듈로 추출 가능한 구조적 기반 마련
-
-**구조**:
-
-```
-com.bifos.accountbook
-├── shared/       공통 (CustomUuid, ErrorCode, Auth, AOP, 공통 DTO)
-├── expense/      지출 (presentation/application/domain/infra)
-├── income/       수입
-├── category/     카테고리
-├── family/       가족, 멤버십
-├── recurring/    반복 지출, 스케줄러
-├── invitation/   초대
-├── notification/ 알림, 예산 알림
-├── dashboard/    대시보드 (read model)
-├── user/         사용자, 인증, 프로필
-└── config/       Spring 설정 (최상위 유지)
-```
-
-**핵심 배치 규칙**:
-
-| 구성 요소               | 배치                        |
-| ----------------------- | --------------------------- |
-| Status enum + Converter | 해당 도메인의 `domain/`     |
-| 이벤트 클래스           | 발행자 도메인               |
-| 이벤트 리스너           | 구독자 도메인               |
-| CategoryInfo DTO        | `category/application/dto/` |
-| FamilyValidationService | `family/application/access/` (2026-10-02 이동, #419) |
-| CodeEnum, CustomUuid    | `shared/value/`             |
 
 **전략**: Big Bang (1 PR). import 경로만 변경, 로직 변경 없음. 테스트도 동일 구조로 이동.
 

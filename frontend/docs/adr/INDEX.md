@@ -1,7 +1,7 @@
 # ADR 목록 (프론트엔드)
 
 프론트엔드 결정은 여기, 백엔드는 `backend/docs/adr/INDEX.md`, 저장소 전체는 `docs/adr/INDEX.md` 가 소유한다.
-새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다([ADR-M02](../../../docs/adr/ADR-M02-individual-adr-files.md)).
+새 결정은 파일 하나를 만들고 아래 표에 한 줄을 더한다([기록을 두는 방법](../../../docs/adr/INDEX.md#기록을-두는-방법)).
 
 | 번호 | 결정 | 상태 |
 | --- | --- | --- |
