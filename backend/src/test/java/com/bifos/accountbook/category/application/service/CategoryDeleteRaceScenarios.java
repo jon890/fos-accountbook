@@ -3,8 +3,12 @@ package com.bifos.accountbook.category.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.bifos.accountbook.budgetitem.application.dto.BudgetItemRequest;
+import com.bifos.accountbook.budgetitem.application.service.BudgetItemService;
+import com.bifos.accountbook.category.application.dto.UpdateCategoryRequest;
 import com.bifos.accountbook.category.domain.entity.Category;
 import com.bifos.accountbook.category.domain.repository.CategoryRepository;
+import com.bifos.accountbook.category.domain.value.CategoryStatus;
 import com.bifos.accountbook.category.domain.value.CategoryType;
 import com.bifos.accountbook.expense.application.dto.CreateExpenseRequest;
 import com.bifos.accountbook.expense.application.dto.UpdateExpenseRequest;
@@ -14,6 +18,9 @@ import com.bifos.accountbook.family.application.service.FamilyService;
 import com.bifos.accountbook.income.application.dto.CreateIncomeRequest;
 import com.bifos.accountbook.income.application.dto.UpdateIncomeRequest;
 import com.bifos.accountbook.income.application.service.IncomeService;
+import com.bifos.accountbook.monthlygoal.application.dto.MonthlyGoalResponse;
+import com.bifos.accountbook.monthlygoal.application.dto.ReplaceMonthlyGoalRequest;
+import com.bifos.accountbook.monthlygoal.application.service.MonthlyGoalService;
 import com.bifos.accountbook.recurring.application.dto.RecurringExpenseDto;
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseGenerator;
 import com.bifos.accountbook.recurring.application.service.RecurringExpenseService;
@@ -29,18 +36,23 @@ import com.bifos.accountbook.user.domain.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -66,6 +78,8 @@ abstract class CategoryDeleteRaceScenarios {
   @Autowired private RecurringExpenseService recurringExpenseService;
   @Autowired private RecurringExpenseGenerator recurringExpenseGenerator;
   @Autowired private RecurringIncomeService recurringIncomeService;
+  @Autowired private BudgetItemService budgetItemService;
+  @Autowired private MonthlyGoalService monthlyGoalService;
   @Autowired private TransactionTemplate transactionTemplate;
   @Autowired protected JdbcTemplate jdbcTemplate;
 
@@ -314,16 +328,126 @@ abstract class CategoryDeleteRaceScenarios {
     assertRejected(catchThrowable(() -> registerRecurringExpense(otherExpense)));
   }
 
-  /** 카테고리를 지우고 커밋하기 전에 다른 스레드에서 쓰기를 시작한다. 쓰기가 던진 예외를 돌려주고, 성공했으면 null 이다. */
+  @Test
+  @DisplayName("카테고리 삭제가 수정이 커밋하기 전에 시작해도 지운 카테고리가 되살아나지 않는다")
+  void deleteDuringCategoryUpdate() throws Exception {
+    try (var executor = Executors.newSingleThreadExecutor()) {
+      Future<Throwable> deletion =
+          transactionTemplate.execute(
+              tx -> {
+                renameCategory();
+                Future<Throwable> future =
+                    executor.submit(
+                        () ->
+                            catchThrowable(
+                                () ->
+                                    categoryService.deleteCategory(
+                                        ownerUuid, familyUuid, expenseCategory.getValue())));
+                waitForOverlap(future);
+                return future;
+              });
+      assertThat(deletion.get(10, TimeUnit.SECONDS)).isNull();
+    }
+    assertCategoryDeleted();
+  }
+
+  @Test
+  @DisplayName("카테고리 수정이 그 카테고리 삭제와 겹치면 CATEGORY_NOT_FOUND 로 거절한다")
+  void updateCategoryDuringDelete() throws Exception {
+    assertRejected(deleteWhile(expenseCategory, this::renameCategory));
+    assertCategoryDeleted();
+  }
+
+  @Test
+  @DisplayName("예산 항목 등록이 카테고리 삭제와 겹치면 CATEGORY_NOT_FOUND 로 거절하고 항목을 남기지 않는다")
+  void createBudgetItem() throws Exception {
+    Throwable failure = deleteWhile(expenseCategory, () -> registerBudgetItem(expenseCategory));
+
+    assertThat(countIn("budget_item_categories", expenseCategory)).isZero();
+    assertRejected(failure);
+    assertThat(budgetItemService.getBudgetItems(ownerUuid, familyUuid)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("예산 항목 수정이 새로 넣을 카테고리 삭제와 겹치면 CATEGORY_NOT_FOUND 로 거절하고 항목을 그대로 둔다")
+  void changeBudgetItemCategory() throws Exception {
+    CustomUuid original = defaultCategory(CategoryType.EXPENSE);
+    CustomUuid item = registerBudgetItem(original);
+
+    Throwable failure =
+        deleteWhile(
+            expenseCategory,
+            () ->
+                budgetItemService.updateBudgetItem(
+                    ownerUuid,
+                    familyUuid,
+                    item,
+                    budgetItemRequest(NEW_AMOUNT, original, expenseCategory)));
+
+    assertThat(countIn("budget_item_categories", expenseCategory)).isZero();
+    assertRejected(failure);
+    assertThat(budgetItemService.getBudgetItems(ownerUuid, familyUuid))
+        .singleElement()
+        .satisfies(
+            found -> {
+              assertThat(found.getMonthlyLimit()).isEqualByComparingTo(AMOUNT);
+              assertThat(found.getCategoryUuids()).containsExactly(original.getValue());
+            });
+  }
+
+  @Test
+  @DisplayName("월 목표 저장이 새로 넣을 카테고리 삭제와 겹치면 CATEGORY_NOT_FOUND 로 거절하고 목표를 남기지 않는다")
+  void createMonthlyGoal() throws Exception {
+    Throwable failure = deleteWhile(expenseCategory, () -> saveMonthlyGoal(0, AMOUNT));
+
+    assertThat(countIn("monthly_goal_items", expenseCategory)).isZero();
+    assertRejected(failure);
+    assertThat(savedGoal().getVersion()).isZero();
+  }
+
+  @Test
+  @DisplayName("월 목표의 금액 변경이 그 카테고리 삭제와 겹치면 CATEGORY_NOT_FOUND 로 거절하고 옛 목표를 둔다")
+  void changeMonthlyGoalAmount() throws Exception {
+    saveMonthlyGoal(0, AMOUNT);
+
+    Throwable failure = deleteWhile(expenseCategory, () -> saveMonthlyGoal(1, NEW_AMOUNT));
+
+    assertGoal(1, AMOUNT);
+    assertRejected(failure);
+  }
+
+  @Test
+  @DisplayName("월 목표에서 그대로 둔 항목은 그 카테고리 삭제와 겹쳐도 보존한다")
+  void keepUnchangedMonthlyGoalItem() throws Exception {
+    saveMonthlyGoal(0, AMOUNT);
+
+    assertThat(deleteWhile(expenseCategory, () -> saveMonthlyGoal(1, AMOUNT))).isNull();
+    assertGoal(2, AMOUNT);
+  }
+
+  /**
+   * 카테고리를 지우고 커밋하기 전에 다른 스레드에서 쓰기를 시작한다. 쓰기가 던진 예외를 돌려주고, 성공했으면 null 이다.
+   *
+   * <p>삭제가 커밋한 뒤 캐시를 비우기 전에 쓰기가 끝나게 해, 캐시에 남은 지운 카테고리를 쓰는지도 본다.
+   */
   private Throwable deleteWhile(CustomUuid categoryUuid, ThrowingCallable write) throws Exception {
     try (var executor = Executors.newSingleThreadExecutor()) {
       Future<Throwable> pending =
           transactionTemplate.execute(
               tx -> {
+                AtomicReference<Future<Throwable>> started = new AtomicReference<>();
+                // 서비스보다 먼저 등록해 캐시를 비우는 afterCommit 보다 먼저 불린다
+                TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                      @Override
+                      public void afterCommit() {
+                        waitForOverlap(started.get());
+                      }
+                    });
                 categoryService.deleteCategory(ownerUuid, familyUuid, categoryUuid.getValue());
-                Future<Throwable> future = executor.submit(() -> catchThrowable(write));
-                waitForOverlap(future);
-                return future;
+                started.set(executor.submit(() -> catchThrowable(write)));
+                waitForOverlap(started.get());
+                return started.get();
               });
       return pending.get(10, TimeUnit.SECONDS);
     }
@@ -391,6 +515,58 @@ abstract class CategoryDeleteRaceScenarios {
                 .type(type)
                 .build())
         .getUuid();
+  }
+
+  private void renameCategory() {
+    categoryService.updateCategory(
+        ownerUuid,
+        familyUuid,
+        expenseCategory.getValue(),
+        new UpdateCategoryRequest("새 이름", null, null, null));
+  }
+
+  private void assertCategoryDeleted() {
+    assertThat(categoryRepository.findByUuid(expenseCategory).orElseThrow().getStatus())
+        .isEqualTo(CategoryStatus.DELETED);
+  }
+
+  private CustomUuid registerBudgetItem(CustomUuid categoryUuid) {
+    return CustomUuid.from(
+        budgetItemService
+            .createBudgetItem(ownerUuid, familyUuid, budgetItemRequest(AMOUNT, categoryUuid))
+            .getUuid());
+  }
+
+  private static BudgetItemRequest budgetItemRequest(BigDecimal limit, CustomUuid... categories) {
+    return new BudgetItemRequest(
+        "경합", limit, List.of(categories).stream().map(CustomUuid::getValue).toList());
+  }
+
+  private void saveMonthlyGoal(int expectedVersion, BigDecimal amount) {
+    monthlyGoalService.replaceMonthlyGoal(
+        ownerUuid,
+        familyUuid,
+        YearMonth.now(BusinessTime.ZONE),
+        new ReplaceMonthlyGoalRequest(
+            expectedVersion,
+            List.of(new ReplaceMonthlyGoalRequest.Item(expenseCategory.getValue(), amount, "경합"))));
+  }
+
+  private MonthlyGoalResponse savedGoal() {
+    return monthlyGoalService.getMonthlyGoal(
+        ownerUuid, familyUuid, YearMonth.now(BusinessTime.ZONE));
+  }
+
+  private void assertGoal(int version, BigDecimal amount) {
+    MonthlyGoalResponse goal = savedGoal();
+    assertThat(goal.getVersion()).isEqualTo(version);
+    assertThat(goal.getItems())
+        .singleElement()
+        .satisfies(
+            item -> {
+              assertThat(item.getCategoryUuid()).isEqualTo(expenseCategory.getValue());
+              assertThat(item.getAmount()).isEqualByComparingTo(amount);
+            });
   }
 
   private CustomUuid registerExpense(CustomUuid categoryUuid) {
