@@ -48,7 +48,7 @@ export async function getSelectedFamilyUuid(): Promise<string | null> {
 }
 
 /**
- * Multi-family 패턴 권한 검증 (ADR-F25 패턴 B).
+ * Multi-family 패턴 권한 검증 (가족 권한 확인 패턴 B, docs/code-architecture.md).
  * 사용자가 해당 family 의 member 인지 확인. 미소속 시 entityNotFound throw.
  *
  * Single-family Action 은 `getSelectedFamilyUuid()` 비교로 충분 — 본 helper 는

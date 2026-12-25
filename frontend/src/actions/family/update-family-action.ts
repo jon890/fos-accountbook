@@ -30,7 +30,7 @@ export async function updateFamilyAction(
       );
     }
 
-    await assertFamilyAccess(familyUuid); // ADR-F25 패턴 B: Multi-family 권한 검증
+    await assertFamilyAccess(familyUuid); // 가족 권한 확인 패턴 B(docs/code-architecture.md): 내가 속한 가족인지 본다
 
     const family = await updateFamily(familyUuid, data);
 

@@ -19,7 +19,7 @@ export function publishScreenFamily(familyUuid: string | null) {
 }
 
 /**
- * 이 탭의 화면이 보이고 있는 가족. 저장할 때 함께 보내 서버가 지금 고른 가족과 대조하게 한다 (ADR-F44).
+ * 이 탭의 화면이 보이고 있는 가족. 저장할 때 함께 보내 서버가 지금 고른 가족과 대조하게 한다 (저장소 루트의 docs/features/family-switch-race/design.md).
  * 세션이나 쿠키는 다른 탭이 바꾸면 화면보다 먼저 바뀌므로 화면의 가족으로 쓸 수 없다.
  */
 export function useScreenFamily(): string | null {

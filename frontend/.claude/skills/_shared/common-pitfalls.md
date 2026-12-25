@@ -15,8 +15,10 @@
 |---|---|---|
 | markdown/task 문서 작성 | CODE-3 | `pnpm lint:md` |
 | 색 토큰 / Tailwind 스타일 | CODE-1, CODE-2 | — |
-| Server Action 작성 | CLAUDE.md [ADR-F25](../../../docs/adr/ADR-F25-server-action-authorization.md), [ADR-F06](../../../docs/adr/ADR-F06-zod-runtime-validation.md) 참조 | — |
+| Server Action 작성 | CLAUDE.md, [가족 권한 확인](../../../docs/code-architecture.md#가족-권한-확인), [ADR-F06](../../../docs/adr/ADR-F06-zod-runtime-validation.md) 참조 | — |
 | App Router 경계 / 컴포넌트 | CODE-4, CODE-5, CODE-6 | — |
+| 드롭다운 메뉴에서 Server Action 호출 | CODE-7 | — |
+| 주소 값으로 시작하는 입력과 필터 | CODE-8 | `pnpm lint` |
 
 ---
 
@@ -74,6 +76,24 @@ revalidatePath 누락
 - **Good**: 데이터를 변경하는 모든 Server Action 끝에 `revalidatePath` 호출.
 - **검출**: `grep -rn 'revalidatePath' src/actions/` — write action 수 대비 revalidatePath 호출 수 점검.
 - **Why**: Next.js App Router 캐시가 갱신되지 않아 사용자에게 이전 데이터가 노출된다.
+
+### CODE-7 · trigger: dropdown-action · auto-gate: —
+
+`DropdownMenuItem` 안에서 form submit 금지
+
+- **증상**: `DropdownMenuItem` 안의 `<form action>` 이 제출되지 않는다. 로그아웃 버튼이 이 구조라 늘 동작하지 않았다.
+- **Good**: `onSelect` 에서 `event.preventDefault()` 로 자동 닫힘을 막고 Server Action 을 직접 부른다. 예시는 `src/components/layout/Header.tsx` 의 로그아웃이다.
+- **Why**: 항목을 누르면 Radix 가 메뉴를 닫으며 Portal 을 없앤다. form 이 제출되기 전에 DOM 에서 사라진다.
+- **쓰지 않는 방법**: form 을 메뉴 밖으로 빼면 항목 배치가 깨지고 닫힘과 제출의 순서를 다시 맞춰야 한다. `setTimeout` 으로 닫힘을 늦추면 타이밍에 기대게 된다.
+
+### CODE-8 · trigger: search-params-input · auto-gate: eslint
+
+주소 값을 따라가는 입력은 effect 가 아니라 draft 로 만든다
+
+- **증상**: 주소가 바뀔 때 입력을 맞추려고 `useEffect` 안에서 `setState` 를 부른다. `react-hooks/set-state-in-effect` 오류가 나고 렌더가 연달아 일어난다.
+- **Good**: 사용자가 고친 값만 draft 상태에 두고 `draft ?? 주소 값` 을 보인다. 주소에 반영한 뒤 draft 를 `null` 로 되돌린다. 예시는 `transactions/_components/AmountRangeFilter.tsx` 다. props 를 따라갈 때도 같다.
+- **예외**: 창이 열릴 때 조회를 시작하는 로딩 표시처럼 파생 값으로 바꿀 수 없으면 그 줄만 `eslint-disable-next-line` 으로 허용한다. 예시는 `AddTransactionDialog.tsx` 의 카테고리 조회다.
+- **쓰지 않는 방법**: 입력마다 `router.replace` 를 부르면 글자마다 화면 이동이 일어난다. 주소를 `key` 로 주어 다시 마운트하면 팝오버의 열림 같은 다른 상태까지 사라진다.
 
 ---
 

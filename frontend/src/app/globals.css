@@ -4,7 +4,11 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  /* ── brand toss blue (h=257) ────────────────── */
+  /* ── brand toss blue (h=257) ──────────────────
+   * hue 를 바꾸려면 이 토큰만으로는 모자란다. 아래 brand 그림자와 그라디언트, .app-background,
+   * 다크의 --primary 와 --ring 은 이 토큰을 참조하지 않고 257 을 직접 적는다. 빠뜨리면 그 자리만 이전 색으로 남는다.
+   * lib/utils/brand.ts 의 hex 도 함께 바꾼다. 카테고리 home 톤(188)은 brand 와 별개라 그대로 둔다.
+   */
   --color-brand-tint: oklch(0.975 0.030 257); /* Hero fade 배경 (brand-50 보다 채도 약간 높음) */
   --color-brand-50:  oklch(0.975 0.020 257);
   --color-brand-100: oklch(0.945 0.048 257);
@@ -22,6 +26,14 @@
   --color-income:  oklch(0.610 0.150 152);
   --color-expense: oklch(0.620 0.180 25);
   --color-warning: oklch(0.760 0.150 78);
+  /* 강조 배경 위 글자 색. hue 는 짝이 되는 배경과 같다.
+   * 강조 배경은 두 테마에서 모두 진하므로 글자도 늘 밝아야 한다. --color-bg 는 다크에서 어두워져 읽기 어렵고,
+   * text-white 는 색을 토큰 밖에서 정하게 되어 쓰지 않는다.
+   *   brand-fg:   brand-500, 600 과 primary, family, category 그라디언트 위
+   *   expense-fg: expense, destructive 와 expense 그라디언트 위
+   *   income-fg:  income 과 income 그라디언트 위
+   *   warning-fg: warning 위
+   */
   --color-expense-fg: oklch(0.985 0.003 25);
   --color-income-fg:  oklch(0.985 0.003 152);
   --color-warning-fg: oklch(0.985 0.003 78);
@@ -155,6 +167,11 @@
   --color-category-fallback-bg:  oklch(0.540 0.130 250 / 0.12);
 }
 
+/* 라이트 전용 값을 가진 토큰은 여기서 모두 다시 정의한다(ADR-F38).
+ * 옅은 바탕(brand-tint, brand-50~200), 그 위 글자(brand-700~900), 카테고리 바탕과 글자가 해당한다. 바탕 그라디언트는 아래 components 레이어에 있다.
+ * brand-300~600 은 버튼과 강조색이라 두 테마가 같은 값을 쓴다.
+ * 테마와 무관하게 흰 바탕 위에 놓이는 요소는 다시 정의하지 않는 neutral-0 과 brand-ink 를 쓴다.
+ */
 [data-theme="dark"] {
   --color-brand-tint: oklch(0.205 0.030 257);
   --color-brand-50: oklch(0.255 0.045 257);

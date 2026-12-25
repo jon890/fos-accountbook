@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-tailwind-md.mjs — 보조 위생 lint (ADR-F28)
+ * check-tailwind-md.mjs — 보조 위생 lint (ADR-F29)
  *
  * Tailwind v4 content scanner 가 markdown 안의 arbitrary value 패턴을
  * invalid CSS 로 해석해 dev 서버 500 을 유발하는 함정(CODE-3)을 사전 차단.

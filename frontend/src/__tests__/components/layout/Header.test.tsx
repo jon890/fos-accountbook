@@ -259,7 +259,7 @@ describe("Header", () => {
       await user.click(logoutButton);
     });
 
-    // Then — signOutAction 이 onSelect 에서 직접 호출됨 (ADR-F27)
+    // Then — signOutAction 이 onSelect 에서 직접 호출됨 (common-pitfalls CODE-7)
     await waitFor(() => {
       expect(mockSignOutAction).toHaveBeenCalled();
     });

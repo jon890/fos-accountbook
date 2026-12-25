@@ -36,7 +36,7 @@ while IFS= read -r path; do
     frontend/src/types/next-auth.d.ts)
       auth=1 ;;
   esac
-  # Server Action 은 가족 단위 권한 검증(ADR-F25)을 하는 자리다.
+  # Server Action 은 가족 단위 권한 검증(frontend/docs/code-architecture.md 의 가족 권한 확인)을 하는 자리다.
   case "$path" in
     frontend/src/actions/*)
       permission=1 ;;

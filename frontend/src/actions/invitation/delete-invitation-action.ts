@@ -37,7 +37,7 @@ export async function deleteInvitationAction(
       throw ActionError.familyNotSelected();
     }
 
-    // Entity ownership: 본인 가족의 active invitation 목록에 포함되는지 확인 (ADR-F25 패턴 C)
+    // Entity ownership: 본인 가족의 active invitation 목록에 포함되는지 확인 (가족 권한 확인 패턴 C, docs/code-architecture.md)
     await assertInvitationOwnership(familyUuid, validUuid);
 
     await deleteInvitation(validUuid);

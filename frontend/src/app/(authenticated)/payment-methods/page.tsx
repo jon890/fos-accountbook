@@ -14,7 +14,7 @@ export default async function PaymentMethodsPage() {
 
   const result = await getPaymentMethodsAction();
   if (!result.success) {
-    // 세션 만료는 실패 화면으로 숨기지 않고 로그인으로 보낸다 (ADR-F26)
+    // 세션 만료는 실패 화면으로 숨기지 않고 로그인으로 보낸다 (docs/flow.md 「로그인 만료」)
     const { code } = result.error;
     if (code === ErrorCode.UNAUTHORIZED || code === ErrorCode.SESSION_EXPIRED) {
       handleActionError(result);

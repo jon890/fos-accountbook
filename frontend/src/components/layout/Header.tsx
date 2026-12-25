@@ -181,6 +181,7 @@ export function Header({ session, selectedFamilyUuid }: HeaderProps) {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="text-expense focus:text-expense"
+                    // form 으로 감싸지 않는다. 메뉴가 닫히며 form 이 사라져 제출되지 않는다 (common-pitfalls CODE-7)
                     onSelect={(e) => {
                       e.preventDefault();
                       void signOutAction();

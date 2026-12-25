@@ -27,7 +27,7 @@
 | `income` | 실제 거래를 소유한다. 자동 생성용 내부 경로는 활성 가족과 검증된 수입 카테고리를 받아 일반 수입을 생성한다. 거래의 작성자 UUID는 설정 작성자에서 복사하며 관리 권한이나 향후 실행을 제한하는 데 쓰지 않는다. 기존 내역 수정·삭제 및 합계는 같은 수입 데이터를 읽는다. [수입 서비스](../../../backend/src/main/java/com/bifos/accountbook/income/application/service/IncomeService.java) |
 | `category` | 활성 수입 카테고리의 가족과 종류를 검증한다. 삭제 시 기존 수입 이관에 이어 `recurring`의 이관을 호출하고 같은 트랜잭션에서 삭제한다. 기존 지연 주입 경계를 따르며, 이관은 카테고리만 바꾼다. [카테고리 서비스](../../../backend/src/main/java/com/bifos/accountbook/category/application/service/CategoryService.java) |
 | `family`, `notification` | 가족 모듈이 활성 가족·구성원을 가린다. 알림 모듈이 가족·구성원·실제 처리일별 행을 소유한다. 생성기가 전달하는 정보는 가족 UUID, 처리일, 가족의 당일 성공 건수다. [기존 반복 지출 알림 리스너](../../../backend/src/main/java/com/bifos/accountbook/notification/application/event/RecurringExpenseEventListener.java) |
-| 웹, MCP | 웹은 페이지 → 인증·Zod 검증을 하는 Server Action → API와 응답 검증을 맡는 Service 순서로 호출한다. MCP도 백엔드의 같은 가족 권한 경계를 통과한다. [웹 권한 규칙](../../../frontend/docs/adr/ADR-F25-server-action-authorization.md), [응답 검증](../../../frontend/docs/adr/ADR-F42-service-response-validation.md), [연동 토큰 정책](../../../backend/src/main/java/com/bifos/accountbook/config/security/ApiTokenAccessPolicy.java) |
+| 웹, MCP | 웹은 페이지 → 인증·Zod 검증을 하는 Server Action → API와 응답 검증을 맡는 Service 순서로 호출한다. MCP도 백엔드의 같은 가족 권한 경계를 통과한다. [웹 권한 규칙](../../../frontend/docs/code-architecture.md#가족-권한-확인), [응답 검증](../../../frontend/docs/adr/ADR-F42-service-response-validation.md), [연동 토큰 정책](../../../backend/src/main/java/com/bifos/accountbook/config/security/ApiTokenAccessPolicy.java) |
 
 ## 인터페이스와 데이터
 

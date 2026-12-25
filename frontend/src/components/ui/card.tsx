@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/client/utils"
 
+/** 여백을 갖지 않는다. 부품(CardHeader, CardContent, CardFooter)이 갖는다. 이유는 docs/features/app-shell/design.md 「여백」 에 있다 */
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

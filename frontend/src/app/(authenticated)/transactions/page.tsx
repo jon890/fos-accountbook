@@ -251,7 +251,7 @@ export default async function TransactionsPage({
   );
 }
 
-/** 세션 만료는 목록의 실패 화면으로 숨기지 않고 로그인으로 보낸다 (ADR-F26) */
+/** 세션 만료는 목록의 실패 화면으로 숨기지 않고 로그인으로 보낸다 (docs/flow.md 「로그인 만료」) */
 function redirectIfSessionExpired<T>(result: Extract<ActionResult<T>, { success: false }>) {
   if (result.error.code === ErrorCode.UNAUTHORIZED || result.error.code === ErrorCode.SESSION_EXPIRED) {
     handleActionError(result);

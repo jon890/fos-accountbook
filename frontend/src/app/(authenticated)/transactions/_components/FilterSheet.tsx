@@ -67,7 +67,7 @@ export function FilterSheet({
   const [error, setError] = useState<string | null>(null);
 
   // 시트 안에서 바꾼 값(draft)은 적용 전까지 주소에 반영하지 않는다.
-  // 주소가 바뀌면 draft 를 버리고 현재 값을 쓴다 (ADR-F17: draft ?? current).
+  // 주소가 바뀌면 draft 를 버리고 현재 값을 쓴다 (common-pitfalls CODE-8).
   const query = searchParams.toString();
   const current = readFilterDraft(searchParams, timezone, {
     startDate: defaultStartDate,

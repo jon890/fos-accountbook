@@ -172,7 +172,7 @@ export function getActionDataOrDefault<T>(
     return result.data;
   }
 
-  // 인증 에러는 빈 데이터로 숨기지 않고 로그인으로 (ADR-F26)
+  // 인증 에러는 빈 데이터로 숨기지 않고 로그인으로 (docs/flow.md 「로그인 만료」)
   if (result.error.code === "A001" || result.error.code === "A002") {
     return handleActionError(result);
   }
