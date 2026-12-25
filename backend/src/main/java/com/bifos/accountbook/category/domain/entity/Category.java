@@ -76,7 +76,10 @@ public class Category implements Serializable {
   @Builder.Default
   private boolean isDefault = false;
 
-  /** 지출용인지 수입용인지. 지출과 반복 지출은 EXPENSE, 수입과 반복 수입은 INCOME 만 쓴다 (ADR-B23). */
+  /**
+   * 지출용인지 수입용인지. 지출과 반복 지출은 EXPENSE, 수입과 반복 수입은 INCOME 만 쓴다
+   * (backend/docs/features/category/design.md).
+   */
   @Column(nullable = false, length = 20)
   @Builder.Default
   private CategoryType type = CategoryType.EXPENSE;

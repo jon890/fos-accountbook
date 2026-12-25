@@ -23,7 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 월 통계의 monthlyExpense 가 예산 합계 규칙을 따르는지 검증한다 (ADR-B26). */
+/** 월 통계의 monthlyExpense 가 예산 합계 규칙을 따르는지 검증한다 (backend/docs/features/budget/design.md). */
 @DisplayName("DashboardService 예산 합계 통합 테스트")
 class DashboardServiceLivingExpenseTest extends TestFixturesSupport {
 

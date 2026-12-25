@@ -31,7 +31,7 @@
   <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="OFF"/>
   <logger name="org.hibernate.orm.jdbc.bind" level="OFF"/>
 
-  <!-- DB 오류 메시지에는 유일 키의 값(카드 거래 번호 등)이 들어 있다. 처리하지 못한 예외는 GlobalExceptionHandler 가 남긴다 (ADR-B20) -->
+  <!-- DB 오류 메시지에는 유일 키의 값(카드 거래 번호 등)이 들어 있다. 처리하지 못한 예외는 GlobalExceptionHandler 가 남긴다 (backend/docs/flow.md 의 「로그」) -->
   <logger name="org.hibernate.orm.jdbc.error" level="OFF"/>
 
   <!-- P6Spy SQL 로깅 -->

@@ -7,7 +7,7 @@
 
 2026-11-02 운영 테스트에서 비서는 월 소비 리포트의 총액과 카테고리 합계는 맞혔지만 예산 대상 지출을 틀렸다.
 카테고리에 걸린 예산 제외를 플러그인이 넘기지 않았고, 모델이 거래의 `excludeFromBudget`만 보고 「예산 제외가 없다」 고 단정했다.
-가계부 서버의 예산 합계는 거래 예산 제외, 카테고리 예산 제외, 반복지출이 만든 지출을 모두 뺀다(fos-accountbook [ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md)).
+가계부 서버의 예산 합계는 거래 예산 제외, 카테고리 예산 제외, 반복지출이 만든 지출을 모두 뺀다(fos-accountbook [예산 설계](../../../backend/docs/features/budget/design.md#합계)).
 사용자는 [ADR-P06](ADR-P06-list-output-file.md)대로 합계 도구를 두지 않고 모델이 파일을 계산하는 방식을 유지하기로 했다(2026-11-02).
 
 ## 결정

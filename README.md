@@ -72,14 +72,15 @@ cd backend && ./gradlew qualityCheck test
 
 | 워크플로 | 하는 일 |
 | --- | --- |
-| `frontend-ci.yml`, `backend-ci.yml` | PR 과 main push 마다 타입 검사, lint, 테스트 |
+| `frontend-ci.yml` | `frontend/` 가 바뀐 PR 과 main push 에서 타입 검사, lint, 테스트 |
+| `backend-ci.yml` | 백엔드의 소스나 빌드 설정이 바뀐 PR 과 main push 에서 포맷과 구조 검사, 테스트. 문서와 `backend/scripts/` 만 바뀌면 돌지 않는다 |
 | `plugin-ci.yml` | `plugin/` 이 바뀐 PR 과 main push 에서 플러그인 테스트와 타입 검사 |
 | `docs-ci.yml` | 문서가 바뀐 PR 에서 ADR 링크 검사 |
 | `frontend-image.yml`, `backend-image.yml` | main 에 머지되면 이미지를 `ghcr.io/jon890/fos-accountbook-{frontend,backend}` 로 올린다 |
 
 PR 리뷰는 GitHub Actions 의 Claude 가 한다. 리뷰 기준은 [docs/code-review.md](docs/code-review.md) 를 따른다.
 
-홈서버는 올라간 이미지를 받아 실행한다.
+홈서버는 올라간 이미지를 받아 실행한다. 운영은 이 이미지뿐이고 Vercel 배포는 쓰지 않는다.
 DB 스키마는 백엔드가 시작할 때 Flyway 가 적용한다.
 
 ## 기여 규칙

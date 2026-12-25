@@ -54,4 +54,4 @@
 
 | 규칙 | 바꿀 내용 | 결정 상태 | 제안자 | 확정 근거 | 외부 검토 |
 | --- | --- | --- | --- | --- | --- |
-| RULE-CATEGORY-TYPE-AND-DELETION 추가. 기존 근거 [카테고리 종류와 삭제 규칙](../../../backend/docs/adr/ADR-B23-category-type.md) | 반복 수입 설정도 수입 카테고리를 사용한다. 카테고리 삭제 시 연결된 설정을 가족의 기본 수입 카테고리로 옮긴다. | 확정 | 작성자 | 사용자 2026-11-29, DECISION11 | 해당 없음 |
+| RULE-CATEGORY-TYPE-AND-DELETION 추가. 기존 근거 [카테고리 종류와 삭제 규칙](../../../backend/docs/features/category/design.md) | 반복 수입 설정도 수입 카테고리를 사용한다. 카테고리 삭제 시 연결된 설정을 가족의 기본 수입 카테고리로 옮긴다. | 확정 | 작성자 | 사용자 2026-11-29, DECISION11 | 해당 없음 |

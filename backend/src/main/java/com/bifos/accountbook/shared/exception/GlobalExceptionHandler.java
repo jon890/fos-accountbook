@@ -117,7 +117,7 @@ public class GlobalExceptionHandler {
   /**
    * 요청 본문이 없거나 읽을 수 없으면 400 으로 응답한다. 처리하지 않으면 일반 예외로 잡혀 500 이 된다.
    *
-   * <p>예외 메시지에는 보낸 값이 들어 있어 로그와 응답에 싣지 않는다 (ADR-B20).
+   * <p>예외 메시지에는 보낸 값이 들어 있어 로그와 응답에 싣지 않는다 (backend/docs/flow.md 의 「로그」).
    */
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadableException(

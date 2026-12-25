@@ -1,6 +1,6 @@
 /**
  * 예산 항목 관련 타입. 입력 규칙은 backend 의 BudgetItemService,
- * 합계 규칙은 ADR-B25 와 ADR-B26 이 정한다.
+ * 합계 규칙은 backend/docs/features/budget/design.md 가 정한다.
  */
 
 import { budgetItemInputSchema } from "@/lib/schemas/budget-item";

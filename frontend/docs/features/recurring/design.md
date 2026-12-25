@@ -62,7 +62,7 @@
 
 ## 수정과 종료
 
-정기 지출은 [거래 등록과 수정](../transaction-entry/design.md) 과 같은 수정 창을 쓴다. 이번 달만 고치는 기능은 없다([ADR-B13](../../../../backend/docs/adr/ADR-B13-recurring-expense-update.md)).
+정기 지출은 [거래 등록과 수정](../transaction-entry/design.md) 과 같은 수정 창을 쓴다. 이번 달만 고치는 기능은 없다([반복 지출 설계](../../../../backend/docs/features/recurring-expense/design.md#설정)).
 
 - 이름, 금액, 카테고리는 바로 적용되고 확인 대기에도 새 값으로 보인다.
 - 납부하는 달, 납부일, 기록 방식은 내일부터 적용되고 기다리던 확인 대기는 사라진다. 바꾸면 창 아래에 이를 안내한다.

@@ -135,7 +135,7 @@ class CardTransactionRequestParser {
           BigDecimal.valueOf(MIN_INSTALLMENT_MONTHS),
           BigDecimal.valueOf(MAX_INSTALLMENT_MONTHS),
           "installmentMonths");
-      // 월 납부액이 0원인 할부를 만들지 않는다 (ADR-B27)
+      // 월 납부액이 0원인 할부를 만들지 않는다
       require(amount == null || amount.compareTo(months) >= 0, "amount", "할부 개월 수 이상이어야 합니다");
     }
     YearMonth firstPaymentMonth =

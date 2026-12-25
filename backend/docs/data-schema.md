@@ -8,10 +8,11 @@
 
 ## 관리 원칙
 
-### 테이블
+### 테이블과 마이그레이션
 
 - 스키마는 [마이그레이션](../src/main/resources/db/migration) 으로만 바꾼다. 이미 적용한 파일은 주석도 고치지 않는다.
-- 새 파일의 버전은 타임스탬프로 짓고, 예약어일 수 있는 이름은 백틱으로 감싼다([ADR-B15](adr/ADR-B15-flyway-backtick-convention.md)).
+- 새 파일의 버전은 타임스탬프로 짓는다.
+- 예약어일 수 있는 이름은 마이그레이션과 엔티티의 `@Column` 양쪽에서 백틱으로 감싼다. 테스트가 쓰는 H2 의 MySQL 모드는 MySQL 예약어를 걸러 내지 못한다. `year_month` 는 배포할 때에야 오류가 났고, 마이그레이션만 고친 뒤에는 JPA 가 만든 INSERT 에서 다시 났다.
 - 테스트는 엔티티로 스키마를 만들어 마이그레이션을 실행하지 않는다. 칸을 바꾸면 [MySQL 확인 스크립트](../scripts/check-migrations-mysql.sh) 로 둘이 맞는지 본다.
 - 새 테이블은 `utf8mb4_unicode_ci` 로 만든다. UUID 칸끼리 비교하려면 두 테이블의 collation 이 같아야 한다.
 

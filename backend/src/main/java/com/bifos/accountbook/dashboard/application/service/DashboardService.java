@@ -195,7 +195,8 @@ public class DashboardService {
   }
 
   /**
-   * 예산, 생활비, 예산 항목별 쓴 금액과 한도를 준다. 생활비 한도는 월 예산에서 항목 한도 합을 뺀 값이다 (ADR-B26). 항목 순서는 만든 순서다 (ADR-B25).
+   * 예산, 생활비, 예산 항목별 쓴 금액과 한도를 준다. 생활비 한도는 월 예산에서 항목 한도 합을 뺀 값이다. 항목 순서는 만든 순서다
+   * (backend/docs/features/budget/design.md).
    */
   @ValidateFamilyAccess
   public BudgetSummaryResponse getBudgetSummary(

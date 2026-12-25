@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 할부 관리. 권한은 가족 구성원 누구나다 (ADR-B27). */
+/** 할부 관리. 권한은 가족 구성원 누구나다 (backend/docs/features/installments/design.md). */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

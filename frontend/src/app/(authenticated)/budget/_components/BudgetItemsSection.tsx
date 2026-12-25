@@ -51,7 +51,7 @@ export function BudgetItemsSection({
       .flatMap((item) => item.categoryUuids),
   );
   const isFull = items.length >= MAX_BUDGET_ITEMS;
-  // 예산 요약 API 의 living.limit 과 같은 식이다 (ADR-B26)
+  // 예산 요약 API 의 living.limit 과 같은 식이다 (backend/docs/features/budget/design.md)
   const itemLimitSum = items.reduce((sum, item) => sum + item.monthlyLimit, 0);
   const livingLimit = Math.max(monthlyBudget - itemLimitSum, 0);
 

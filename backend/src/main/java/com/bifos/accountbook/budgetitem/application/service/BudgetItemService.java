@@ -24,7 +24,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 예산 항목 관리. 권한은 가족 구성원 누구나다 (ADR-B25). */
+/** 예산 항목 관리. 권한은 가족 구성원 누구나다 (backend/docs/features/budget/design.md). */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

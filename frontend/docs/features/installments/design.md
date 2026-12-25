@@ -1,6 +1,6 @@
 # 할부
 
-내역 화면의 할부 탭(`/transactions?tab=installments`)에서 할부를 기록하고 진행 상황을 본다. 예산, 달력, 분석의 합계에는 들어가지 않는다([ADR-B27](../../../../backend/docs/adr/ADR-B27-installments-outside-budget.md)).
+내역 화면의 할부 탭(`/transactions?tab=installments`)에서 할부를 기록하고 진행 상황을 본다. 예산, 달력, 분석의 합계에는 들어가지 않는다([할부 설계](../../../../backend/docs/features/installments/design.md)).
 
 ```mermaid
 flowchart TD

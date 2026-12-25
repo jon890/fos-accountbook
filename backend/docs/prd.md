@@ -25,10 +25,10 @@
 
 ### 범위
 
-- 가족 정보의 수정과 삭제, 초대장 관리는 OWNER 만 한다. 거래, 카테고리, 결제수단, 예산 항목, 할부는 구성원 누구나 관리한다([ADR-B09](adr/ADR-B09-family-member-roles.md)).
+- 가족 정보의 수정과 삭제, 초대장 관리는 OWNER 만 한다. 거래, 카테고리, 결제수단, 예산 항목, 할부는 구성원 누구나 관리한다([가족 권한](flow.md#가족-권한)).
 - 지출과 수입은 카테고리와 기간으로 찾고 쪽을 나눠 읽는다. 지운 거래는 상태만 바꿔 남긴다([ADR-B03](adr/ADR-B03-soft-delete-strategy.md)).
 - 지출 하나나 카테고리 하나를 예산에서 뺄 수 있다.
-- 할부는 기록과 진행 상황만 보여 주고 예산과 합계에 넣지 않는다([ADR-B27](adr/ADR-B27-installments-outside-budget.md)).
+- 할부는 기록과 진행 상황만 보여 주고 예산과 합계에 넣지 않는다([할부](features/installments/design.md)).
 - 서버 한 대로 운영한다. 서버를 늘리면 로컬 캐시는 Redis 로, 스케줄러는 ShedLock 이나 Quartz 로, 토큰 서명은 RS256 과 JWKS 로 바꿀지 다시 검토한다.
 
 ### 성공 기준

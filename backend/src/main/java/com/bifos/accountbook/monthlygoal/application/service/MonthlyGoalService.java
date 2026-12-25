@@ -71,8 +71,8 @@ public class MonthlyGoalService {
   private static final BigDecimal EIGHTY = BigDecimal.valueOf(80);
 
   /**
-   * 한 달 목표 대비 진행을 계산한다. 지난 달도 읽는다. 쓴 금액은 그 달 그 카테고리의 예산 대상 지출 합이고, 카테고리의 예산 제외는 지금 설정으로
-   * 본다(ADR-B25). 지운 카테고리와 예산 제외로 바뀐 카테고리의 항목은 쓴 금액이 0 이다.
+   * 한 달 목표 대비 진행을 계산한다. 지난 달도 읽는다. 쓴 금액은 그 달 그 카테고리의 예산 대상 지출 합이고, 카테고리의 예산 제외는 지금 설정으로 본다. 지운
+   * 카테고리와 예산 제외로 바뀐 카테고리의 항목은 쓴 금액이 0 이다.
    */
   @ValidateFamilyAccess
   public MonthlyGoalProgressResponse getProgress(

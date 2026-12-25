@@ -5,7 +5,7 @@
 **이유**:
 
 - 단일 서버 환경 → 분산 캐시 불필요
-- Category 목록은 가족 단위, 변경 빈도 낮음 → TTL 10분으로 충분
+- Category 목록은 가족 단위, 변경 빈도 낮음 → TTL 1시간으로 충분. 값은 `CacheConfig` 가 갖는다
 - Redis 운영 비용 없음
 
 **적용 대상**: CategoryService (`familyUuid → List<Category>`)

@@ -36,12 +36,12 @@
 - `recurring_incomes`는 설정 UUID, 가족·카테고리·작성자 UUID, 이름, 양수 금액(`BigDecimal`, 수입과 같은 정밀도), 기록일, 기록일 적용 시작일, 활성·종료 상태와 감사 시각을 저장한다. 종료한 설정과 생성한 거래는 보존한다. 가족 탈퇴는 설정 상태와 기록에 영향을 주지 않는다.
 - 일정의 API 값은 `schedule`로 묶는다. `kind=DAY_OF_MONTH`는 정수 `dayOfMonth`가 필수이고 1일부터 31일까지의 값만 허용한다. `kind=LAST_DAY`는 일자를 받지 않는다. DB의 `day_of_month`는 말일을 0으로 저장하고 1일부터 31일까지는 입력 값을 보존한다. 말일 또는 짧은 달의 보정은 조회·실행 시 계산하므로 31일 설정은 이후 31일이 있는 달에 다시 31일로 돌아간다.
 - `recurring_income_runs`는 성공한 설정 UUID와 예정 연월, 가족 UUID, 실제 처리일을 저장한다. `(recurring_income_uuid, year_month)`는 유일하며 `(family_uuid, processed_date)`로 당일 성공 건수를 조회한다. 과거 처리 여부는 수입 거래의 존재나 수정된 거래일과 무관하다. 설정 목록은 요청 월의 처리 행을 함께 조회한다.
-- 기존 반복 지출의 1일부터 28일까지의 입력 범위, `expenses`의 월별 유일 키, 실행 정책, 월간 고정지출 합계와 REST·MCP 계약을 유지한다. [반복 지출 스케줄러 결정](../../../backend/docs/adr/ADR-B12-recurring-expense-scheduler.md), [반복 지출 수정 결정](../../../backend/docs/adr/ADR-B13-recurring-expense-update.md)
+- 기존 반복 지출의 1일부터 28일까지의 입력 범위, `expenses`의 월별 유일 키, 실행 정책, 월간 고정지출 합계와 REST·MCP 계약을 유지한다. [반복 지출 스케줄러 결정](../../../backend/docs/adr/ADR-B12-recurring-expense-scheduler.md), [반복 지출 수정 규칙](../../../backend/docs/features/recurring-expense/design.md#설정)
 
 ### API와 웹
 
 - `/api/v1/families/{familyUuid}/recurring-incomes`에 POST 등록과 GET 목록을 추가한다. GET의 선택 인자 `month`는 `YYYY-MM`이며 기본값은 한국 시간의 이번 달이다. 응답의 `items`는 활성 설정의 UUID, 이름, 금액, 카테고리, 일정과 `processedForMonth`를 제공한다. 등록·수정 응답은 이번 달 기준 같은 항목을 돌려준다.
-- 항목 경로 `/{uuid}`는 PUT으로 변경할 필드만 받고 DELETE로 종료한다. 일정 필드가 생략됐거나 값이 같으면 기존 적용 시작일을 유지한다. HTTP 상태와 응답 포맷은 기존 반복 지출 API 관례를 따른다. 서비스에서 활성 가족 멤버십을 검사하고 수정·종료할 설정은 가족 UUID와 설정 UUID로 조회한다. 클라이언트가 넘긴 카테고리도 활성 상태·가족·수입 종류를 검증한다. [기존 반복 지출 API](../../../backend/src/main/java/com/bifos/accountbook/recurring/presentation/controller/RecurringExpenseController.java), [가족 권한 규칙](../../../backend/docs/adr/ADR-B09-family-member-roles.md)
+- 항목 경로 `/{uuid}`는 PUT으로 변경할 필드만 받고 DELETE로 종료한다. 일정 필드가 생략됐거나 값이 같으면 기존 적용 시작일을 유지한다. HTTP 상태와 응답 포맷은 기존 반복 지출 API 관례를 따른다. 서비스에서 활성 가족 멤버십을 검사하고 수정·종료할 설정은 가족 UUID와 설정 UUID로 조회한다. 클라이언트가 넘긴 카테고리도 활성 상태·가족·수입 종류를 검증한다. [기존 반복 지출 API](../../../backend/src/main/java/com/bifos/accountbook/recurring/presentation/controller/RecurringExpenseController.java), [가족 권한 규칙](../../../backend/docs/flow.md#가족-권한)
 - 거래 추가의 고정지출 선택을 「정기 등록」으로 바꾸고 그 안에서 수입·지출을 고른다. 수입 설정은 수입 카테고리 및 일정 선택을 쓴다. 지출에는 기존 필드와 검증을 사용한다. 거래내역의 기존 `tab=recurring`의 표시 이름은 「정기 등록」으로 바꾼다. `kind=income`이면 수입 설정을, 그 밖에는 지출 설정을 연다. 메뉴의 정기 등록과 분석의 고정지출 링크는 기존 URL로 연결하며 분석 합계도 기존 경로를 쓴다. 수입 목록은 거래내역에 표시하는 조회 월을 넘기고, 별도 월을 지정하지 않으면 한국 시간 이번 달을 조회한다. 불러오기 실패는 해당 종류 화면에서 표시한다. [거래 추가 시트](../../../frontend/src/components/transactions/dialogs/AddTransactionDialog.tsx), [거래내역 페이지](../../../frontend/src/app/(authenticated)/transactions/page.tsx), [기존 사용자 흐름](../../../frontend/docs/features/recurring/design.md)
 
 ## 실패와 일관성
@@ -70,7 +70,7 @@
 
 | 규칙 | 적용 위치 |
 | --- | --- |
-| RULE-CATEGORY-TYPE-AND-DELETION | [스펙의 도메인 규칙](spec.md#도메인-규칙-변경)을 원본으로 쓴다. 웹과 MCP에서 카테고리를 고를 때, 설정을 저장·생성할 때, 카테고리 삭제로 설정을 이관할 때 적용한다. 수입 카테고리와 기본값은 가족의 카테고리 데이터에서 읽는다. [카테고리 종류와 삭제 결정](../../../backend/docs/adr/ADR-B23-category-type.md) |
+| RULE-CATEGORY-TYPE-AND-DELETION | [스펙의 도메인 규칙](spec.md#도메인-규칙-변경)을 원본으로 쓴다. 웹과 MCP에서 카테고리를 고를 때, 설정을 저장·생성할 때, 카테고리 삭제로 설정을 이관할 때 적용한다. 수입 카테고리와 기본값은 가족의 카테고리 데이터에서 읽는다. [카테고리 종류와 삭제 결정](../../../backend/docs/features/category/design.md) |
 
 ## 검증 전략
 
