@@ -87,8 +87,7 @@ public class InvitationController {
   @GetMapping("/token/{token}")
   public ResponseEntity<ApiSuccessResponse<InvitationResponse>> getInvitationByToken(
       @PathVariable String token) {
-    log.info(
-        "Fetching invitation by token: {}...", token.substring(0, Math.min(8, token.length())));
+    log.info("Fetching invitation by token");
 
     InvitationResponse invitation = invitationService.getInvitationByToken(token);
 
@@ -102,13 +101,9 @@ public class InvitationController {
   @PostMapping("/accept")
   public ResponseEntity<ApiSuccessResponse<Void>> acceptInvitation(
       @LoginUser LoginUserDto loginUser, @Valid @RequestBody AcceptInvitationRequest request) {
-    String token = request.getToken();
-    log.info(
-        "User: {} accepting invitation with token: {}...",
-        loginUser.userUuid(),
-        token.substring(0, Math.min(8, token.length())));
+    log.info("User: {} accepting invitation", loginUser.userUuid());
 
-    invitationService.acceptInvitation(loginUser.userUuid(), token);
+    invitationService.acceptInvitation(loginUser.userUuid(), request.getToken());
 
     return ResponseEntity.ok(ApiSuccessResponse.of("초대를 수락했습니다. 가족에 가입되었습니다.", null));
   }

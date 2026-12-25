@@ -74,8 +74,8 @@ public class BudgetAlertService {
     BigDecimal percentage = calculatePercentage(totalExpense, family.getMonthlyBudget());
 
     log.info(
-        "Budget check - Family: {}, Month: {}, Expense: {}, Budget: {}, Percentage: {}%",
-        familyUuid, targetMonth, totalExpense, family.getMonthlyBudget(), percentage);
+        "Budget check - Family: {}, Month: {}, Percentage: {}%",
+        familyUuid, targetMonth, percentage);
 
     // 5. 알림 타입 결정
     NotificationType alertType = determineAlertType(totalExpense, family.getMonthlyBudget());

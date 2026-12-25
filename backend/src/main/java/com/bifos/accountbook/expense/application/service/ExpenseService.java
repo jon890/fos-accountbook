@@ -189,7 +189,7 @@ public class ExpenseService {
       try {
         startDateTime = LocalDateTime.parse(searchRequest.getStartDate() + "T00:00:00");
       } catch (Exception e) {
-        log.warn("Invalid startDate format: {}", searchRequest.getStartDate());
+        log.warn("Invalid startDate format");
       }
     }
 
@@ -199,7 +199,7 @@ public class ExpenseService {
       try {
         endDateExclusive = LocalDate.parse(searchRequest.getEndDate()).plusDays(1).atStartOfDay();
       } catch (Exception e) {
-        log.warn("Invalid endDate format: {}", searchRequest.getEndDate());
+        log.warn("Invalid endDate format");
       }
     }
 
