@@ -56,6 +56,7 @@ public class CardTransaction {
   @Column(name = "user_uuid", nullable = false, length = 36)
   private CustomUuid userUuid;
 
+  /** 가족 안에서 유일한 거래 번호. 형식을 바꾸면 저장한 거래를 알아보지 못한다 (ADR-B32). */
   @Column(name = "transaction_number", nullable = false, length = 100)
   private String transactionNumber;
 
@@ -90,6 +91,7 @@ public class CardTransaction {
   @Column(name = "record_type", nullable = false, length = 20)
   private CardRecordType recordType;
 
+  /** 연결한 지출이나 할부의 UUID. FK 는 없고, 기록을 지워도 이 행은 남는다. */
   @Column(name = "record_uuid", nullable = false, length = 36)
   private CustomUuid recordUuid;
 

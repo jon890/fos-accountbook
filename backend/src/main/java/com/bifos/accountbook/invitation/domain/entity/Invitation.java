@@ -51,6 +51,7 @@ public class Invitation {
   @Column(name = "inviter_user_uuid", nullable = false, length = 36)
   private CustomUuid inviterUserUuid;
 
+  /** 초대 링크에 넣는 무작위 영숫자 32자. */
   @Column(nullable = false, unique = true, length = 255)
   private String token;
 

@@ -8,7 +8,8 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 /**
- * 연동 토큰으로 부를 수 있는 경로 허용 목록 (ADR-B18). 목록은 backend/docs/flow.md 의 「연동 토큰으로 부르기」 절과 같게 유지한다. 경로는 문자열
+ * 연동 토큰으로 부를 수 있는 경로 허용 목록 (ADR-B18). 이 코드가 목록의 원본이다. 무엇을 왜 여는지는
+ * backend/docs/features/api-tokens/design.md 에 있다. 여는 범위를 바꾸면 그 문서와 ADR-B18 의 결정 문장도 고친다. 경로는 문자열
  * 접두사가 아니라 패턴 전체로 비교해 {@code /expenses-extra} 같은 경로가 통과하지 않게 한다.
  */
 @Component

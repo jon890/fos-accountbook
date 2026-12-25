@@ -56,6 +56,7 @@ public class Notification {
   @Column(name = "family_uuid", nullable = false, length = 36)
   private CustomUuid familyUuid;
 
+  /** 받는 구성원. 예전 행에는 NULL 이 있고, 그런 행은 사용자별 목록에 나오지 않는다. */
   @Column(name = "user_uuid", length = 36)
   private CustomUuid userUuid;
 
@@ -75,11 +76,16 @@ public class Notification {
   @Column(name = "reference_type", length = 50)
   private String referenceType;
 
-  /** 알림 생성 연월 (YYYY-MM) 중복 알림 방지를 위해 사용 */
+  /**
+   * 알림 연월 (YYYY-MM). 납부 예정 알림은 납부 달이 아니라 보낸 날의 달이다. 예산 알림은 (가족, 받는 사람, 종류, 이 값)이 같으면 애플리케이션이 다시 만들지
+   * 않는다. idx_family_type_month 는 조회용이고 유일 키가 아니다.
+   */
   @Column(name = "alert_month", nullable = false, length = 7)
   private String yearMonth;
 
-  /** 반복 지출·수입 알림의 실제 처리일, 납부 예정 알림을 보낸 날(한국 업무 날짜). 예산 알림은 NULL 이다. */
+  /**
+   * 반복 지출·수입 알림의 실제 처리일, 납부 예정 알림을 보낸 날(한국 업무 날짜). 예산 알림은 NULL 이라 uq_notifications_daily 에 걸리지 않는다.
+   */
   @Column(name = "processed_date")
   private LocalDate processedDate;
 

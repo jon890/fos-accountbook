@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/** 등록자 한 사람의 합계. */
 @Getter
 @Builder
 @NoArgsConstructor

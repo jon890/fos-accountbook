@@ -27,6 +27,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+/** 되풀이되는 지출을 기록하는 설정. 고치면 아직 기록하지 않은 모든 달에 적용한다 (ADR-B13). */
 @Entity
 @Table(
     name = "recurring_expenses",
@@ -57,6 +58,7 @@ public class RecurringExpense {
   @Column(name = "category_uuid", nullable = false, length = 36)
   private String categoryUuid;
 
+  /** 처음 등록한 사람. 자동으로 만든 지출의 등록자가 된다. 확인해서 기록한 지출의 등록자는 확인한 사람이다. */
   @Column(name = "user_uuid", nullable = false, length = 36)
   private String userUuid;
 
@@ -77,6 +79,7 @@ public class RecurringExpense {
   @Column(name = "schedule_day", columnDefinition = "TINYINT")
   private Integer scheduleDay;
 
+  /** 내는 달의 비트 합. 뜻은 {@link RecurringExpenseSchedule} 에 있다. */
   @Column(name = "pay_months", nullable = false, columnDefinition = "SMALLINT")
   @Builder.Default
   private int payMonths = RecurringExpenseSchedule.EVERY_MONTH;
@@ -89,11 +92,11 @@ public class RecurringExpense {
   @Column(name = "effective_from")
   private LocalDate effectiveFrom;
 
-  /** 마지막으로 예정 알림을 보낸 납부 달(YYYY-MM). */
+  /** 마지막으로 예정 알림을 보낸 납부 달(YYYY-MM). 일정을 고치면 null 로 돌아간다. */
   @Column(name = "due_notified_month", length = 7)
   private String dueNotifiedMonth;
 
-  /** 마지막 예정 알림을 보낸 날짜. */
+  /** 마지막 예정 알림을 보낸 날짜. 일정을 고치면 null 로 돌아간다. */
   @Column(name = "due_notified_on")
   private LocalDate dueNotifiedOn;
 

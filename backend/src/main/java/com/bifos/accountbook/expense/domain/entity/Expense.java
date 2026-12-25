@@ -116,9 +116,14 @@ public class Expense {
   @Builder.Default
   private boolean excludeFromBudget = false;
 
+  /** 이 지출을 만든 반복 지출 설정. 직접 등록한 지출은 NULL 이다. FK 는 없다. */
   @Column(name = "recurring_expense_uuid", length = 36)
   private String recurringExpenseUuid;
 
+  /**
+   * 반복 지출이 만든 달(YYYY-MM). DB 의 유일 키 (recurring_expense_uuid, year_month) 가 같은 달의 중복 생성을 막는다. 직접 등록한
+   * 지출은 둘 다 NULL 이라 유일 키에 걸리지 않는다.
+   */
   @Column(name = "`year_month`", length = 7)
   private String yearMonth;
 

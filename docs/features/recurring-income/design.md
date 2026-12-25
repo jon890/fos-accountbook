@@ -42,7 +42,7 @@
 
 - `/api/v1/families/{familyUuid}/recurring-incomes`에 POST 등록과 GET 목록을 추가한다. GET의 선택 인자 `month`는 `YYYY-MM`이며 기본값은 한국 시간의 이번 달이다. 응답의 `items`는 활성 설정의 UUID, 이름, 금액, 카테고리, 일정과 `processedForMonth`를 제공한다. 등록·수정 응답은 이번 달 기준 같은 항목을 돌려준다.
 - 항목 경로 `/{uuid}`는 PUT으로 변경할 필드만 받고 DELETE로 종료한다. 일정 필드가 생략됐거나 값이 같으면 기존 적용 시작일을 유지한다. HTTP 상태와 응답 포맷은 기존 반복 지출 API 관례를 따른다. 서비스에서 활성 가족 멤버십을 검사하고 수정·종료할 설정은 가족 UUID와 설정 UUID로 조회한다. 클라이언트가 넘긴 카테고리도 활성 상태·가족·수입 종류를 검증한다. [기존 반복 지출 API](../../../backend/src/main/java/com/bifos/accountbook/recurring/presentation/controller/RecurringExpenseController.java), [가족 권한 규칙](../../../backend/docs/adr/ADR-B09-family-member-roles.md)
-- 거래 추가의 고정지출 선택을 「정기 등록」으로 바꾸고 그 안에서 수입·지출을 고른다. 수입 설정은 수입 카테고리 및 일정 선택을 쓴다. 지출에는 기존 필드와 검증을 사용한다. 거래내역의 기존 `tab=recurring`의 표시 이름은 「정기 등록」으로 바꾼다. `kind=income`이면 수입 설정을, 그 밖에는 지출 설정을 연다. 메뉴의 정기 등록과 분석의 고정지출 링크는 기존 URL로 연결하며 분석 합계도 기존 경로를 쓴다. 수입 목록은 거래내역에 표시하는 조회 월을 넘기고, 별도 월을 지정하지 않으면 한국 시간 이번 달을 조회한다. 불러오기 실패는 해당 종류 화면에서 표시한다. [거래 추가 시트](../../../frontend/src/components/transactions/dialogs/AddTransactionDialog.tsx), [거래내역 페이지](../../../frontend/src/app/(authenticated)/transactions/page.tsx), [기존 사용자 흐름](../../../frontend/docs/flow.md)
+- 거래 추가의 고정지출 선택을 「정기 등록」으로 바꾸고 그 안에서 수입·지출을 고른다. 수입 설정은 수입 카테고리 및 일정 선택을 쓴다. 지출에는 기존 필드와 검증을 사용한다. 거래내역의 기존 `tab=recurring`의 표시 이름은 「정기 등록」으로 바꾼다. `kind=income`이면 수입 설정을, 그 밖에는 지출 설정을 연다. 메뉴의 정기 등록과 분석의 고정지출 링크는 기존 URL로 연결하며 분석 합계도 기존 경로를 쓴다. 수입 목록은 거래내역에 표시하는 조회 월을 넘기고, 별도 월을 지정하지 않으면 한국 시간 이번 달을 조회한다. 불러오기 실패는 해당 종류 화면에서 표시한다. [거래 추가 시트](../../../frontend/src/components/transactions/dialogs/AddTransactionDialog.tsx), [거래내역 페이지](../../../frontend/src/app/(authenticated)/transactions/page.tsx), [기존 사용자 흐름](../../../frontend/docs/features/recurring/design.md)
 
 ## 실패와 일관성
 
@@ -64,7 +64,7 @@
 - 웹과 백엔드 변경을 함께 검증한다. 이전 웹은 새 알림만 항목 단위로 건너뛴다. 이전 백엔드의 DB 변환기는 새 알림 코드를 읽지 못한다. 따라서 읽기 호환 백엔드와 새 웹을 배포한 뒤 자동 생성을 켠다. 생성 문제로 되돌릴 때는 새 알림 코드를 읽는 백엔드에서 수입 스케줄러를 끈다. 애플리케이션 버전을 되돌려야 할 때도 읽기 호환 빌드를 사용하고 스키마와 데이터는 유지한다. [웹의 알림 응답 스키마](../../../frontend/src/lib/schemas/responses/notification.ts), [백엔드 코드 변환기](../../../backend/src/main/java/com/bifos/accountbook/shared/converter/AbstractCodeEnumConverter.java)
 - 자동 기록 스위치의 기본값은 켜짐이다. 백엔드와 웹이 같은 머지로 함께 배포되고 이전 웹은 새 알림을 건너뛰므로 켠 채 배포한다(사용자 결정 2026-11-30). 스위치는 진입점 안에서 확인해 테스트가 스위치와 관계없이 실행 메서드를 직접 부를 수 있다. [환경 변수](../../../backend/README.md#환경-변수)
 - 스키마와 저장 검증을 먼저 적용했다. 자동 실행과 웹 UI는 API 및 알림 표시와 함께 공개했다. [저장 PR #543](https://github.com/jon890/fos-accountbook/pull/543), [웹 공개 PR #545](https://github.com/jon890/fos-accountbook/pull/545)
-- MCP는 확인을 거친 설정 수정과 목록 조회를 제공한다. 연동 토큰으로는 같은 가족의 목록 GET과 항목 PUT을 호출한다. [연동 토큰 허용 경로](../../../backend/docs/flow.md#7-연동-토큰으로-부르기-외부-에이전트), [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md)
+- MCP는 확인을 거친 설정 수정과 목록 조회를 제공한다. 연동 토큰으로는 같은 가족의 목록 GET과 항목 PUT을 호출한다. [연동 토큰 허용 경로](../../../backend/docs/features/api-tokens/design.md), [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md)
 
 ## 도메인 규칙 적용
 

@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/** 반복 수입 설정이 한 달에 한 번 성공한 기록. 만든 수입을 지워도 남아 그달에 다시 만들지 않는다 (ADR-B28). */
 @Entity
 @Table(
     name = "recurring_income_runs",
@@ -43,6 +44,7 @@ public class RecurringIncomeRun {
   @Column(name = "family_uuid", nullable = false, length = 36, updatable = false)
   private CustomUuid familyUuid;
 
+  /** 실제로 기록한 한국 업무 날짜. 예정일과 다를 수 있다. */
   @Column(name = "processed_date", nullable = false, updatable = false)
   private LocalDate processedDate;
 

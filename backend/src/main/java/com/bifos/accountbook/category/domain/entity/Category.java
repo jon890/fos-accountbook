@@ -71,11 +71,12 @@ public class Category implements Serializable {
   @Builder.Default
   private boolean excludeFromBudget = false;
 
-  /** 기본 카테고리 여부 true인 경우 삭제할 수 없습니다. 각 가족마다 최소 하나 이상의 기본 카테고리('미분류')가 존재해야 합니다. */
+  /** 기본 카테고리 여부 true인 경우 삭제할 수 없습니다. 가족마다 종류별로 하나씩 있습니다(지출 '미분류', 수입 '기타 수입'). */
   @Column(name = "is_default", nullable = false)
   @Builder.Default
   private boolean isDefault = false;
 
+  /** 지출용인지 수입용인지. 지출과 반복 지출은 EXPENSE, 수입과 반복 수입은 INCOME 만 쓴다 (ADR-B23). */
   @Column(nullable = false, length = 20)
   @Builder.Default
   private CategoryType type = CategoryType.EXPENSE;

@@ -34,7 +34,7 @@ PR 은 A1(백엔드: AB1-AB3, AB10)과 A2(플러그인: AB4-AB9)로 나눴고, A
 | `monthlygoal`(새 백엔드 모듈) | 월 목표와 목표 항목, 달 버전, 목표 대비 진행 계산을 맡는다. `family` 의 가족 행 잠금과 구성원 검증, `category` 의 카테고리 검증, `dashboard` 의 예산 대상 카테고리별 합계를 호출한다. 예산(`families.monthly_budget`, `budgetitem`)은 읽지도 쓰지도 않는다(스펙 DECISION4). [예산 항목 서비스](../../../backend/src/main/java/com/bifos/accountbook/budgetitem/application/service/BudgetItemService.java)와 같은 모듈 배치를 따른다 |
 | `dashboard` | 예산 대상 지출의 정의를 계속 소유한다([ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md)). 예산 대상 카테고리별 월 합계 조회와 시각 당시 합계 조회를 추가한다. [예산 합계 쿼리](../../../backend/src/main/java/com/bifos/accountbook/dashboard/infra/repository/impl/DashboardRepositoryImpl.java) |
 | `expense` | 지출 행과 그 행의 고치기 전 값(`expense_revisions`)을 소유한다. 지출을 고치거나 지우는 경로가 같은 트랜잭션에서 고치기 전 값을 남긴다. [지출 서비스](../../../backend/src/main/java/com/bifos/accountbook/expense/application/service/ExpenseService.java) |
-| 연동 토큰 정책 | 새 경로 셋을 허용 목록에 추가한다. [연동 토큰 정책](../../../backend/src/main/java/com/bifos/accountbook/config/security/ApiTokenAccessPolicy.java), [허용 목록 문서](../../../backend/docs/flow.md#7-연동-토큰으로-부르기-외부-에이전트) |
+| 연동 토큰 정책 | 새 경로 셋을 허용 목록에 추가한다. [연동 토큰 정책](../../../backend/src/main/java/com/bifos/accountbook/config/security/ApiTokenAccessPolicy.java), [여는 범위 문서](../../../backend/docs/features/api-tokens/design.md) |
 | 플러그인 `src/` | 도구 다섯 개의 입력 검증, 카테고리 이름 해석, 백엔드 호출, 브리핑 줄 글 만들기를 맡는다. 비율과 초과 여부는 계산하지 않고 서버 값을 쓴다 |
 | 플러그인 스킬 | 월말 리뷰 절차와 계산 스크립트를 맡는다. 평소 금액, 목표 제안, 지난 리뷰 뒤 차이는 스크립트가 계산한다 |
 | 웹(`frontend/`) | 바꾸지 않는다. 목표를 보이는 화면은 스펙의 범위 밖이다 |
@@ -114,7 +114,7 @@ PUT 의 검사와 거절:
 | 테이블 | 담는 것 |
 | --- | --- |
 | `expense_revisions` | 지출 UUID, 가족 UUID, 바꾼 시각, 바꾸기 전의 금액, 환급액, 거래일, 카테고리 UUID, 거래 예산 제외, 상태. 설명 글은 담지 않는다. 색인은 `(expense_uuid, changed_at)` 과 `(family_uuid, changed_at)` 이다 |
-| `expense_history_guarantees` | 이력 보장 시작 시각(`started_at`) 한 줄. `id` 는 늘 1 이다. 운영에서 기록하고 지우는 방법은 [스키마 문서](../../../backend/docs/data-schema.md)가 갖는다 |
+| `expense_history_guarantees` | 이력 보장 시작 시각(`started_at`) 한 줄. `id` 는 늘 1 이다. 운영에서 기록하고 지우는 방법은 [엔티티 주석](../../../backend/src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java)이 갖는다 |
 
 - 지출을 고치는 호출과 지우는 호출마다 바꾸기 직전 값을 한 줄 남긴다. 설명만 고쳐도 남긴다. 어느 칸이 바뀌었는지로 줄을 줄이면 수정 시각만 오른 지출이 생겨 그 가족의 합계가 `tracked: false` 가 된다.
 - 카테고리를 지울 때 지출을 기본 카테고리로 한꺼번에 옮기는 경로도 옮기는 지출마다 한 줄 남긴다.
@@ -136,7 +136,7 @@ PUT 의 검사와 거절:
 
 ### 연동 토큰 허용 목록
 
-아래 경로 셋을 허용하고, [허용 목록 문서](../../../backend/docs/flow.md#7-연동-토큰으로-부르기-외부-에이전트)와 [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 결정 문장이 같은 목록을 적는다.
+아래 경로 셋을 허용하고, [여는 범위 문서](../../../backend/docs/features/api-tokens/design.md)와 [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 결정 문장이 같은 범위를 적는다.
 
 | 경로 | 메서드 |
 | --- | --- |
@@ -248,7 +248,7 @@ PUT 의 검사와 거절:
 - **마이그레이션.** 가족별 이력 시각 상한(초깃값 NULL), 목표, 항목, 지출 이력 테이블, 이력 보장 시작 시각을 보관하는 단일 행 테이블과 기존 expenses의 조회 색인을 Flyway로 추가한다. 지난 지출의 고치기 전 값을 만들어 넣지 않는다. 버전은 `V20261202_1200`(지출 이력)과 `V20261202_1300`(월 목표)이다. [Flyway 규칙](../../../backend/docs/adr/ADR-B15-flyway-backtick-convention.md)
 
 - **낡은 저장의 결과.** 플러그인은 409의 검증된 현재 값을 세부 정보로 반환하고, 비서에는 오류 코드와 recheck 안내가 전달된다. 비서는 같은 가족·달을 읽어 현재 값을 확인한다. 낡은 저장이 다른 가족 구성원의 변경을 덮지 않고, 바뀐 값을 본 사용자가 재제안을 선택하고 확인할 때만 다시 저장한다.
-- **문서.** 백엔드의 [스키마 문서](../../../backend/docs/data-schema.md), [구조 문서](../../../backend/docs/code-architecture.md)의 도메인 목록, [흐름 문서](../../../backend/docs/flow.md)의 허용 목록이 A1 의 계약을 갖는다. 플러그인의 [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md), [구조 문서](../../../plugin/docs/code-architecture.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md)이 A2 의 계약을 갖는다.
+- **문서.** 백엔드의 [저장 형식 목차](../../../backend/docs/data-schema.md), [구조 문서](../../../backend/docs/code-architecture.md)의 도메인 목록, [연동 토큰 문서](../../../backend/docs/features/api-tokens/design.md)의 여는 범위가 A1 의 계약을 갖는다. 플러그인의 [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md), [구조 문서](../../../plugin/docs/code-architecture.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md)이 A2 의 계약을 갖는다.
 
 ## 도메인 규칙 적용
 

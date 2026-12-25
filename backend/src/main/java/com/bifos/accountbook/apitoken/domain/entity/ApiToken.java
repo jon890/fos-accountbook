@@ -20,7 +20,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/** 사용자가 외부 도구에 넘기는 연동 토큰. 원문은 저장하지 않고 SHA-256 해시만 둔다 (ADR-B18). */
+/** 사용자가 외부 도구에 넘기는 연동 토큰. 원문은 저장하지 않고 SHA-256 해시만 둔다. 만료는 없고, 폐기한 토큰은 다시 살릴 수 없다 (ADR-B18). */
 @Entity
 @Table(
     name = "api_tokens",
@@ -44,12 +44,15 @@ public class ApiToken {
   @Column(name = "user_uuid", nullable = false, length = 36)
   private CustomUuid userUuid;
 
+  /** 사용자가 붙인 이름. */
   @Column(nullable = false, length = 50)
   private String name;
 
+  /** 원문의 SHA-256 hex. */
   @Column(name = "token_hash", nullable = false, unique = true, length = 64)
   private String tokenHash;
 
+  /** 목록에 보일 원문의 앞부분. fab_ 와 여덟 글자다. */
   @Column(name = "token_prefix", nullable = false, length = 12)
   private String tokenPrefix;
 
@@ -57,6 +60,7 @@ public class ApiToken {
   @Builder.Default
   private ApiTokenStatus status = ApiTokenStatus.ACTIVE;
 
+  /** 인증에 마지막으로 쓴 시각. 5분보다 자주 바꾸지 않는다. */
   @Column(name = "last_used_at")
   private LocalDateTime lastUsedAt;
 

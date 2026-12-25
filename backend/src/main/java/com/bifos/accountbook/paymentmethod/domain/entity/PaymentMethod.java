@@ -45,6 +45,7 @@ public class PaymentMethod {
   @Column(name = "family_uuid", nullable = false, length = 36)
   private CustomUuid familyUuid;
 
+  /** 가족의 활성 결제수단끼리 겹치지 않는다. 유일 키는 없고 서비스가 가족 행을 잠근 뒤 검사한다. */
   @Column(nullable = false, length = PaymentMethodName.MAX_LENGTH)
   private String name;
 

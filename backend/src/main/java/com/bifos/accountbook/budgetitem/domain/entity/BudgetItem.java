@@ -43,6 +43,7 @@ public class BudgetItem {
   @Column(name = "family_uuid", nullable = false, length = 36)
   private CustomUuid familyUuid;
 
+  /** 가족의 활성 항목 안에서 겹치지 않는다. 서비스가 저장 전에 검사하고 유일 키는 없다. */
   @Column(nullable = false, length = 30)
   private String name;
 

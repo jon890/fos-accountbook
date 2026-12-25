@@ -65,7 +65,7 @@ public class Installment {
   @Column(name = "installment_months", nullable = false)
   private int installmentMonths;
 
-  /** 첫 결제 월. YYYY-MM. */
+  /** 첫 결제 월. YYYY-MM 이라 문자열 순서가 날짜 순서와 같다. */
   @Column(name = "start_month", nullable = false, length = 7)
   private String startMonth;
 

@@ -125,7 +125,7 @@ ALTER TABLE expense_revisions
 
 1. 웹, 플러그인, 백엔드 순서로 이전 버전을 배포한다. 칸은 지우지 않는다. 기본값이 있어 이전 백엔드도 지출을 저장한다.
 2. 합계는 결제 금액 기준으로 돌아간다. 저장한 환급액과 날짜는 남는다.
-3. 이전 백엔드의 이력 줄은 환급액이 0 으로 남는다. 백엔드를 되돌리면 [지출 이력 절차](../../../backend/docs/data-schema.md#expense-expense_revisions-expense_history_guarantees)대로 이력 보장을 멈추고, 다시 배포한 뒤 새 시각으로 시작한다.
+3. 이전 백엔드의 이력 줄은 환급액이 0 으로 남는다. 백엔드를 되돌리면 [지출 이력 절차](../../../backend/src/main/java/com/bifos/accountbook/expense/domain/entity/ExpenseHistoryGuarantee.java)대로 이력 보장을 멈추고, 다시 배포한 뒤 새 시각으로 시작한다.
 4. 다시 배포하기 전에 `refund_amount > amount` 인 지출을 조회한다. 이전 백엔드가 결제 금액을 줄인 경우다. 자동으로 고치지 않고 사용자에게 확인받는다.
 
 ## 검증 전략

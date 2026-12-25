@@ -8,11 +8,13 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 
 | 문서 | 역할 | 언제 읽을까 |
 |---|---|---|
-| [`docs/prd.md`](docs/prd.md) | 제품 요구사항, 도메인 구조, 기능/비기능 요구사항 | 새 기능 추가 전 |
-| [`docs/flow.md`](docs/flow.md) | 핵심 사용자 시나리오별 흐름, 도메인 간 이벤트 흐름 | 도메인 간 흐름 변경 시 |
+| [`docs/prd.md`](docs/prd.md) | 제품의 목적과 대상, 사용자 시나리오, 범위와 성공 기준 | 새 기능 추가 전 |
+| [`docs/flow.md`](docs/flow.md) | 여러 도메인이 함께 지나는 흐름, 기능 설계 문서의 목차, 가족 행 잠금 | 도메인 간 흐름 변경 시 |
 | [`docs/adr/INDEX.md`](docs/adr/INDEX.md) | 기술 의사결정 기록 (ADR-B, 목록은 INDEX) | 기술 결정 시, 아키텍처 질문 시 |
-| [`docs/code-architecture.md`](docs/code-architecture.md) | 도메인 기반 패키지 구조, 의존성 맵, 핵심 패턴 | 새 도메인 추가, 레이어 경계 검토 |
-| [`docs/data-schema.md`](docs/data-schema.md) | DB 스키마 canonical (도메인별 그룹핑, 프론트와 공유) | 스키마 변경, API 응답 설계 |
+| [`docs/code-architecture.md`](docs/code-architecture.md) | 폴더 배치, 새 파일을 둘 자리, 의존 방향, 이름 규칙 | 새 도메인 추가, 레이어 경계 검토 |
+| [`docs/data-schema.md`](docs/data-schema.md) | 테이블과 API 를 정의한 코드로 가는 목차, 저장 형식 관리 원칙 | 스키마 변경, API 응답 설계 |
+| [`docs/glossary.md`](docs/glossary.md) | 예산 합계, 생활비처럼 뜻을 따로 정한 말 | 집계 규칙을 읽거나 바꿀 때 |
+| `docs/features/<기능>/design.md` | 기능 하나의 규칙과 흐름 (목차는 `flow.md` 의 「상세 설계」) | 그 기능을 바꿀 때 |
 | [`docs/testing-strategy.md`](docs/testing-strategy.md) | 테스트 피라미드, OpenAPI 계약 검증, Spring Profiles | 테스트 추가/삭제 |
 
 ### 상황별 ADR 필수 참조
@@ -93,13 +95,18 @@ docker compose -f docker/compose.yml up -d
 
 레이어 방향과 Controller 의 Repository 직접 의존은 ArchUnit 이 막는다(아래 「코드 스타일」 표).
 
-도메인 목록, 상세 구조, 레이어 책임은 [`docs/code-architecture.md`](docs/code-architecture.md) 의 「패키지 구조」 가 소유한다.
+도메인 목록과 레이어 책임은 [`docs/code-architecture.md`](docs/code-architecture.md) 의 「디렉터리 배치」 가 소유한다.
 
 ---
 
 ## Key Patterns
 
-인증과 소유권 검증, Repository 배치, 이벤트 발행의 코드 모양은 [`docs/code-architecture.md`](docs/code-architecture.md) 의 「핵심 패턴」 이 소유한다.
+### 인증과 소유권 검증
+
+컨트롤러는 `@LoginUser LoginUserDto` 로 로그인 사용자를 받는다.
+서비스 메서드에 `@ValidateFamilyAccess` 를 붙이고 인자에 `@UserUuid`, `@FamilyUuid` 를 붙이면 AOP 가 가족 구성원인지 확인한다.
+
+거래나 반복 설정을 등록하고 고치는 메서드에는 `@ValidateFamilyAccess` 를 쓰지 않는다. 트랜잭션의 첫 조회로 가족 행을 잠근 뒤 `FamilyValidationService` 를 직접 부른다. 까닭은 `CategoryService.validateAndFindAfterFamilyLock` 의 주석에 있다.
 
 Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-tokens` 는 가족 리소스 URL 에 `familyUuid` 를 넣는 규칙의 예외다.
 
@@ -114,6 +121,11 @@ Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-
 ### 에러 처리
 
 `BusinessException(ErrorCode.XXX)` 를 사용하며 HTTP 상태 코드는 `ErrorCode` 가 정한다.
+
+### 시간
+
+`Clock` 빈을 주입받는다. 업무 날짜는 `LocalDate.now(clock.withZone(BusinessTime.ZONE))` 로 구한다.
+테스트는 고정 `Clock` 빈으로 바꾸고, 감사 시각과 지출 이력 시각을 함께 움직일 때는 `MutableClock` 을 쓴다.
 
 ### 이벤트 기반 사이드이펙트
 
