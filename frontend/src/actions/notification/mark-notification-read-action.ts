@@ -1,9 +1,6 @@
 "use server";
 
-import {
-  requireAuth,
-  getSelectedFamilyUuid,
-} from "@/lib/server/auth/auth-helpers";
+import { requireAuth } from "@/lib/server/auth/auth-helpers";
 import { markNotificationRead } from "@/services/notification/notification-service";
 import { revalidatePath } from "next/cache";
 import type { Notification } from "@/types/actions/notification";
@@ -13,7 +10,7 @@ import {
   successResult,
   type ActionResult,
 } from "@/lib/errors";
-import { ErrorCode } from "@/lib/errors/error-code";
+import { requireNotificationFamily } from "./_notification-family";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,16 +33,7 @@ export async function markNotificationReadAction(
       ).toFailureResult();
     }
 
-    const sessionFamilyUuid = await getSelectedFamilyUuid();
-    if (!sessionFamilyUuid) {
-      return ActionError.familyNotSelected().toFailureResult();
-    }
-    if (familyUuid !== sessionFamilyUuid) {
-      return new ActionError(
-        ErrorCode.NOT_FAMILY_MEMBER,
-        "해당 가족의 구성원이 아닙니다"
-      ).toFailureResult();
-    }
+    await requireNotificationFamily(familyUuid);
 
     const data = await markNotificationRead(familyUuid, notificationUuid);
     revalidatePath("/");

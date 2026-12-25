@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/client/utils";
 import { useAppRouter } from "@/lib/client/navigation";
 import { useTimeZone } from "@/lib/client/timezone-context";
+import { checkNotificationFamilyAction } from "@/actions/notification/check-notification-family-action";
 import { markNotificationReadAction } from "@/actions/notification/mark-notification-read-action";
+import { closeIfFamilyMismatch } from "@/components/transactions/dialogs/family-mismatch";
 import type {
   Notification,
   NotificationType,
@@ -15,6 +17,7 @@ import type {
 interface NotificationItemProps {
   notification: Notification;
   onRead?: (notificationUuid: string) => void;
+  /** 이동하거나 가족이 달라 열지 않았을 때 부른다. 헤더의 알림 창을 닫는다 */
   onNavigate?: () => void;
 }
 
@@ -91,25 +94,23 @@ export function NotificationItem({
   onRead,
   onNavigate,
 }: NotificationItemProps) {
-  const [isReading, setIsReading] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const { timezone } = useTimeZone();
   const router = useAppRouter();
-  const isBusy = isReading || router.isPending;
+  const isBusy = isOpening || router.isPending;
 
-  const handleClick = async () => {
-    if (isBusy) return;
-
-    const destination = DESTINATION[notification.type];
-
-    if (notification.isRead) {
-      if (destination) {
-        router.push(destination);
-        onNavigate?.();
-      }
-      return;
+  /** 가족이 다르면 알리고 false 를 돌려준다. 확인하지 못했으면 열 수 있는 것으로 본다 */
+  const checkFamily = async () => {
+    try {
+      const result = await checkNotificationFamilyAction(notification.familyUuid);
+      return result.success || !closeIfFamilyMismatch(result.error, () => onNavigate?.());
+    } catch {
+      return true;
     }
+  };
 
-    setIsReading(true);
+  /** 읽음으로 바꾼다. 가족이 다를 때만 false 를 돌려주고, 다른 이유로 실패하면 알리기만 한다 */
+  const markRead = async () => {
     try {
       const result = await markNotificationReadAction(
         notification.familyUuid,
@@ -117,17 +118,26 @@ export function NotificationItem({
       );
       if (result.success) {
         onRead?.(notification.notificationUuid);
-      } else {
-        toast.error("알림 읽음 처리에 실패했어요. 다시 시도해 주세요.");
+        return true;
       }
+      if (closeIfFamilyMismatch(result.error, () => onNavigate?.())) return false;
     } catch {
-      toast.error("알림 읽음 처리에 실패했어요. 다시 시도해 주세요.");
-    } finally {
-      setIsReading(false);
+      // 아래에서 다른 실패와 함께 알린다
     }
+    toast.error("알림 읽음 처리에 실패했어요. 다시 시도해 주세요.");
+    return true;
+  };
 
-    // 읽음 처리가 실패해도 이동은 한다. 사용자가 가려던 곳은 그 화면이다.
-    if (destination) {
+  const handleClick = async () => {
+    if (isBusy) return;
+
+    setIsOpening(true);
+    const canOpen = notification.isRead ? await checkFamily() : await markRead();
+    setIsOpening(false);
+
+    // 읽음 처리나 가족 확인이 실패해도 이동은 한다. 사용자가 가려던 곳은 그 화면이다.
+    const destination = DESTINATION[notification.type];
+    if (canOpen && destination) {
       router.push(destination);
       onNavigate?.();
     }
