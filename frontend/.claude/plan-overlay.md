@@ -39,6 +39,7 @@ ADR 파일 이름과 예시는 `frontend/.claude/technical-design-overlay.md` �
 # cwd: <repo root>
 # 완료된 계획서는 지우므로 사용한 번호는 git 이력에서 찾는다
 node "$SKILL_DIR/scripts/plan_number.ts" --prefix fe- | tail -1
-find frontend/docs/adr -maxdepth 1 -name 'ADR-F*.md' | sed -E 's/.*ADR-F([0-9]+)-.*/\1/' | sort -n | tail -1
+# 지운 ADR 번호는 다시 쓰지 않으므로 INDEX.md 의 「지운 기록」 도 함께 센다
+{ find frontend/docs/adr -maxdepth 1 -name 'ADR-F*.md' | sed -E 's/.*ADR-F([0-9]+)-.*/\1/'; grep -oE '^\| F[0-9]+' frontend/docs/adr/INDEX.md | tr -dc '0-9\n'; } | sort -n | tail -1
 gh pr list --state open --json number,headRefName,title --jq '.[] | "\(.headRefName) \(.title)"'
 ```

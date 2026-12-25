@@ -119,7 +119,7 @@ export async function getCategoryBreakdownWithDelta(
     ),
   ]);
 
-  // 인증 실패는 어느 요청에서 왔든 다른 실패보다 먼저 올려 로그인으로 보낸다 (ADR-F26)
+  // 인증 실패는 어느 요청에서 왔든 다른 실패보다 먼저 올려 로그인으로 보낸다 (docs/flow.md 「로그인 만료」)
   if (trendResult.status === "rejected" && isUnauthorized(trendResult.reason)) {
     throw trendResult.reason;
   }

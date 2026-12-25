@@ -18,7 +18,7 @@
 
 - `paymentmethod`: 결제수단의 이름, 상태와 같은 이름 판단을 맡는다. 배치는 [installment 모듈](../../../backend/src/main/java/com/bifos/accountbook/installment/application/service/InstallmentService.java)을 따른다. 다른 도메인을 부르지 않고 `family` 의 권한 검사와 잠금만 쓴다.
 - `expense`: UUID 를 저장하고 등록, 수정, 조회 때 `paymentmethod` 의 서비스를 부른다. 카테고리와 같이 외래 키를 두지 않는다.
-- 웹: 페이지에서 Server Action, Service 순서로 부른다. 쓰기 전에 화면의 가족을 확인한다([ADR-F44](../../../frontend/docs/adr/ADR-F44-screen-family-check.md)).
+- 웹: 페이지에서 Server Action, Service 순서로 부른다. 쓰기 전에 화면의 가족을 확인한다([화면의 가족 대조](../family-switch-race/design.md#저장할-때-화면의-가족을-대조한다)).
 - 플러그인: 이름을 UUID 로 바꾸고, 같은 이름인지는 백엔드가 판단한다.
 
 ## 인터페이스와 데이터

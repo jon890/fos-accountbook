@@ -21,7 +21,7 @@ export default async function FamilySelectPage() {
   // 1. 가족 목록 조회
   const familiesResult = await getFamiliesAction();
 
-  // 2. 세션 만료는 로그인으로 보낸다 (ADR-F26)
+  // 2. 세션 만료는 로그인으로 보낸다 (docs/flow.md 「로그인 만료」)
   if (
     !familiesResult.success &&
     (familiesResult.error.code === ErrorCode.UNAUTHORIZED ||

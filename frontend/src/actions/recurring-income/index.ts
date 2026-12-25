@@ -31,7 +31,7 @@ import { z } from "zod";
 
 /**
  * 조회와 종료가 쓰는 고른 가족. 화면의 가족과 대조하지 않는다.
- * 조회는 저장하지 않고, 종료는 UUID 로 고른 설정이 이 가족의 것이 아니면 백엔드가 거절한다 (ADR-F44).
+ * 조회는 저장하지 않고, 종료는 UUID 로 고른 설정이 이 가족의 것이 아니면 백엔드가 거절한다 (저장소 루트의 docs/features/family-switch-race/design.md).
  */
 async function requireSelectedFamily(): Promise<string> {
   const familyUuid = await getSelectedFamilyUuid();

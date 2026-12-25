@@ -6,7 +6,7 @@
 
 | 폴더 | 넣는 것 | 넣지 않는 것 |
 | --- | --- | --- |
-| `src/app/` | 라우트, 레이아웃, 전역 스타일 | API 직접 호출([ADR-F12](adr/ADR-F12-page-action-data-access.md)) |
+| `src/app/` | 라우트, 레이아웃, 전역 스타일 | API 직접 호출. [액션을 거친다](#화면이-액션을-거치는-이유) |
 | `src/app/(authenticated)/` | 로그인해야 보는 화면. 화면마다 폴더를 둔다 | 로그인 확인. 이 그룹의 레이아웃이 한다 |
 | `src/app/(authenticated)/<화면>/_components/` | 그 화면만 쓰는 컴포넌트 | 둘 이상의 화면이 쓰는 컴포넌트 |
 | `src/actions/<도메인>/` | Server Action. 인증, 입력과 권한 검증, 화면 다시 받기([ADR-F04](adr/ADR-F04-actions-services-separation.md)) | API 호출, 데이터 변환 |
@@ -44,9 +44,32 @@ src/app → src/actions → src/services → src/lib/server/api → 백엔드
 - 컴포넌트는 백엔드를 직접 부르지 않는다. 액션을 부르거나 화면이 넘긴 값을 쓴다.
 - 브라우저 코드는 서버 환경 변수(`serverEnv`)를 부르지 않는다.
 - 브라우저의 화면 이동은 공용 훅 `useAppRouter` 로만 한다([ADR-F39](adr/ADR-F39-navigation-pending-feedback.md)). `next/navigation` 의 `useRouter` 를 직접 쓰면 [ESLint 설정](../eslint.config.mjs) 이 막는다.
-- 화면 이동을 위한 `redirect()` 는 화면과 `proxy.ts` 가 부른다. 액션은 부르지 않고 실패 결과를 돌려준다.
+- 화면 이동을 위한 `redirect()` 는 화면과 `proxy.ts` 가 부른다. 액션은 부르지 않고 실패 결과를 돌려준다. 같은 액션을 부르는 다른 곳까지 이동에 휘말리지 않게 하기 위해서다.
 
 요청 하나가 이 레이어를 지나는 순서와 실패 처리는 [흐름 문서](flow.md) 에 있다.
+
+### 화면이 액션을 거치는 이유
+
+화면이 `serverApiGet` 을 직접 부르면 인증 확인(`requireAuth`)을 빠뜨리기 쉽고, 오류 처리가 화면마다 흩어진다. 액션을 거치면 결과가 `ActionResult` 하나로 모인다.
+
+화면이 백엔드 경로를 알게 되면 서비스를 나눈 뜻도 없어진다([ADR-F04](adr/ADR-F04-actions-services-separation.md)).
+
+## 가족 권한 확인
+
+가족의 자료를 다루는 Server Action 은 아래 세 패턴 가운데 하나로 권한을 확인한다. 로그인만 확인하면 클라이언트가 다른 가족의 UUID 를 넣어 그 가족의 자료를 고칠 수 있다.
+
+| 패턴 | 언제 | 확인하는 방법 |
+| --- | --- | --- |
+| A. 고른 가족 하나 | 대부분의 액션 | 세션에서 고른 가족(`getSelectedFamilyUuid()`)을 쓴다. 저장이나 삭제에서 가족을 인자로도 받으면 둘을 비교하고 다르면 거절한다 |
+| B. 여러 가족 | 설정처럼 내가 속한 여러 가족을 다룰 때 | `assertFamilyAccess(familyUuid)` 로 내가 속한 가족인지 확인한다 |
+| C. 항목의 소유 | 항목의 UUID 만 받고 백엔드가 고른 가족의 것인지 보지 않을 때 | 고른 가족의 목록에 그 항목이 있는지 확인한다. 초대 링크 취소가 쓴다 |
+
+등록과 수정, 초대 링크의 생성과 목록 조회, 알림 열기는 패턴 A 가운데서도 화면이 보던 가족을 받아 `requireScreenFamily()` 로 대조한다. 이유와 대조하지 않는 곳은 [가족 전환 설계](../../docs/features/family-switch-race/design.md#저장할-때-화면의-가족을-대조한다) 에 있다.
+
+수입 목록과 카테고리 목록 조회는 인자로 받은 가족을 비교하지 않고 그대로 쓴다. 이때 구성원인지는 백엔드가 확인한다.
+
+- 백엔드도 권한을 확인하지만 거기에만 맡기지 않는다. 백엔드의 확인이 하나 빠지면 바로 다른 가족의 자료가 열리기 때문이다.
+- 세 패턴을 헬퍼 하나로 합치지 않는다. 받는 값이 서로 달라 인자 분기가 복잡해지고, 부르는 곳에서 어느 패턴인지 보이지 않는다.
 
 ## 이름 규칙
 

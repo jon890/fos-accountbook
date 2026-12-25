@@ -272,7 +272,7 @@ export function handleActionError(
     return error.toFailureResult();
   }
 
-  // 백엔드 401 = 인증 만료 (ADR-F26)
+  // 백엔드 401 = 인증 만료 (docs/flow.md 「로그인 만료」)
   if (error instanceof ServerApiError && error.status === 401) {
     return ActionError.sessionExpired().toFailureResult();
   }

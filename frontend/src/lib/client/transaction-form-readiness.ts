@@ -14,7 +14,7 @@ export type MissingTransactionField =
   | "incomeDayOfMonth"
   | "paymentMethod";
 
-// 저장 버튼 위 안내 문구. 등록과 수정 창이 함께 쓴다 (ADR-F40).
+// 저장 버튼 위 안내 문구. 등록과 수정 창이 함께 쓴다.
 export const MISSING_FIELD_MESSAGE: Record<MissingTransactionField, string> = {
   amount: "금액을 입력해 주세요",
   refundAmount: "환급액은 결제 금액보다 클 수 없어요",

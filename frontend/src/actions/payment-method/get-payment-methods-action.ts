@@ -23,7 +23,7 @@ export async function getPaymentMethodsAction(): Promise<
   try {
     await requireAuth();
 
-    // ADR-F25 패턴 A: Single-family — 세션의 가족만 쓴다
+    // 가족 권한 확인 패턴 A(docs/code-architecture.md): 세션에서 고른 가족만 쓴다
     const familyUuid = await getSelectedFamilyUuid();
     if (!familyUuid) {
       throw ActionError.familyNotSelected();

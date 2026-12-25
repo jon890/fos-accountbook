@@ -3,6 +3,11 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, ToasterProps } from "sonner"
 
+/**
+ * richColors 를 켜지 않는다. 기본 성공 색(초록)이 브랜드 색과 맞지 않고 수입 색과 비슷해 뜻이 헷갈린다.
+ * sonner 2.0.8 은 아래 --success-*, --error-*, --warning-*, --info-* 를 richColors 를 켰을 때만 읽는다.
+ * 그래서 지금은 모든 종류가 --normal-* 색으로 보이고, 종류는 아이콘으로만 구분된다.
+ */
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme = "system" } = useTheme()
 

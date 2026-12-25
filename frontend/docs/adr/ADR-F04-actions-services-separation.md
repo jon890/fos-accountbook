@@ -8,11 +8,4 @@
 - Services는 순수 함수에 가까워 단위 테스트 용이
 - revalidatePath, requireAuth 같은 Next.js 전용 코드를 Actions에만 격리
 
-**규칙**:
-
-- `actions/`: `"use server"`, 인증, Zod 검증, revalidatePath만 담당
-- `services/`: API 호출, 데이터 변환, 쿼리 빌딩만 담당. `"use server"` 사용 금지
-
----
-
-
+**현재 규칙의 원본**: 폴더마다 맡는 일과 부르는 방향은 [코드 구조](../code-architecture.md) 가 갖는다.

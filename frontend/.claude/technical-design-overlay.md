@@ -16,6 +16,6 @@
 | 무엇을 보려면 | 어느 ADR |
 | --- | --- |
 | 대안 기각을 어느 수준으로 쓰나 | [ADR-F13](../docs/adr/ADR-F13-oklch-color-system.md) — 기각 2건을 각각 한두 줄로, 왜 아닌지까지 남긴다 |
-| 트레이드오프를 어떻게 쓰나 | [ADR-F28](../docs/adr/ADR-F28-toss-blue-brand-color.md) — 감수한 비용과 그것이 생긴 원인을 짝지어 적는다 |
+| 트레이드오프를 어떻게 쓰나 | [ADR-F43](../docs/adr/ADR-F43-design-lint-ratchet.md) — 감수한 비용과 그것이 생긴 원인을 짝지어 적는다 |
 | 실측으로 기각한 근거를 어떻게 남기나 | [ADR-F29](../docs/adr/ADR-F29-tailwind-markdown-scan.md) — 미채택 이유를 별 항목으로 빼고 재현 날짜와 함정 코드를 붙인다 |
 | 적용 범위를 어디까지 적나 | [ADR-F14](../docs/adr/ADR-F14-pretendard-variable-font.md) — 파일 경로와 토큰 이름까지만, 코드 블록 없이 |

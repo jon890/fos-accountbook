@@ -44,7 +44,7 @@ Codex 배지를 달지 못하는 리뷰어는 지적 첫 줄을 등급 표시로
 
 ## 특히 볼 것
 
-- 가족 권한 검사. 백엔드 서비스의 가족 멤버십 검사와 프론트엔드 Server Action 의 권한 검사를 확인한다. 요청으로 받은 가족 ID 나 리소스 ID 로 다른 가족의 자료에 접근할 수 있는지 본다. [ADR-B09](../backend/docs/adr/ADR-B09-family-member-roles.md), [ADR-F25](../frontend/docs/adr/ADR-F25-server-action-authorization.md)
+- 가족 권한 검사. 백엔드 서비스의 가족 멤버십 검사와 프론트엔드 Server Action 의 권한 검사를 확인한다. 요청으로 받은 가족 ID 나 리소스 ID 로 다른 가족의 자료에 접근할 수 있는지 본다. [ADR-B09](../backend/docs/adr/ADR-B09-family-member-roles.md), [가족 권한 확인](../frontend/docs/code-architecture.md#가족-권한-확인)
 - 인증과 토큰. JWT 서명, 만료, 토큰 종류, 세션 갱신과 401 처리, 토큰이 클라이언트 번들이나 로그에 노출되는지를 본다. [백엔드 ADR 목록](../backend/docs/adr/INDEX.md), [프론트엔드 ADR 목록](../frontend/docs/adr/INDEX.md)
 - 금액 계산. 백엔드에서 `BigDecimal` 을 쓰는지, 합계와 비교 및 반올림이 바뀌는 조건에서 결과가 정확한지 본다. [ADR-B07](../backend/docs/adr/ADR-B07-bigdecimal-money-handling.md)
 - Server Action 경계. Action 에서 인증과 Zod 입력 검증을 하고 Service 에서 API 를 호출하는지, Page 가 Action 을 거치는지 본다. [frontend/CLAUDE.md](../frontend/CLAUDE.md)

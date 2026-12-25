@@ -16,7 +16,7 @@ import type { InvitationInfo } from "@/types/invitation";
 import { toInvitationError } from "./_errors";
 
 /**
- * 조회지만 화면의 가족을 대조한다. 목록의 링크를 복사해 보내면 그 가족에 사람이 들어오기 때문이다 (ADR-F44).
+ * 조회지만 화면의 가족을 대조한다. 목록의 링크를 복사해 보내면 그 가족에 사람이 들어오기 때문이다 (저장소 루트의 docs/features/family-switch-race/design.md).
  *
  * @param screenFamilyUuid 초대 창을 연 때의 화면 가족
  */

@@ -58,7 +58,7 @@ export function FilterChips({
   });
   const activeRange = current.range;
   const [showDatePanel, setShowDatePanel] = useState(false);
-  // 적용하기 전까지 고친 값만 담는다 (ADR-F17)
+  // 적용하기 전까지 고친 값만 담는다 (common-pitfalls CODE-8)
   const [customDraft, setCustomDraft] = useState<{
     startDate?: string;
     endDate?: string;

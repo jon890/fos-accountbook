@@ -10,7 +10,7 @@ import { isoDateString, uuidString } from "./common";
  * 가족 응답 스키마 (ADR-F42)
  *
  * 백엔드 `FamilyResponse`, `FamilyMemberResponse` 와 맞춘다.
- * `getFamilies()` 는 ADR-F25 의 가족 접근 확인이 부르므로, 이 스키마가 틀리면 그 확인을 거치는 Action 이 모두 내부 오류가 된다.
+ * `getFamilies()` 는 가족 접근 확인(`assertFamilyAccess`)이 부르므로, 이 스키마가 틀리면 그 확인을 거치는 Action 이 모두 내부 오류가 된다.
  */
 
 /** 백엔드 `FamilyResponse`. 세 개수는 원시형 `long` 이라 null 이 오지 않는다. */
