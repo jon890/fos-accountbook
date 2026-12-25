@@ -123,7 +123,7 @@ MCP 도구는 `preview_card_transactions`(`READ`, 승인 없음)와 `submit_card
 | `kind` | `purchase`, `cancellation`, `card_bill`. 승인 줄이 취소 상태로 보이면 `cancellation` 하나로 보낸다 |
 | `approvalNumber` | 영문과 숫자 4~12자. 없으면 `null` |
 | `date`, `time` | 한국 시간. 취소는 취소한 날이고, 화면에 승인일만 있으면 승인일. 오늘보다 뒤이거나 2000년 이전이면 거절한다. `time` 은 `HH:mm`, 없으면 `null` |
-| `amount` | 양의 정수 원화, 최대 9,999,999,999. 취소도 양수로 보낸다. 할부면 개월 수 이상이어야 한다([ADR-B27](../../../backend/docs/adr/ADR-B27-installments-outside-budget.md)). 화면에 원화가 없으면 `null` |
+| `amount` | 양의 정수 원화, 최대 9,999,999,999. 취소도 양수로 보낸다. 할부면 개월 수 이상이어야 한다([할부 설계](../../../backend/docs/features/installments/design.md)). 화면에 원화가 없으면 `null` |
 | `foreignAmount` | `{ "currency": "USD", "amount": 12.34 }`. 통화는 대문자 세 글자, 금액은 양수, 최대 9,999,999,999.999. 국내 결제는 `null` |
 | `merchant` | 1~200자 |
 | `cardRef` | 화면에 보이는 카드 번호 끝 네 자리. 가려진 자리는 `*`. 형식은 `^[0-9*]{4}$`, 안 보이면 `null` |
@@ -392,7 +392,7 @@ MCP 도구는 `preview_card_transactions`(`READ`, 승인 없음)와 `submit_card
 - 새 지출의 환급액은 0 이다. 새 지출마다 기존 지출 등록 이벤트를 내 예산 알림을 확인한다. 연결만 한 지출은 내지 않는다.
 - 응답을 받지 못하면 플러그인은 `ACCOUNTBOOK_OUTCOME_UNKNOWN` 을 준다. 같은 입력을 다시 보내면 저장된 거래는 `alreadyRegistered`, 끝낸 취소는 `already_handled` 가 된다. 이 도구는 다시 보내도 된다고 도구 설명에 적는다.
 - 미리보기는 `POST` 지만 조회다. 플러그인 클라이언트에 조회 표시를 더해 실패를 결과 불명으로 알리지 않는다.
-- 로그에는 가족 UUID 와 분류별 건수만 남긴다. 거래 번호, 가맹점, 금액은 남기지 않는다. 요청과 응답의 본문은 DEBUG 에서도 남기지 않는다([ADR-B20](../../../backend/docs/adr/ADR-B20-log-body-policy.md)).
+- 로그에는 가족 UUID 와 분류별 건수만 남긴다. 거래 번호, 가맹점, 금액은 남기지 않는다. 요청과 응답의 본문은 DEBUG 에서도 남기지 않는다([로그 규칙](../../../backend/docs/flow.md#로그)).
 
 되돌리는 방법:
 

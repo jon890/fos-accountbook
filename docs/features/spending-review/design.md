@@ -32,7 +32,7 @@ PR 은 A1(백엔드: AB1-AB3, AB10)과 A2(플러그인: AB4-AB9)로 나눴고, A
 | 소유자 | 책임과 호출 방향 |
 | --- | --- |
 | `monthlygoal`(새 백엔드 모듈) | 월 목표와 목표 항목, 달 버전, 목표 대비 진행 계산을 맡는다. `family` 의 가족 행 잠금과 구성원 검증, `category` 의 카테고리 검증, `dashboard` 의 예산 대상 카테고리별 합계를 호출한다. 예산(`families.monthly_budget`, `budgetitem`)은 읽지도 쓰지도 않는다(스펙 DECISION4). [예산 항목 서비스](../../../backend/src/main/java/com/bifos/accountbook/budgetitem/application/service/BudgetItemService.java)와 같은 모듈 배치를 따른다 |
-| `dashboard` | 예산 대상 지출의 정의를 계속 소유한다([ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md)). 예산 대상 카테고리별 월 합계 조회와 시각 당시 합계 조회를 추가한다. [예산 합계 쿼리](../../../backend/src/main/java/com/bifos/accountbook/dashboard/infra/repository/impl/DashboardRepositoryImpl.java) |
+| `dashboard` | 예산 대상 지출의 정의를 계속 소유한다([예산 설계](../../../backend/docs/features/budget/design.md#합계)). 예산 대상 카테고리별 월 합계 조회와 시각 당시 합계 조회를 추가한다. [예산 합계 쿼리](../../../backend/src/main/java/com/bifos/accountbook/dashboard/infra/repository/impl/DashboardRepositoryImpl.java) |
 | `expense` | 지출 행과 그 행의 고치기 전 값(`expense_revisions`)을 소유한다. 지출을 고치거나 지우는 경로가 같은 트랜잭션에서 고치기 전 값을 남긴다. [지출 서비스](../../../backend/src/main/java/com/bifos/accountbook/expense/application/service/ExpenseService.java) |
 | 연동 토큰 정책 | 새 경로 셋을 허용 목록에 추가한다. [연동 토큰 정책](../../../backend/src/main/java/com/bifos/accountbook/config/security/ApiTokenAccessPolicy.java), [여는 범위 문서](../../../backend/docs/features/api-tokens/design.md) |
 | 플러그인 `src/` | 도구 다섯 개의 입력 검증, 카테고리 이름 해석, 백엔드 호출, 브리핑 줄 글 만들기를 맡는다. 비율과 초과 여부는 계산하지 않고 서버 값을 쓴다 |
@@ -41,7 +41,7 @@ PR 은 A1(백엔드: AB1-AB3, AB10)과 A2(플러그인: AB4-AB9)로 나눴고, A
 
 예산 대상 지출의 정의는 지금 코드에 있는 것을 그대로 쓴다(스펙 DECISION19).
 지출 한 건은 거래의 예산 제외, 카테고리의 예산 제외, 반복지출이 만든 지출 셋이 모두 아닐 때만 예산 대상이다. 지운 지출은 세지 않는다.
-이 조건은 지금 `dashboard` 의 예산 합계와 생활비 합계 쿼리, `expense` 의 예산 알림 합계 쿼리에 따로 적혀 있다([ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md)). `dashboard` 는 이 조건을 한 곳에 모아 새 카테고리별 합계까지 함께 쓴다. 예산 알림 쿼리는 바꾸지 않는다.
+이 조건은 지금 `dashboard` 의 예산 합계와 생활비 합계 쿼리, `expense` 의 예산 알림 합계 쿼리에 따로 적혀 있다([예산 설계](../../../backend/docs/features/budget/design.md#합계)). `dashboard` 는 이 조건을 한 곳에 모아 새 카테고리별 합계까지 함께 쓴다. 예산 알림 쿼리는 바꾸지 않는다.
 
 ## 인터페이스와 데이터
 
@@ -61,7 +61,7 @@ PR 은 A1(백엔드: AB1-AB3, AB10)과 A2(플러그인: AB4-AB9)로 나눴고, A
 
 ### 월 목표 API
 
-경로의 `{month}` 는 `YYYY-MM` 이다. 가족 권한은 다른 API 와 같이 서비스의 `@ValidateFamilyAccess` 가 본다. 구성원이면 누구나 읽고 바꾼다(스펙 DECISION20, [ADR-B09](../../../backend/docs/adr/ADR-B09-family-member-roles.md)).
+경로의 `{month}` 는 `YYYY-MM` 이다. 가족 권한은 다른 API 와 같이 서비스의 `@ValidateFamilyAccess` 가 본다. 구성원이면 누구나 읽고 바꾼다(스펙 DECISION20, [가족 권한](../../../backend/docs/flow.md#가족-권한)).
 
 | 경로 | 메서드 | 내용 |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ PUT 의 검사와 거절:
 | `over100` | `spent > goal` |
 
 항목마다 `categoryUuid`, `categoryName` 도 있다. 목표가 없는 달은 빈 `items` 다.
-카테고리의 예산 제외 여부는 지금 설정으로 본다. 지난 달을 읽어도 같다. 예산 요약이 지난 달을 지금 설정으로 계산하는 것과 같은 기준이다([ADR-B25](../../../backend/docs/adr/ADR-B25-budget-items.md)).
+카테고리의 예산 제외 여부는 지금 설정으로 본다. 지난 달을 읽어도 같다. 예산 요약이 지난 달을 지금 설정으로 계산하는 것과 같은 기준이다([예산 설계](../../../backend/docs/features/budget/design.md#합계)).
 
 ### 시각 당시 합계
 
@@ -136,7 +136,7 @@ PUT 의 검사와 거절:
 
 ### 연동 토큰 허용 목록
 
-아래 경로 셋을 허용하고, [여는 범위 문서](../../../backend/docs/features/api-tokens/design.md)와 [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 결정 문장이 같은 범위를 적는다.
+아래 경로 셋을 허용하고, [여는 범위 문서](../../../backend/docs/features/api-tokens/design.md)가 같은 범위를 적는다.
 
 | 경로 | 메서드 |
 | --- | --- |
@@ -245,7 +245,7 @@ PUT 의 검사와 거절:
 - **리뷰를 만드는 사이의 기록.** 목록 파일은 도구를 부른 때의 값이고 시각 당시 합계는 실행을 시작한 때의 값이다. 다르면 스크립트가 차이를 내고 리뷰가 알린다. 다음 리뷰의 차이 줄은 시작한 때의 값을 기준으로 삼으므로 그 사이 기록이 빠지지 않는다.
 - **배포 순서.** A1의 새 경로와 이력 기록은 기존 API와 호환되므로 플러그인과 웹은 그대로 돈다. A2 가 먼저 나가면 새 도구는 `ACCOUNTBOOK_FORBIDDEN` 이라 A1 배포 뒤에 냈다. `briefing` 과 `pending` 선언은 fos-assistant 의 브리핑 줄 계약(플러그인당 2,000자)과 앞 카드 닫기가 배포된 뒤에 냈다. 옛 대시보드가 모르는 칸을 받는지는 fos-assistant 가 확인하고, 이 저장소는 `scripts/verify-connector-policy.py` 를 fos-assistant `origin/main` 으로 돌려 선언 전체가 통과하는지 본다.
 - **되돌리기.** A2 를 되돌려도 저장한 목표와 고치기 전 값은 남는다. A1을 되돌릴 때는 이력 보장을 중단한다. 다시 배포한 뒤 새 보장 시작점을 정한다.
-- **마이그레이션.** 가족별 이력 시각 상한(초깃값 NULL), 목표, 항목, 지출 이력 테이블, 이력 보장 시작 시각을 보관하는 단일 행 테이블과 기존 expenses의 조회 색인을 Flyway로 추가한다. 지난 지출의 고치기 전 값을 만들어 넣지 않는다. 버전은 `V20261202_1200`(지출 이력)과 `V20261202_1300`(월 목표)이다. [Flyway 규칙](../../../backend/docs/adr/ADR-B15-flyway-backtick-convention.md)
+- **마이그레이션.** 가족별 이력 시각 상한(초깃값 NULL), 목표, 항목, 지출 이력 테이블, 이력 보장 시작 시각을 보관하는 단일 행 테이블과 기존 expenses의 조회 색인을 Flyway로 추가한다. 지난 지출의 고치기 전 값을 만들어 넣지 않는다. 버전은 `V20261202_1200`(지출 이력)과 `V20261202_1300`(월 목표)이다. [Flyway 규칙](../../../backend/docs/data-schema.md#테이블과-마이그레이션)
 
 - **낡은 저장의 결과.** 플러그인은 409의 검증된 현재 값을 세부 정보로 반환하고, 비서에는 오류 코드와 recheck 안내가 전달된다. 비서는 같은 가족·달을 읽어 현재 값을 확인한다. 낡은 저장이 다른 가족 구성원의 변경을 덮지 않고, 바뀐 값을 본 사용자가 재제안을 선택하고 확인할 때만 다시 저장한다.
 - **문서.** 백엔드의 [저장 형식 목차](../../../backend/docs/data-schema.md), [구조 문서](../../../backend/docs/code-architecture.md)의 도메인 목록, [연동 토큰 문서](../../../backend/docs/features/api-tokens/design.md)의 여는 범위가 A1 의 계약을 갖는다. 플러그인의 [MCP 계약](../../../plugin/docs/contracts/mcp-tools.md), [구조 문서](../../../plugin/docs/code-architecture.md), [월 리포트 스펙](../../../plugin/docs/features/monthly-report/spec.md)이 A2 의 계약을 갖는다.
@@ -278,7 +278,7 @@ PUT 의 검사와 거절:
 | 월 목표를 예산과 따로 저장하고 달 버전으로 덮어쓰기를 막는다 | architecture | [ADR-B30](../../../backend/docs/adr/ADR-B30-monthly-goals.md) | 이 문서의 「월 목표 데이터」, 「월 목표 API」 |
 | 지출의 고치기 전 값을 남겨 시각 당시 예산 합계를 낸다 | architecture | [ADR-B31](../../../backend/docs/adr/ADR-B31-expense-revisions.md) | 이 문서의 「시각 당시 합계」 |
 | 목표 대비 진행과 브리핑 줄은 서버가 계산한 값을 도구가 그대로 준다 | architecture | [ADR-P08](../../../plugin/docs/adr/ADR-P08-server-computed-goal-tools.md). [ADR-P06](../../../plugin/docs/adr/ADR-P06-list-output-file.md), [ADR-P07](../../../plugin/docs/adr/ADR-P07-budget-scope-row-flag.md) 의 「합계 도구를 두지 않는다」 에 예외를 둔다 | 이 문서의 「플러그인 도구」 |
-| 연동 토큰 허용 목록에 목표 경로를 추가한다 | architecture | 새 ADR 은 필요 없다. [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 결정 문장을 코드와 함께 고쳤다. 허용 목록 문서가 코드와 같아야 하기 때문이다 | 연동 토큰 정책 코드와 허용 목록 문서 |
+| 연동 토큰 허용 목록에 목표 경로를 추가한다 | architecture | 새 ADR 은 필요 없다. 토큰 방식은 [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 그대로이고 허용한 경로만 늘었다 | 연동 토큰 정책 코드와 허용 목록 문서 |
 
 | ID | 결정 | 답 | 누가 | 근거 |
 | --- | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ PUT 의 검사와 거절:
 | DECISION5 | 지운 카테고리의 목표 항목 | 남긴다. 이름이 `null` 이고 쓴 금액이 0 이다 | 작성자 | 카테고리 삭제가 목표의 버전을 몰래 올리지 않는다. 예산 요약 도구가 목록에 없는 카테고리를 `name: null` 로 주는 것과 같다 |
 | DECISION6 | 진행을 계산하는 곳 | 백엔드 | 작성자 | 브리핑 줄 도구는 코드 실행 없이 불린다. 예산 대상 정의가 백엔드에 있어 플러그인이 다시 만들지 않는다 |
 | DECISION7 | 시각 당시 합계를 내는 방법 | 고치기 전 값을 쌓고 물을 때 당시 상태를 되짚는다. 답할 수 없으면 `tracked: false` | 작성자 | 리뷰가 읽기 도구만 쓰므로 리뷰 때의 합계를 저장할 수 없다. 금액 증감만 쌓으면 기록이 빠진 구간을 알아볼 수 없다 |
-| DECISION8 | 카테고리 설정의 시점 | 진행과 시각 당시 합계 모두 지금 설정 | 작성자 | 예산 요약이 지난 달을 지금 설정으로 계산한다([ADR-B25](../../../backend/docs/adr/ADR-B25-budget-items.md)). 설정 이력까지 쌓으면 범위가 커진다 |
+| DECISION8 | 카테고리 설정의 시점 | 진행과 시각 당시 합계 모두 지금 설정 | 작성자 | 예산 요약이 지난 달을 지금 설정으로 계산한다([예산 설계](../../../backend/docs/features/budget/design.md#합계)). 설정 이력까지 쌓으면 범위가 커진다 |
 | DECISION9 | 도구 이름 | 위 「플러그인 도구」 의 다섯 이름 | 작성자 | fos-assistant 설계는 이름을 정하지 않았다. 읽기는 `get_`, 쓰기는 `update_` 로 지금 읽기 전용 표시 규칙을 따른다 |
 | DECISION10 | 저장 카드의 대상 | 가족 UUID와 카테고리 UUID·표시 이름 | 작성자 | 승인 전 사람이 본 항목과 승인 뒤 쓰는 항목을 일치시킨다 |
 | DECISION11 | 브리핑 줄의 금액 표기와 길이 | 서버가 계산한 원 단위 금액으로 80% 초과 항목 전체를 한 줄에 담는다. fos-assistant 의 플러그인당 2,000자 상한을 넘을 때만 DECISION20 을 따른다 | 사용자 2026-12-01 | 가족이 아침 브리핑에서 모든 초과 항목을 확인하게 하려는 것이다. fos-assistant 는 줄 수와 줄 길이 제한을 플러그인당 2,000자 상한 하나로 바꿨다(fos-assistant #1064) |

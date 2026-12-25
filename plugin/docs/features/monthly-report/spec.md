@@ -29,8 +29,8 @@
 - fos-accountbook 분석 화면에서 이전 달을 볼 때 카테고리 상세가 이번 달 값으로 남는 문제.
 - fos-assistant 실행 상세에 도구 이름과 플러그인 이름을 보이는 일, 연결된 서비스에 원본이 있는 값의 기억 저장 제안 억제.
 - 예산 항목, 월 예산, 반복지출 설정을 대화로 바꾸는 일. 이번 기능은 예산을 읽기만 한다.
-- 할부. 할부는 지출을 만들지 않아 예산과 집계에 들어가지 않는다(fos-accountbook [ADR-B27](../../../../backend/docs/adr/ADR-B27-installments-outside-budget.md)).
-- 예산 구성의 이력. 지난달도 지금의 월 예산과 항목 구성으로 계산한다(fos-accountbook [ADR-B25](../../../../backend/docs/adr/ADR-B25-budget-items.md)). 이력 저장은 하지 않는다.
+- 할부. 할부는 지출을 만들지 않아 예산과 집계에 들어가지 않는다(fos-accountbook [할부 설계](../../../../backend/docs/features/installments/design.md)).
+- 예산 구성의 이력. 지난달도 지금의 월 예산과 항목 구성으로 계산한다(fos-accountbook [예산 설계](../../../../backend/docs/features/budget/design.md#합계)). 이력 저장은 하지 않는다.
 - `list_expenses` inline 응답과 `get_expense` 응답의 모양(D10). 환급 필드는 [지출 환급액](../../../../docs/features/expense-reimbursement/design.md#mcp)에서 나중에 더했다.
 - 같은 23:59:59 경계를 쓰는 다른 곳: 카테고리별 지출 요약(`ExpenseSummarySearchRequest`)과 예산 알림(`BudgetAlertService`). 월 리포트가 쓰지 않는 경로다.
 
@@ -41,7 +41,7 @@
 | R1 | `list_categories` 가 카테고리마다 `excludeFromBudget` 을 돌려준다 | 도구 응답 항목이 `{ uuid, name, type, excludeFromBudget }` 이고 값은 API 응답의 boolean 그대로다. API 응답에 이 칸이 없거나 boolean 이 아니면 `ACCOUNTBOOK_INVALID_RESPONSE` 다. `plugin/src/tools.test.ts` 의 fetch 대역 테스트로 확인한다 |
 | R2 | 지출 목록 파일의 행마다 카테고리 예산 제외와 예산 대상 여부를 싣는다 | `list_expenses` 의 `output: "file"` JSONL 에 `categoryExcludeFromBudget` 과 `countsTowardBudget` 칸이 더해지고 `columns` 에도 나온다. 판정 규칙은 「설계」 의 예산 대상 판정을 따른다. 거래 제외, 카테고리 제외, 반복지출 생성, 목록에 없는 카테고리, 해당 없음의 다섯 경우를 테스트 fixture 로 확인한다. 기존 칸과 수입 파일은 바뀌지 않는다 |
 | R3 | `get_budget_summary` 가 한 달의 예산 합계, 생활비, 예산 항목을 돌려준다 | 「설계」 의 입력과 출력 모양을 테스트로 확인한다. 항목마다 속한 카테고리의 UUID 와 이름이 있다. 토큰이 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN` 이다 |
-| R4 | 연동 토큰이 예산 읽기 경로 두 개를 부를 수 있고 그 밖의 예산·대시보드 경로는 계속 막힌다 | `ApiTokenAccessPolicyTest` 에서 `GET /api/v1/families/{f}/dashboard/budget-summary`, `GET /api/v1/families/{f}/budget-items` 가 허용되고, `POST /budget-items`, `PUT`·`DELETE /budget-items/{budgetItemUuid}`, `GET /budget-items/{budgetItemUuid}`, 다른 `/dashboard/**` 경로는 거절된다. backend `docs/features/api-tokens/design.md` 의 여는 범위와 [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 결정 문장이 같은 범위를 적는다 |
+| R4 | 연동 토큰이 예산 읽기 경로 두 개를 부를 수 있고 그 밖의 예산·대시보드 경로는 계속 막힌다 | `ApiTokenAccessPolicyTest` 에서 `GET /api/v1/families/{f}/dashboard/budget-summary`, `GET /api/v1/families/{f}/budget-items` 가 허용되고, `POST /budget-items`, `PUT`·`DELETE /budget-items/{budgetItemUuid}`, `GET /budget-items/{budgetItemUuid}`, 다른 `/dashboard/**` 경로는 거절된다. backend `docs/features/api-tokens/design.md` 의 여는 범위가 같은 범위를 적는다 |
 | R5 | 새 도구가 connector 정책과 문서에 선언된다 | `plugin/connector.json` 의 `tools.get_budget_summary` 가 `READ`/`none` 이고, `tool-metadata.test.ts`, `connector-config.test.ts`, 도구 수를 고정한 `server.test.ts` 가 새 도구 수로 통과한다. `docs/contracts/mcp-tools.md` 의 MCP 도구 계약, `docs/code-architecture.md` 의 도구 수 서술이 새 도구와 칸을 반영한다 |
 | R6 | 스킬에 월 리포트 절차가 있다 | `plugin/skills/accountbook-api/references/monthly-report.md` 가 있고, `SKILL.md` 의 설명에 월 리포트 요청 예시가 있다. 본문에는 예산 판정 원칙과 참조 링크만 두고 앞머리를 뺀 본문이 8,000자 이하다(`connector-config.test.ts`) |
 | R7 | 월 리포트가 예산 대비 평가와 줄일 금액을 숫자로 낸다 | 리포트에 총지출, 총수입, 수지, 예산 대상 지출과 월 예산, 항목별 사용액과 한도, 생활비 사용액과 한도, 예산 대상 카테고리별 금액, 전월 대비(D4), 줄일 카테고리별 금액과 다음 달 목표치(D5)가 있다. 모든 숫자는 도구 응답이나 `execute_code` 결과에서 나온다. 참조 스크립트를 fixture(한도 안, 생활비 초과, 항목 초과, 월 예산 0)로 돌려 줄일 금액과 목표치가 D5 의 산식과 같은지 확인한다 |
@@ -54,7 +54,7 @@
 
 ### 예산 대상 판정 (D1)
 
-가계부 서버의 예산 합계 규칙(fos-accountbook [ADR-B26](../../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md), `DashboardRepositoryImpl.getMonthlyExpenseAmount`)을 그대로 따른다.
+가계부 서버의 예산 합계 규칙(fos-accountbook [예산 설계](../../../../backend/docs/features/budget/design.md#합계), `DashboardRepositoryImpl.getMonthlyExpenseAmount`)을 그대로 따른다.
 그 달의 지출 한 건은 아래 셋이 모두 아닐 때만 예산 대상이다.
 
 - 거래에 예산 제외 표시가 있다(`excludeFromBudget`).
@@ -65,7 +65,7 @@
 가계부 웹의 거래 행 「예산 제외」 표시는 앞의 둘만 본다(`DayTransactionList.tsx`). 반복지출이 만든 지출이 예산 제외 카테고리 밖에 있으면 행 표시와 예산 합계가 다르다.
 리포트는 달력 홈 예산 요약 카드와 예산 알림의 합계와 맞추는 쪽을 고른다.
 
-예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래 예산 제외만 뺀다([ADR-B25](../../../../backend/docs/adr/ADR-B25-budget-items.md)).
+예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래 예산 제외만 뺀다([예산 설계](../../../../backend/docs/features/budget/design.md#합계)).
 그래서 `living.spent` 와 항목 `spent` 의 합이 `total.spent` 와 다를 수 있다. 도구는 서버 값을 그대로 넘기고 스킬이 이 차이를 설명한다.
 
 ### 서버 계산과 모델 계산의 경계 (D3)
@@ -172,7 +172,7 @@ R8 의 대조가 플러그인 판정과 서버 규칙이 어긋나는 것을 잡
 6. 큰 지출 가운데 일회성으로 보이는 것은 사용자에게 확인한다. 사용자가 일회성이라고 하면 그 금액을 사용액과 카테고리 금액에서 빼고 초과액부터 다시 계산한다(D18).
    확인 전에는 포함한 값으로 보이고 그 사실을 알린다. 일회성을 뺀 사용액은 0 아래로 내리지 않는다(D26).
 7. 전월 대비는 총지출, 총수입, 수지, 예산 대상 지출, 생활비와 항목 사용액, 예산 대상 카테고리별 금액을 비교한다(D19). 앞 달 한도도 지금 설정 기준이다.
-8. 한도는 지금 설정 기준이라는 것([ADR-B25](../../../../backend/docs/adr/ADR-B25-budget-items.md))과, 수지가 그달 저축액이라는 것을 알린다.
+8. 한도는 지금 설정 기준이라는 것([예산 설계](../../../../backend/docs/features/budget/design.md#합계))과, 수지가 그달 저축액이라는 것을 알린다.
 
 D16 의 줄별 분배 기준:
 
@@ -245,7 +245,7 @@ R9 의 FORBIDDEN 동작은 fos-agents PR 의 테스트(fetch 대역이 403 을 �
 | ID | 결정 | 답 | 누가 | 근거 |
 | --- | --- | --- | --- | --- |
 | D0 | 이번 범위 | 예산 도구까지 함께 한다. 분석 화면 버그와 fos-assistant 개선은 범위 밖 | 사용자 2026-11-02 | 코디네이터 지시서의 사용자 결정 |
-| D1 | 예산 대상 판정 규칙 | 서버 예산 합계 규칙(거래 제외 OR 카테고리 제외 OR 반복지출 생성이면 제외) | 사용자 2026-11-02 | 예산 화면, 홈, 예산 알림이 같은 규칙을 쓴다([ADR-B26](../../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md)). 거래 행 표시는 반복지출을 보지 않는다 |
+| D1 | 예산 대상 판정 규칙 | 서버 예산 합계 규칙(거래 제외 OR 카테고리 제외 OR 반복지출 생성이면 제외) | 사용자 2026-11-02 | 예산 화면, 홈, 예산 알림이 같은 규칙을 쓴다([예산 설계](../../../../backend/docs/features/budget/design.md#합계)). 거래 행 표시는 반복지출을 보지 않는다 |
 | D2 | 예산 읽기 경로 | 기존 `GET budget-summary` 와 `GET budget-items` 를 연동 토큰에 연다. 새 API 없음 | 사용자 2026-11-02 | 필요한 값을 기존 응답이 모두 준다. [ADR-B18](../../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 「기록 경로만」 을 넓히는 결정이다 |
 | D3 | 서버 계산과 모델 계산의 경계 | 요약 도구를 두지 않는다([ADR-P06](../../adr/ADR-P06-list-output-file.md) 유지). 플러그인이 행 판정 칸을 주고 모델이 코드로 더한 뒤 서버 합계와 대조한다(R8) | 사용자 2026-11-02 | 운영 테스트의 합계 계산은 맞았고 틀린 것은 판정 규칙뿐이었다 |
 | D4 | 전월 대비 범위 | 바로 앞 달 하나 | 사용자 2026-11-02 | 조회가 두 배로 그친다. 이사 같은 일회성 달과 비교될 수 있다 |

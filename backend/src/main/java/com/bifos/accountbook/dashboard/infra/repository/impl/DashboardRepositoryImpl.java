@@ -208,7 +208,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     return endDate != null ? expense.date.lt(endDate) : null;
   }
 
-  /** 특정 월의 예산 항목별 지출 합계 조회 (QueryDSL). 카테고리의 예산 제외 표시와 반복 지출 여부는 보지 않는다 (ADR-B25). */
+  /** 특정 월의 예산 항목별 지출 합계 조회 (QueryDSL). 카테고리의 예산 제외 표시와 반복 지출 여부는 보지 않는다. */
   @Override
   public Map<String, BigDecimal> getMonthlyExpenseAmountsByBudgetItem(
       CustomUuid familyUuid, int year, int month) {
@@ -243,7 +243,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
 
   /**
    * 특정 월의 예산 합계 조회 (QueryDSL) - YEAR(date), MONTH(date) 조건 사용 - ACTIVE 상태만 집계 - 예산 제외 플래그가 true인 지출
-   * 제외 - 카테고리의 예산 제외 플래그가 true인 지출도 제외 - 반복 지출이 만든 지출 제외. 예산 항목에 속한 카테고리의 지출은 포함한다 (ADR-B26).
+   * 제외 - 카테고리의 예산 제외 플래그가 true인 지출도 제외 - 반복 지출이 만든 지출 제외. 예산 항목에 속한 카테고리의 지출은 포함한다.
    *
    * <p>같은 규칙이 ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween 과 이 클래스의 시각 당시 합계
    * SQL(BUDGET_TOTAL_AS_OF_SQL) 에도 있다. 함께 고친다.
@@ -275,7 +275,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
   }
 
   /**
-   * 특정 월의 생활비 합계 조회 (QueryDSL). 예산 합계 규칙에 「카테고리가 예산 항목에 속하지 않음」 을 더한 것이다 (ADR-B26).
+   * 특정 월의 생활비 합계 조회 (QueryDSL). 예산 합계 규칙에 「카테고리가 예산 항목에 속하지 않음」 을 더한 것이다.
    *
    * <p>예산 합계 규칙은 getMonthlyExpenseAmount 와 같다. 함께 고친다.
    */
@@ -311,8 +311,8 @@ public class DashboardRepositoryImpl implements DashboardRepository {
   }
 
   /**
-   * 예산 대상 지출 조건 (ADR-B26). 지운 지출, 거래의 예산 제외, 활성 카테고리의 예산 제외, 반복지출이 만든 지출을 뺀다. 카테고리는 활성 카테고리만 LEFT
-   * JOIN 하므로 지운 카테고리의 지출은 제외가 아닌 것으로 센다.
+   * 예산 대상 지출 조건 (backend/docs/features/budget/design.md). 지운 지출, 거래의 예산 제외, 활성 카테고리의 예산 제외, 반복지출이
+   * 만든 지출을 뺀다. 카테고리는 활성 카테고리만 LEFT JOIN 하므로 지운 카테고리의 지출은 제외가 아닌 것으로 센다.
    *
    * <p>예산 합계, 생활비 합계, 카테고리별 합계가 함께 쓴다. 같은 규칙이
    * ExpenseJpaRepository.sumAmountByFamilyUuidAndDateBetween 과 시각 당시 합계

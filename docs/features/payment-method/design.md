@@ -53,7 +53,7 @@
 - 목록 조회에 선택 조건 `paymentMethodId` 를 더한다. 이름은 기존 `categoryId` 에 맞춘다.
 - 결제수단만 바꿔도 고치기 전 값을 한 줄 남긴다. 남기지 않으면 시각 당시 합계가 이 지출을 추적하지 못한 것으로 센다([ADR-B31](../../../backend/docs/adr/ADR-B31-expense-revisions.md)). 이력 테이블에 칸은 더하지 않는다.
 
-연동 토큰은 결제수단의 `GET` 과 `POST` 만 부를 수 있다. 허용 목록 코드와 [연동 토큰 문서](../../../backend/docs/features/api-tokens/design.md) 의 표, [ADR-B18](../../../backend/docs/adr/ADR-B18-agent-integration-token.md) 의 결정 문장을 함께 고친다.
+연동 토큰은 결제수단의 `GET` 과 `POST` 만 부를 수 있다. 허용 목록 코드와 [연동 토큰 문서](../../../backend/docs/features/api-tokens/design.md) 의 표를 함께 고친다.
 
 ### 웹
 

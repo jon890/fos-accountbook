@@ -30,7 +30,10 @@ public class RecurringExpenseEventListener {
   private final FamilyMemberRepository familyMemberRepository;
   private final Clock clock;
 
-  /** 활성 구성원마다 등록한 업무 날짜의 알림을 하나 만든다. 같은 날 다시 실행하면 건너뛴다(ADR-B08). */
+  /**
+   * 활성 구성원마다 등록한 업무 날짜의 알림을 하나 만든다. 같은 날 다시 실행하면
+   * 건너뛴다(backend/docs/features/recurring-expense/design.md).
+   */
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void handleRecurringExpenseCreated(RecurringExpenseCreatedEvent event) {

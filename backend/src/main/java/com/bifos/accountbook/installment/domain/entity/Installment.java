@@ -27,7 +27,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * 가족이 기록한 할부 한 건. 지출을 만들지 않고 예산과 집계에 들어가지 않는다 (ADR-B27).
+ * 가족이 기록한 할부 한 건. 지출을 만들지 않고 예산과 집계에 들어가지 않는다 (backend/docs/features/installments/design.md).
  *
  * <p>회차와 남은 금액은 저장하지 않고 {@link #scheduleAt(YearMonth)} 로 계산한다.
  */

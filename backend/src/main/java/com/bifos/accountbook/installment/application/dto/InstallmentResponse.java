@@ -10,7 +10,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 할부 한 건과 진행 상황. 계산한 칸은 한국 업무 날짜의 이번 달 기준이다 (ADR-B27). */
+/** 할부 한 건과 진행 상황. 계산한 칸은 한국 업무 날짜의 이번 달 기준이다. */
 @Getter
 @Builder
 @NoArgsConstructor

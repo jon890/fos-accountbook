@@ -22,7 +22,7 @@ critic 과 code-reviewer 는 `backend/.claude/skills/_shared/common-critic-patte
 
 전용 도메인 에이전트가 없으므로, `fos-skills:verifier` 스폰 시 아래 항목을 프롬프트에 명시한다:
 
-1. `docs/adr/INDEX.md` 결정사항 위반 여부 (특히 상황별 필수 ADR — `CLAUDE.md` "상황별 ADR 필수 참조" 표).
+1. `docs/adr/INDEX.md` 결정사항 위반 여부 (특히 `CLAUDE.md` "상황별 필수 참조" 표의 문서도 함께 본다).
 2. 한국어 발음 표기 식별자 금지. 레이어 규칙과 `@Data` 금지는 ArchUnit, Checkstyle 이 막는다.
 3. 문서 부패 — 제거·변경된 기능이 `docs/*.md` 에 dead reference 로 남아 있는지 `grep -rn`.
 

@@ -4,7 +4,7 @@
 
 /**
  * 한 달 통계. 분석 화면 위쪽 카드와 예산 화면이 쓴다.
- * monthlyExpense 는 고정지출을 뺀 예산 합계이고 예산 항목의 지출은 포함한다 (ADR-B26).
+ * monthlyExpense 는 고정지출을 뺀 예산 합계이고 예산 항목의 지출은 포함한다 (backend/docs/features/budget/design.md).
  * 그 달 모든 지출의 합계가 아니다.
  */
 export interface DashboardStats {

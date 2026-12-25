@@ -88,8 +88,8 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 
 지출 한 건은 거래의 `excludeFromBudget`, 카테고리의 예산 제외, 반복지출 생성(`recurringExpenseUuid` 가 있음) 셋이 모두 아닐 때만 예산 대상(`countsTowardBudget: true`)이다.
 
-- 가계부 서버의 예산 합계 규칙([ADR-B26](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md))과 같다. 거래 행의 「예산 제외」 표시(거래 OR 카테고리)와는 반복지출 생성분만큼 다르다.
-- 예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget` 만 뺀다([ADR-B25](../../../backend/docs/adr/ADR-B25-budget-items.md)).
+- 가계부 서버의 예산 합계 규칙([예산 설계](../../../backend/docs/features/budget/design.md#합계))과 같다. 거래 행의 「예산 제외」 표시(거래 OR 카테고리)와는 반복지출 생성분만큼 다르다.
+- 예산 항목의 사용액은 다른 규칙이다. 항목 카테고리의 지출에서 거래의 `excludeFromBudget` 만 뺀다([예산 설계](../../../backend/docs/features/budget/design.md#합계)).
 - 근거는 [ADR-P07](../adr/ADR-P07-budget-scope-row-flag.md) 이다.
 
 ## 등록과 수정
@@ -179,7 +179,7 @@ Hermes(에이전트 실행 환경)에서는 서버 이름 `accountbook` 을 사�
 - `items` 순서는 서버 순서다. 항목 카테고리는 `budget-items` 의 `categoryUuids` 를 카테고리 목록 이름과 짝지으며 목록에 없으면 `name: null` 이다.
 - `budget-summary` 의 항목이 `budget-items` 에 없으면 두 요청 사이에 항목이 바뀐 것이므로 `ACCOUNTBOOK_INVALID_RESPONSE` 다.
 - 연동 토큰이 예산 경로를 허용받기 전이면 `ACCOUNTBOOK_FORBIDDEN` 이다.
-- 지난달도 지금의 월 예산과 항목 구성으로 계산된다([ADR-B25](../../../backend/docs/adr/ADR-B25-budget-items.md)).
+- 지난달도 지금의 월 예산과 항목 구성으로 계산된다([예산 설계](../../../backend/docs/features/budget/design.md#합계)).
 
 ## 월 목표
 

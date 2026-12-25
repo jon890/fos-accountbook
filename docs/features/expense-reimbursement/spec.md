@@ -46,5 +46,5 @@
 
 | 규칙 | 바꿀 내용 | 결정 상태 | 제안자 | 확정 근거 | 외부 검토 |
 | --- | --- | --- | --- | --- | --- |
-| RULE-BUDGET-TOTAL 추가. 월 예산 합계의 기존 근거 [월 예산 규칙](../../../backend/docs/adr/ADR-B26-monthly-budget-is-total.md) | 예산에 넣을 지출을 고르는 조건은 그대로 두고, 더하는 값을 결제 금액에서 실부담액으로 바꾼다. | 확정 | 작성자 | 코디네이터 대리 2026-12-25, DECISION1 | 해당 없음 |
+| RULE-BUDGET-TOTAL 추가. 월 예산 합계의 기존 근거 [월 예산 규칙](../../../backend/docs/features/budget/design.md#합계) | 예산에 넣을 지출을 고르는 조건은 그대로 두고, 더하는 값을 결제 금액에서 실부담액으로 바꾼다. | 확정 | 작성자 | 코디네이터 대리 2026-12-25, DECISION1 | 해당 없음 |
 | RULE-BUDGET-TOTAL-AS-OF 추가. 시각 당시 합계의 기존 근거 [지출 이력 규칙](../../../backend/docs/adr/ADR-B31-expense-revisions.md) | 고치기 전 값에 환급액을 더하고, 그 시각의 실부담액으로 합계를 낸다. | 확정 | 작성자 | 코디네이터 대리 2026-12-25, DECISION1 | 해당 없음 |

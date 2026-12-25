@@ -16,7 +16,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
-/** HTTP 요청/응답 로깅 필터 개발 환경에서 API 요청/응답을 상세하게 로깅합니다. RequestBody와 ResponseBody도 캡처하여 로깅합니다. */
+/**
+ * HTTP 요청/응답 로깅 필터. INFO 에는 메서드, 경로, 상태, 걸린 시간만 남기고 본문은 DEBUG 에서만 남긴다. 토큰과 금액이 운영 로그에 쌓이지 않게 하려는
+ * 것이다.
+ *
+ * <p>규칙과 이유는 backend/docs/flow.md 의 「로그」 에 있다.
+ */
 @Slf4j
 @Component
 public class RequestResponseLoggingFilter extends OncePerRequestFilter {

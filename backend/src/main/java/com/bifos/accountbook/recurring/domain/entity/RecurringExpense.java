@@ -27,7 +27,9 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/** 되풀이되는 지출을 기록하는 설정. 고치면 아직 기록하지 않은 모든 달에 적용한다 (ADR-B13). */
+/**
+ * 되풀이되는 지출을 기록하는 설정. 고치면 아직 기록하지 않은 모든 달에 적용한다 (backend/docs/features/recurring-expense/design.md).
+ */
 @Entity
 @Table(
     name = "recurring_expenses",

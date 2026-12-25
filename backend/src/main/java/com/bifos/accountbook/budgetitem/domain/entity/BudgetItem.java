@@ -21,7 +21,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/** 가족이 만든 예산 항목. 이름, 월 한도, 지출 카테고리 묶음을 가진다 (ADR-B25). */
+/** 가족이 만든 예산 항목. 이름, 월 한도, 지출 카테고리 묶음을 가진다 (backend/docs/features/budget/design.md). */
 @Entity
 @Table(
     name = "budget_items",

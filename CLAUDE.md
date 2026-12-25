@@ -16,6 +16,7 @@
 합친 배경은 [ADR-M01](docs/adr/ADR-M01-frontend-backend-monorepo.md) 이다.
 가계부 플러그인 결정은 `plugin/docs/adr/INDEX.md` 의 ADR-P 가 소유한다. 플러그인을 옮겨 온 배경은 [ADR-M03](docs/adr/ADR-M03-accountbook-plugin-in-repo.md) 이다.
 API 를 함께 바꾸는 변경은 PR 하나로 낸다.
+여러 하위 프로젝트가 함께 쓰는 하네스와 스킬은 루트 `.claude/` 에, 한쪽만 쓰는 것은 그 하위 프로젝트의 `.claude/` 에 둔다.
 
 ## 핵심 워크플로우 스킬
 

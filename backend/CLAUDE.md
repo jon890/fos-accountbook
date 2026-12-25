@@ -17,11 +17,11 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | `docs/features/<기능>/design.md` | 기능 하나의 규칙과 흐름 (목차는 `flow.md` 의 「상세 설계」) | 그 기능을 바꿀 때 |
 | [`docs/testing-strategy.md`](docs/testing-strategy.md) | 테스트 피라미드, OpenAPI 계약 검증, Spring Profiles | 테스트 추가/삭제 |
 
-### 상황별 ADR 필수 참조
+### 상황별 필수 참조
 
-아래 작업을 할 때는 해당 ADR을 반드시 먼저 읽는다 — 라이브러리 고유 함정·실험 결과·정책 근거가 담겨 있어 모르고 진행하면 버그 재발 위험.
+아래 작업을 할 때는 해당 문서를 반드시 먼저 읽는다 — 라이브러리 고유 함정·실험 결과·정책 근거가 담겨 있어 모르고 진행하면 버그 재발 위험.
 
-| 상황 | 필수 확인 ADR |
+| 상황 | 필수 확인 문서 |
 |---|---|
 | UUID 식별자 설계 (신규 테이블) | [ADR-B02](docs/adr/ADR-B02-uuid-dual-key.md) — UUID 이중 키 전략 (`id BIGINT` + `uuid VARCHAR(36)`) |
 | Soft Delete 적용 | [ADR-B03](docs/adr/ADR-B03-soft-delete-strategy.md) — `status` Enum 기반 (`ACTIVE`/`DELETED`) |
@@ -29,22 +29,22 @@ Claude Code가 항상 따라야 할 규칙과 참조 문서 포인터.
 | `@CacheEvict`/`@Cacheable`, Caffeine 조정 | [ADR-B05](docs/adr/ADR-B05-category-cache-strategy.md), [ADR-B06](docs/adr/ADR-B06-caffeine-local-cache.md) — Category 캐시 전략, Caffeine 로컬 캐시 |
 | 금액(Money) 계산 | [ADR-B07](docs/adr/ADR-B07-bigdecimal-money-handling.md) — BigDecimal 금액 처리 (double/float 금지) |
 | Application Event 발행 (AFTER_COMMIT 등) | [ADR-B08](docs/adr/ADR-B08-event-budget-notifications.md) — 이벤트 기반 예산 알림 (알림 실패가 본 작업 막지 않도록 예외 삼킴) |
-| Family/FamilyMember 권한 검사 | [ADR-B09](docs/adr/ADR-B09-family-member-roles.md) — 역할 기반 권한 (`@ValidateFamilyAccess` AOP) |
+| Family/FamilyMember 권한 검사 | [가족 권한](docs/flow.md#가족-권한) — OWNER 와 MEMBER 두 역할, 서비스가 확인 |
 | QueryDSL 동적 쿼리 추가 | [ADR-B10](docs/adr/ADR-B10-querydsl-dynamic-queries.md) — 동적 쿼리 패턴 |
 | 새 엔드포인트 경로 설계 | [ADR-B11](docs/adr/ADR-B11-api-versioning-strategy.md) — API 버전 관리 전략 |
-| 반복 지출 스케줄/수정 | [ADR-B12](docs/adr/ADR-B12-recurring-expense-scheduler.md), [ADR-B13](docs/adr/ADR-B13-recurring-expense-update.md) — `@Scheduled`, 놓친 날 보충, 수정의 적용 시점 |
-| Flyway 마이그레이션 작성 | [ADR-B15](docs/adr/ADR-B15-flyway-backtick-convention.md) — SQL 백틱 컨벤션 (예약어 이스케이프) |
+| 반복 지출 스케줄/수정 | [ADR-B12](docs/adr/ADR-B12-recurring-expense-scheduler.md), [반복 지출 설계](docs/features/recurring-expense/design.md) — `@Scheduled`, 놓친 날 보충, 수정의 적용 시점 |
+| Flyway 마이그레이션 작성 | [테이블 관리 원칙](docs/data-schema.md#테이블과-마이그레이션) — 예약어일 수 있는 이름은 SQL 과 `@Column` 에서 백틱으로 감싼다 |
 | 패키지/도메인 구조 변경 | [ADR-B16](docs/adr/ADR-B16-domain-package-structure.md) — 도메인 기반 패키지 리팩토링 |
 | 소셜 로그인 서명 검증 | [ADR-B17](docs/adr/ADR-B17-social-login-signature.md) — 프론트엔드 서버 서명 필수 |
 | 외부 에이전트 연동 토큰 | [ADR-B18](docs/adr/ADR-B18-agent-integration-token.md) — 사용자별 토큰과 허용 경로 |
 | JWT 발급과 검증 | [ADR-B19](docs/adr/ADR-B19-jwt-token-type-claim.md) — access 와 refresh 를 `typ` 클레임으로 구분, `typ` 없는 토큰 거부 |
-| 요청 응답 로깅, 예외 로그 | [ADR-B20](docs/adr/ADR-B20-log-body-policy.md) — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
+| 요청 응답 로깅, 예외 로그 | [로그](docs/flow.md#로그) — INFO 에 본문을 남기지 않고 인증 경로 본문은 DEBUG 에서도 생략 |
 | 업무 날짜, Clock 또는 스케줄러 시간대 변경 | [ADR-B21](docs/adr/ADR-B21-business-date-asia-seoul.md) — 업무 날짜는 Asia/Seoul, 기본 Clock과 감사 시각은 JVM 기준 유지 |
 | 백엔드 포맷, 구조·코드 모양 검사 | [ADR-B22](docs/adr/ADR-B22-static-analysis-tools.md) — Spotless, ArchUnit, Checkstyle 로 검사하고 기존 구조 위반은 기준 파일에서 관리 |
 | 가족 엔티티의 거래 연관관계, 수입·지출 등록 및 가족 삭제 | [ADR-B24](docs/adr/ADR-B24-family-without-transaction-collections.md) — 가족은 거래 컬렉션을 갖지 않으며 수입·지출 저장소가 거래를 저장하고 정리한다 |
-| 예산 항목의 카테고리 배정, 항목별·생활비 지출 집계 | [ADR-B25](docs/adr/ADR-B25-budget-items.md) — 지출 카테고리는 한 항목에만 속하며 생활비는 예산 대상 지출에서 항목 지출을 빼서 계산한다 |
-| 월 예산, 생활비 한도, 월 통계·예산 알림 집계 | [ADR-B26](docs/adr/ADR-B26-monthly-budget-is-total.md) — 월 예산은 전체 한도이며 생활비 한도는 항목 한도를 뺀 나머지다 |
-| 할부 등록, 회차 진행률·회차별 금액 계산 | [ADR-B27](docs/adr/ADR-B27-installments-outside-budget.md) — 할부는 지출과 예산 집계에 포함하지 않고 회차와 금액을 조회 시 계산한다 |
+| 예산 항목의 카테고리 배정, 항목별·생활비 지출 집계 | [예산 설계](docs/features/budget/design.md) — 지출 카테고리는 한 항목에만 속하며 생활비는 예산 대상 지출에서 항목 지출을 빼서 계산한다 |
+| 월 예산, 생활비 한도, 월 통계·예산 알림 집계 | [예산 설계](docs/features/budget/design.md) — 월 예산은 전체 한도이며 생활비 한도는 항목 한도를 뺀 나머지다 |
+| 할부 등록, 회차 진행률·회차별 금액 계산 | [할부 설계](docs/features/installments/design.md) — 할부는 지출과 예산 집계에 포함하지 않고 회차와 금액을 조회 시 계산한다 |
 | 반복 수입 설정 저장, 스케줄 실행·재시도 | [ADR-B28](docs/adr/ADR-B28-recurring-income-processing.md) — 설정과 월별 성공 이력을 분리하고 수입 거래를 삭제해도 이력은 남긴다 |
 | 반복 수입 자동 등록과 일별 앱 알림 저장 | [ADR-B29](docs/adr/ADR-B29-recurring-income-notification.md) — 수입 거래, 월별 성공 이력, 한국 날짜 기준 일별 알림을 한 트랜잭션에 저장한다 |
 | 카드 거래 가져오기, 거래 번호의 형식 | [ADR-B32](docs/adr/ADR-B32-card-transaction-number.md) — 거래 번호를 지출과 따로 저장한다. 저장된 번호를 알아보지 못하게 되므로 형식을 바꾸지 않는다 |
@@ -130,7 +130,7 @@ Deprecated legacy 경로(Category, Notification 컨트롤러)와 `/users/me/api-
 ### 이벤트 기반 사이드이펙트
 
 `Notification` 은 예산 50%/80%/100% 초과 시 생성된다(`BUDGET_50_EXCEEDED`, `BUDGET_80_EXCEEDED`, `BUDGET_100_EXCEEDED`).
-`(family_uuid, type, alert_month)` 기준으로 중복을 확인한다(`V9__create_notifications_table.sql`).
+같은 달 같은 단계는 구성원마다 하나만 만든다([지출이 예산 알림이 되기까지](docs/flow.md#지출이-예산-알림이-되기까지)).
 
 AFTER_COMMIT 리스너에서 DB 에 쓰려면 `@Transactional(propagation = REQUIRES_NEW)` 가 필요하다(`BudgetAlertService`).
 `@TransactionalEventListener` 는 트랜잭션 밖에서 발행한 이벤트를 기본값으로 버린다. 트랜잭션 안에서 발행하거나 `fallbackExecution = true` 를 준다.
@@ -249,8 +249,8 @@ class SomeServiceTest extends TestFixturesSupport {
 **주요 도메인 개념**:
 
 - `expenses.exclude_from_budget` / `categories.exclude_from_budget`: 예산 집계에서 제외하는 플래그 (예: 보험, 저축)
-- `categories.type`: `EXPENSE` 또는 `INCOME`. 지출과 반복 지출은 지출 카테고리만, 수입은 수입 카테고리만 쓴다 ([ADR-B23](docs/adr/ADR-B23-category-type.md))
-- `categories.is_default`: 종류마다 하나(지출 「미분류」, 수입 「기타 수입」). 카테고리를 지우면 지출과 반복 지출은 미분류로, 수입은 기타 수입으로 옮긴다. 기본 카테고리는 삭제 불가 ([ADR-B23](docs/adr/ADR-B23-category-type.md))
+- `categories.type`: `EXPENSE` 또는 `INCOME`. 지출과 반복 지출은 지출 카테고리만, 수입은 수입 카테고리만 쓴다 ([카테고리 설계](docs/features/category/design.md))
+- `categories.is_default`: 종류마다 하나(지출 「미분류」, 수입 「기타 수입」). 카테고리를 지우면 지출과 반복 지출은 미분류로, 수입은 기타 수입으로 옮긴다. 기본 카테고리는 삭제 불가 ([카테고리 설계](docs/features/category/design.md))
 
 ---
 
