@@ -139,6 +139,7 @@ export default async function AnalyticsPage({
         period={period}
         initialBreakdown={breakdown}
         initialTrend={trend}
+        timezone={session.user.profile?.timezone}
       />
     </>
   );

@@ -201,6 +201,9 @@ public class IncomeService {
   /** 수입 삭제 (Soft Delete) */
   @Transactional
   public void deleteIncome(CustomUuid userUuid, CustomUuid familyUuid, CustomUuid incomeUuid) {
+    // 겹친 수정이 삭제 전 상태를 다시 써서 지운 수입이 되살아나지 않도록 수입을 읽기 전에 가족을 잠근다
+    familyRepository.lockActiveByUuid(familyUuid);
+
     Income income =
         incomeRepository
             .findActiveByUuid(incomeUuid)

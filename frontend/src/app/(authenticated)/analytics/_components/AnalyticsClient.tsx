@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp, Wallet } from "luc
 import { toast } from "sonner";
 import { startTransition, useState, useMemo } from "react";
 import { useNavigationPending } from "@/lib/client/navigation";
+import { getDatePartsInTimezone } from "@/lib/utils/date-timezone";
 import { AnalyticsPeriodToggle } from "./AnalyticsPeriodToggle";
 import { AnalyticsCategoryDonut } from "./AnalyticsCategoryDonut";
 import { MonthlyTrendBar } from "./MonthlyTrendBar";
@@ -30,11 +31,13 @@ interface AnalyticsClientProps {
   period: AnalyticsPeriod;
   initialBreakdown: CategoryBreakdownWithDelta | null;
   initialTrend: MonthlyTrend | null;
+  /** 이번 달을 정하는 로그인 세션의 시간대 */
+  timezone?: string | null;
 }
 
 function formatShortAmount(amount: number) {
   if (amount >= 100_000_000) return `${(amount / 100_000_000).toFixed(1)}억`;
-  if (amount >= 10_000) return `${Math.floor(amount / 10_000)}만`;
+  if (amount >= 10_000) return `${Math.round(amount / 10_000)}만`;
   return `${amount.toLocaleString()}`;
 }
 
@@ -52,6 +55,7 @@ export function AnalyticsClient({
   period,
   initialBreakdown,
   initialTrend,
+  timezone,
 }: AnalyticsClientProps) {
   const initialView = {
     year: initialYear,
@@ -75,10 +79,9 @@ export function AnalyticsClient({
   const isNavigationPending = useNavigationPending();
   const isBusy = isPending || isNavigationPending;
 
-  const isCurrentMonth = useMemo(() => {
-    const now = new Date();
-    return year === now.getFullYear() && month === now.getMonth() + 1;
-  }, [year, month]);
+  // 기기나 서버의 시간대로 정하면 월말과 월초에 조회한 달과 어긋난다
+  const today = getDatePartsInTimezone(timezone);
+  const isCurrentMonth = year === today.year && month === today.month;
 
   const handleMonthChange = (direction: "prev" | "next") => {
     let newYear = year;
@@ -88,8 +91,8 @@ export function AnalyticsClient({
     if (newMonth === 13) { newMonth = 1; newYear += 1; }
 
     // 미래 이동 차단
-    const now = new Date();
-    if (newYear > now.getFullYear() || (newYear === now.getFullYear() && newMonth > now.getMonth() + 1)) return;
+    const now = getDatePartsInTimezone(timezone);
+    if (newYear > now.year || (newYear === now.year && newMonth > now.month)) return;
 
     setIsPending(true);
     startTransition(async () => {
@@ -97,8 +100,7 @@ export function AnalyticsClient({
       const lastDay = new Date(newYear, newMonth, 0).getDate();
       const end = `${newYear}-${String(newMonth).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 
-      const now = new Date();
-      const isNewCurrentMonth = newYear === now.getFullYear() && newMonth === now.getMonth() + 1;
+      const isNewCurrentMonth = newYear === now.year && newMonth === now.month;
 
       try {
         const [daily, exps, dashboardStats] = await Promise.all([
@@ -143,10 +145,8 @@ export function AnalyticsClient({
   const budget = isCurrentMonth ? (stats?.budget ?? 0) : 0;
   const remainingBudget = isCurrentMonth ? (stats?.remainingBudget ?? 0) : 0;
 
-  const now = new Date();
   const isNextDisabled =
-    year > now.getFullYear() ||
-    (year === now.getFullYear() && month >= now.getMonth() + 1);
+    year > today.year || (year === today.year && month >= today.month);
 
   return (
     <div

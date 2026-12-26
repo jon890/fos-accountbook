@@ -157,7 +157,61 @@ describe("AnalyticsClient", () => {
     expect(screen.getByText("2026년 8월")).toBeInTheDocument();
     expect(screen.getByText("₩7만")).toBeInTheDocument();
   });
+
+  // 브라우저의 시간대는 Jest 를 돌리는 컴퓨터의 것이라, 양쪽으로 어긋난 시각을 골라 어느 시간대에서 돌려도 같은 결과를 확인한다
+  describe("이번 달은 기기 시간대가 아니라 로그인 세션의 시간대로 정한다", () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("한국 시간으로 이미 새 달이면 기기 날짜가 지난달이어도 새 달의 남은 예산을 보인다", () => {
+      // 한국 시간 2027-01-01 05:00
+      jest.useFakeTimers().setSystemTime(new Date("2026-12-31T20:00:00Z"));
+      render(
+        <AnalyticsClient
+          {...defaultProps}
+          initialYear={2027}
+          initialMonth={1}
+          initialStats={monthStats(2027, 1)}
+          timezone="Asia/Seoul"
+        />,
+      );
+
+      expect(screen.getByText("잔여예산")).toBeInTheDocument();
+      expect(screen.getByText("₩70만")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "다음 달" })).toBeDisabled();
+    });
+
+    it("세션 시간대로 아직 지난달이면 기기 날짜가 새 달이어도 다음 달로 옮기지 못한다", () => {
+      // 뉴욕 시간 2026-12-31 22:00
+      jest.useFakeTimers().setSystemTime(new Date("2027-01-01T03:00:00Z"));
+      render(
+        <AnalyticsClient
+          {...defaultProps}
+          initialYear={2026}
+          initialMonth={12}
+          initialStats={monthStats(2026, 12)}
+          timezone="America/New_York"
+        />,
+      );
+
+      expect(screen.getByText("₩70만")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "다음 달" })).toBeDisabled();
+    });
+  });
 });
+
+function monthStats(year: number, month: number) {
+  return {
+    monthlyExpense: 300000,
+    monthlyIncome: 0,
+    remainingBudget: 700000,
+    budget: 1000000,
+    familyMembers: 2,
+    year,
+    month,
+  };
+}
 
 function dailyIncome(income: number): DailyTransactionSummary {
   return { date: "2026-09-10", income, expense: 0 };
