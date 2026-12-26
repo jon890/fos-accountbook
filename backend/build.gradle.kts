@@ -25,6 +25,12 @@ repositories {
     mavenCentral()
 }
 
+// CVE-2026-142547(GHSA-qfgh-52x5-cx93): 이름이 겹치게 만든 JSON 을 파싱할 때 CPU 를 오래 쓴다.
+// Spring Boot 4.2.1 이 정하는 Jackson 2.21.9 와 3.1.9 가 영향을 받아 BOM 버전만 수정판으로 올린다.
+// Jackson 2.21.10 이상과 3.1.10 이상을 담은 Spring Boot 로 올리면 이 두 줄을 지운다.
+extra["jackson-2-bom.version"] = "2.21.10"
+extra["jackson-bom.version"] = "3.1.10"
+
 dependencies {
     // Spring Boot Starters (Bundle 사용)
     implementation(libs.bundles.spring.boot.starters)
