@@ -31,8 +31,8 @@ public class InstallmentRepositoryImpl implements InstallmentRepository {
   }
 
   @Override
-  public Optional<Installment> findActiveByUuidAndFamilyUuid(
+  public Optional<Installment> lockActiveByUuidAndFamilyUuid(
       CustomUuid uuid, CustomUuid familyUuid) {
-    return jpaRepository.findActiveByUuidAndFamilyUuid(uuid, familyUuid);
+    return jpaRepository.lockActiveByUuidAndFamilyUuid(uuid, familyUuid);
   }
 }

@@ -2,9 +2,11 @@ package com.bifos.accountbook.installment.infra.repository.jpa;
 
 import com.bifos.accountbook.installment.domain.entity.Installment;
 import com.bifos.accountbook.shared.value.CustomUuid;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,6 +24,7 @@ public interface InstallmentJpaRepository extends JpaRepository<Installment, Lon
 
   List<Installment> findAllByFamilyUuidOrderByStartMonthAscIdAsc(CustomUuid familyUuid);
 
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query(
       """
       SELECT i
@@ -30,6 +33,6 @@ public interface InstallmentJpaRepository extends JpaRepository<Installment, Lon
       AND i.familyUuid = :familyUuid
       AND i.status = com.bifos.accountbook.installment.domain.value.InstallmentStatus.ACTIVE
       """)
-  Optional<Installment> findActiveByUuidAndFamilyUuid(
+  Optional<Installment> lockActiveByUuidAndFamilyUuid(
       @Param("uuid") CustomUuid uuid, @Param("familyUuid") CustomUuid familyUuid);
 }

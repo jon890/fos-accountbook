@@ -69,7 +69,7 @@ public class InstallmentService {
       @FamilyUuid CustomUuid familyUuid,
       CustomUuid installmentUuid,
       InstallmentRequest request) {
-    Installment installment = findActiveInstallment(familyUuid, installmentUuid);
+    Installment installment = lockActiveInstallment(familyUuid, installmentUuid);
     String name = normalizeName(request.getName());
     validateAmount(request);
 
@@ -88,7 +88,7 @@ public class InstallmentService {
       @UserUuid CustomUuid userUuid,
       @FamilyUuid CustomUuid familyUuid,
       CustomUuid installmentUuid) {
-    Installment installment = findActiveInstallment(familyUuid, installmentUuid);
+    Installment installment = lockActiveInstallment(familyUuid, installmentUuid);
     installment.delete();
     installmentRepository.save(installment);
   }
@@ -126,9 +126,9 @@ public class InstallmentService {
     return memo.isEmpty() ? null : memo;
   }
 
-  private Installment findActiveInstallment(CustomUuid familyUuid, CustomUuid installmentUuid) {
+  private Installment lockActiveInstallment(CustomUuid familyUuid, CustomUuid installmentUuid) {
     return installmentRepository
-        .findActiveByUuidAndFamilyUuid(installmentUuid, familyUuid)
+        .lockActiveByUuidAndFamilyUuid(installmentUuid, familyUuid)
         .orElseThrow(
             () ->
                 new BusinessException(ErrorCode.INSTALLMENT_NOT_FOUND)

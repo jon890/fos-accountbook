@@ -114,6 +114,8 @@ access token 은 15분, refresh token 은 7일 동안 쓴다. access token 이 �
 - 예산 항목의 등록, 수정, 삭제
 - 월 목표 저장, 시각 당시 합계 조회, 예산 알림과 납부 예정 알림 만들기
 
+할부의 수정과 삭제는 가족 행이 아니라 그 할부 행만 잠근다([할부](features/installments/design.md#기록)).
+
 거래, 반복 설정, 예산 항목을 저장하는 쪽은 트랜잭션의 첫 조회로 잠그고, 그다음 카테고리를 캐시가 아닌 DB 에서 확인한다. 카테고리 삭제가 먼저 끝났으면 지운 카테고리로 저장하지 않고 거절한다. 지출의 결제수단도 가족을 잠근 뒤 확인한다. 순서를 바꾸면 안 되는 까닭은 [카테고리 서비스의 주석](../src/main/java/com/bifos/accountbook/category/application/service/CategoryService.java) 에 있다.
 
 ### 가족 권한
