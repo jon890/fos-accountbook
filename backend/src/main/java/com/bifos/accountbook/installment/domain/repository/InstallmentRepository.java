@@ -15,5 +15,10 @@ public interface InstallmentRepository {
   /** 가족의 할부를 지운 것까지 첫 결제 월 오름차순, 같으면 id 오름차순으로 준다. */
   List<Installment> findAllWithDeletedByFamilyUuid(CustomUuid familyUuid);
 
-  Optional<Installment> findActiveByUuidAndFamilyUuid(CustomUuid uuid, CustomUuid familyUuid);
+  /**
+   * ACTIVE 할부 하나에 커밋까지 쓰기 잠금을 얻으며 최신 값을 읽는다.
+   *
+   * <p>수정은 상태까지 모든 칸을 다시 쓴다. 잠그지 않고 읽으면 겹친 삭제를 옛 ACTIVE 로 덮어써 지운 할부가 되살아난다.
+   */
+  Optional<Installment> lockActiveByUuidAndFamilyUuid(CustomUuid uuid, CustomUuid familyUuid);
 }

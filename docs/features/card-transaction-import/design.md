@@ -386,7 +386,7 @@ MCP 도구는 `preview_card_transactions`(`READ`, 승인 없음)와 `submit_card
 - 등록은 요청 하나가 한 트랜잭션이다. 한 건이라도 저장에 실패하면 모두 되돌린다.
 - 가족 잠금(`ExpenseHistoryClock.beginWrite`)을 트랜잭션의 첫 DB 조회로 두고, 그 뒤에 권한을 확인하고 대조할 값을 읽는다. 먼저 조회하면 잠금을 기다리는 동안 커밋된 값을 보지 못한다. [RecurringIncomeService](../../../backend/src/main/java/com/bifos/accountbook/recurring/application/service/RecurringIncomeService.java)의 `lockFamilyForMember` 와 같은 순서다. 권한 검사 애스펙트(`@ValidateFamilyAccess`)는 순서를 보장하지 않으므로 등록에는 쓰지 않는다.
 - 동시에 두 번 부르면 뒤 요청이 앞 요청의 저장을 보고 `alreadyRegistered` 로 준다. 등록의 격리 수준은 READ COMMITTED 다. 결제수단 추가와 같은 이유로, 서로 다른 가족의 첫 등록이 교착하지 않게 한다. 유일 키는 마지막 방어다. 걸리면 전체를 되돌리고 409 `CARD_TRANSACTION_CONFLICT` 를 준다. 플러그인은 이 오류를 `ACCOUNTBOOK_CARD_TRANSACTION_CONFLICT` 로 주고 같은 입력으로 다시 부르라고 안내한다.
-- 할부의 기존 수정과 삭제는 가족을 잠그지 않는다. 가져오기가 할부 행을 고치지 않으므로 값을 덮어쓰지 않는다. 대조한 직후 지워진 할부에 연결될 수 있지만 다음부터 삭제한 기록으로 보인다.
+- 할부의 기존 수정과 삭제는 그 할부 행만 잠그고 가족은 잠그지 않는다. 가져오기가 할부 행을 고치지 않으므로 값을 덮어쓰지 않는다. 대조한 직후 지워진 할부에 연결될 수 있지만 다음부터 삭제한 기록으로 보인다.
 - 카테고리는 잠근 뒤 캐시가 아니라 DB 에서 활성 상태와 종류를 확인한다. 그 사이 삭제됐으면 기본 지출 카테고리를 쓴다.
 - 미리보기는 잠그지 않고 저장하지 않는다. 결제수단도 만들지 않는다.
 - 새 지출의 환급액은 0 이다. 새 지출마다 기존 지출 등록 이벤트를 내 예산 알림을 확인한다. 연결만 한 지출은 내지 않는다.
