@@ -7,7 +7,7 @@ google-java-format = "1.36.1"
 
 # Database
 mysql-connector = "26.10.0"
-h2 = "2.5.252"
+h2 = "2.6.260"
 
 # Security & JWT
 jjwt = "0.13.0"
