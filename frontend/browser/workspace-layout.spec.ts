@@ -81,14 +81,35 @@ test("한 공통 토큰을 바꿔도 달력·예산·분석의 조회 값과 주
     await expect(root).toHaveCount(1);
     const target = view === "budget" ? root.locator('[data-slot="progress-indicator"]').first() : root.locator(".bg-workspace-accent").first();
     await expect(target).toBeVisible();
-    const current = await target.evaluate(el => getComputedStyle(el).backgroundColor);
+    const background = () => target.evaluate(el => getComputedStyle(el).backgroundColor);
+    // 진행 막대에는 CSS 전환이 있으므로, 전환 없는 참조 색의 계산 값을 얻은 뒤
+    // 실제 요소가 그 값에 도달할 때까지 기다린다. 중간 색이나 브라우저별 색 표기에는 의존하지 않는다.
+    const accent = () => page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:fixed;visibility:hidden;background-color:var(--ab-accent);transition:none";
+      document.body.append(probe);
+      try {
+        return getComputedStyle(probe).backgroundColor;
+      } finally {
+        probe.remove();
+      }
+    });
+    const current = await accent();
+    await expect.poll(background).toBe(current);
     const content = await root.innerText();
     const url = page.url();
-    await page.evaluate(() => document.documentElement.style.setProperty("--ab-accent", "oklch(0.44 0.12 257)"));
-    expect(await target.evaluate(el => getComputedStyle(el).backgroundColor)).not.toEqual(current);
+    try {
+      await page.evaluate(() => document.documentElement.style.setProperty("--ab-accent", "oklch(0.44 0.12 257)"));
+      const changed = await accent();
+      expect(changed).not.toBe(current);
+      await expect.poll(background).toBe(changed);
+      expect(await root.innerText()).toEqual(content);
+      expect(page.url()).toEqual(url);
+    } finally {
+      await page.evaluate(() => document.documentElement.style.removeProperty("--ab-accent"));
+    }
+    await expect.poll(background).toBe(current);
     expect(await root.innerText()).toEqual(content);
     expect(page.url()).toEqual(url);
-    await page.evaluate(() => document.documentElement.style.removeProperty("--ab-accent"));
-    expect(await target.evaluate(el => getComputedStyle(el).backgroundColor)).toEqual(current);
   }
 });
