@@ -28,10 +28,10 @@ export function DateGroupSection<T extends TxBase>({
   const isIncomeGroup = kind === "income";
 
   return (
-    <div>
+    <div className="workspace-panel overflow-hidden">
       <Link
         href={href}
-        className="mb-2 flex min-h-11 items-center justify-between gap-3 px-1 text-[13px] font-semibold text-fg"
+        className="flex min-h-12 items-center justify-between gap-3 border-b border-workspace-line bg-workspace-canvas px-4 text-sm font-semibold text-workspace-ink"
       >
         <span>{group.label}</span>
         <span className="ml-auto flex items-center gap-2">
@@ -45,7 +45,7 @@ export function DateGroupSection<T extends TxBase>({
         </span>
       </Link>
 
-      <div className="divide-y divide-border rounded-md border border-border bg-bg-elev">
+      <div className="divide-y divide-workspace-line bg-workspace-surface">
         {group.items.map((item, index) =>
           renderItem ? (
             renderItem(item, index)

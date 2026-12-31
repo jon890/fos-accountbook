@@ -90,38 +90,47 @@ function CalendarMonthContent({ data, initialDate, today, familyUuid }: Calendar
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div data-workspace-view="calendar" className="space-y-5 md:space-y-7">
       <MonthHeader
         year={data.year}
         month={data.month}
         onMove={moveMonth}
         isNavigationPending={isNavigationPending}
       />
-      <BudgetSummaryCard summary={data.budgetSummary} />
-      <MemberLegend colors={colors} />
       <div
         aria-busy={isNavigationPending}
-        className={`space-y-4 transition-opacity ${isNavigationPending ? "pointer-events-none opacity-60" : ""}`}
+        className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.58fr)] lg:items-start lg:gap-6 xl:gap-8"
       >
-        <CalendarGrid
-          year={data.year}
-          month={data.month}
-          dailyStats={data.daily.dailyStats}
-          colors={colors}
-          selectedDate={selectedDate}
-          today={today}
-          onSelect={selectDate}
-        />
-        <DayTransactionList
-          headingRef={headingRef}
-          selectedDate={selectedDate}
-          expenseTotal={expenseTotal}
-          expenses={data.expenses}
-          incomes={data.incomes}
-          colors={colors}
-          onAdd={() => setAddOpen(true)}
-          onEdit={setEditing}
-        />
+        <section aria-label="월별 거래 달력" className={`workspace-panel overflow-hidden transition-opacity lg:col-start-1 lg:row-start-1 ${isNavigationPending ? "pointer-events-none opacity-60" : ""}`}>
+          <div className="workspace-divider flex flex-wrap items-center justify-between gap-3 p-4 md:px-5">
+            <h2 className="workspace-section-title">월간 기록</h2>
+            <MemberLegend colors={colors} />
+          </div>
+          <CalendarGrid
+            year={data.year}
+            month={data.month}
+            dailyStats={data.daily.dailyStats}
+            colors={colors}
+            selectedDate={selectedDate}
+            today={today}
+            onSelect={selectDate}
+          />
+        </section>
+        <div className={`min-w-0 transition-opacity lg:col-start-2 lg:row-span-2 lg:row-start-1 ${isNavigationPending ? "pointer-events-none opacity-60" : ""}`}>
+          <DayTransactionList
+            headingRef={headingRef}
+            selectedDate={selectedDate}
+            expenseTotal={expenseTotal}
+            expenses={data.expenses}
+            incomes={data.incomes}
+            colors={colors}
+            onAdd={() => setAddOpen(true)}
+            onEdit={setEditing}
+          />
+        </div>
+        <aside className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <BudgetSummaryCard summary={data.budgetSummary} />
+        </aside>
       </div>
       <AddTransactionDialog open={addOpen} onOpenChange={setAddOpen} defaultDate={selectedDate} />
       {editing && editingTransaction && (

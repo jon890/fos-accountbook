@@ -102,7 +102,7 @@ describe("Header", () => {
     jest.mocked(usePathname).mockReturnValue(pathname);
     render(<Header session={createMockSession()} selectedFamilyUuid={null} />);
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeInTheDocument();
-    expect(screen.queryByText("우리집 가계부")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "우리집 가계부" })).toHaveClass("hidden", "lg:flex");
   });
 
   it.each(["", "https://external.example/calendar", "invalid", "http://localhost:4000/menu", "https://localhost/menu"])("외부 진입 또는 빈 referrer %s는 전체 메뉴로 이동한다", async (referrer) => {

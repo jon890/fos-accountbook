@@ -151,75 +151,43 @@ export function AnalyticsClient({
   return (
     <div
       aria-busy={isNavigationPending}
-      className={`space-y-4 transition-opacity duration-200 ${isBusy ? "pointer-events-none opacity-60" : ""}`}
+      className={`space-y-5 md:space-y-6 transition-opacity duration-200 ${isBusy ? "pointer-events-none opacity-60" : ""}`}
     >
-      {/* 헤더: 기간 토글 + 월 선택기 */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-bold text-fg">분석</h1>
+      <section className="workspace-panel workspace-padding space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="workspace-section-title">기간별 소비 분석</h2>
+            <p className="mt-1 text-xs text-workspace-muted">시점별 지출과 수입을 비교해요</p>
+          </div>
           <AnalyticsPeriodToggle period={period} />
-        </div>
-        <div className="flex items-center gap-2 bg-bg-elev rounded-xl border border-border shadow-[var(--shadow-subtle)] px-1 py-1">
-          <button
-            onClick={() => handleMonthChange("prev")}
-            aria-label="이전 달"
-            className="p-1.5 rounded-lg hover:bg-bg-muted transition-colors text-fg-muted hover:text-fg"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-sm font-semibold text-fg min-w-[72px] text-center">
-            {year}년 {MONTH_NAMES[month - 1]}
-          </span>
-          <button
-            onClick={() => handleMonthChange("next")}
-            aria-label="다음 달"
-            disabled={isNextDisabled}
-            className="p-1.5 rounded-lg hover:bg-bg-muted transition-colors text-fg-muted hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* 요약 카드 3개 */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="gradient-expense rounded-2xl p-3 text-expense-fg">
-          <div className="flex items-center gap-1 mb-2 opacity-80">
-            <TrendingDown className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-medium">지출</span>
+          <div className="flex items-center gap-1 rounded-workspace-control border border-workspace-line bg-workspace-surface p-1">
+            <button onClick={() => handleMonthChange("prev")} aria-label="이전 달" className="flex size-9 items-center justify-center rounded-md text-workspace-muted hover:bg-workspace-subtle"><ChevronLeft className="size-4" /></button>
+            <span className="num min-w-[88px] text-center text-sm font-semibold text-workspace-ink">{year}년 {MONTH_NAMES[month - 1]}</span>
+            <button onClick={() => handleMonthChange("next")} aria-label="다음 달" disabled={isNextDisabled} className="flex size-9 items-center justify-center rounded-md text-workspace-muted hover:bg-workspace-subtle disabled:opacity-30"><ChevronRight className="size-4" /></button>
           </div>
-          <p className="text-base font-bold leading-tight">
-            ₩{formatShortAmount(totalExpense)}
-          </p>
         </div>
-        <div className="gradient-income rounded-2xl p-3 text-income-fg">
-          <div className="flex items-center gap-1 mb-2 opacity-80">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-medium">수입</span>
+        <div className="grid grid-cols-3 divide-x divide-workspace-line border-t border-workspace-line pt-4">
+          <div className="min-w-0 pr-2 md:pr-5">
+            <p className="workspace-kicker flex items-center gap-1"><TrendingDown className="size-4 text-workspace-danger" />지출</p>
+            <p className="workspace-amount mt-1 text-lg text-workspace-danger md:text-2xl">₩{formatShortAmount(totalExpense)}</p>
           </div>
-          <p className="text-base font-bold leading-tight">
-            ₩{formatShortAmount(totalIncome)}
-          </p>
-        </div>
-        <div className="gradient-primary rounded-2xl p-3 text-brand-fg">
-          <div className="flex items-center gap-1 mb-2 opacity-80">
-            <Wallet className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-medium">{isCurrentMonth ? "잔여예산" : "예산"}</span>
+          <div className="min-w-0 px-3 md:px-5">
+            <p className="workspace-kicker flex items-center gap-1"><TrendingUp className="size-4 text-workspace-positive" />수입</p>
+            <p className="workspace-amount mt-1 text-lg text-workspace-positive md:text-2xl">₩{formatShortAmount(totalIncome)}</p>
           </div>
-          <p className="text-base font-bold leading-tight">
-            {isCurrentMonth && budget > 0
-              ? `₩${formatShortAmount(remainingBudget)}`
-              : <span className="text-sm opacity-70">-</span>}
-          </p>
+          <div className="min-w-0 pl-3 md:pl-5">
+            <p className="workspace-kicker flex items-center gap-1"><Wallet className="size-4 text-workspace-accent" />{isCurrentMonth ? "잔여예산" : "예산"}</p>
+            <p className="workspace-amount mt-1 text-lg text-workspace-ink md:text-2xl">{isCurrentMonth && budget > 0 ? `₩${formatShortAmount(remainingBudget)}` : "-"}</p>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* 카테고리 분포 + 월별 추이 (plan006) */}
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_1.2fr] gap-4">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         {initialBreakdown ? (
           <AnalyticsCategoryDonut breakdown={initialBreakdown} />
         ) : (
-          <div className="bg-bg-elev rounded-[var(--radius-xl)] p-4 shadow-[var(--shadow-default)]">
+          <div className="workspace-panel workspace-padding">
             <div className="h-24 flex items-center justify-center text-fg-subtle text-sm">
               카테고리 분포를 불러오지 못했습니다
             </div>
@@ -228,7 +196,7 @@ export function AnalyticsClient({
         {initialTrend ? (
           <MonthlyTrendBar trend={initialTrend} />
         ) : (
-          <div className="bg-bg-elev rounded-[var(--radius-xl)] p-4 shadow-[var(--shadow-default)]">
+          <div className="workspace-panel workspace-padding">
             <div className="h-24 flex items-center justify-center text-fg-subtle text-sm">
               월별 추이를 불러오지 못했습니다
             </div>
@@ -237,6 +205,7 @@ export function AnalyticsClient({
       </div>
 
       {/* 카테고리 상세 (progress + 전월 delta) */}
+      <div className="grid items-start gap-5 xl:grid-cols-2">
       {initialBreakdown && initialBreakdown.items.length > 0 && (
         <CategoryDetailList
           items={initialBreakdown.items}
@@ -249,6 +218,7 @@ export function AnalyticsClient({
         categories={categories}
         totalElements={totalElements}
       />
+      </div>
     </div>
   );
 }

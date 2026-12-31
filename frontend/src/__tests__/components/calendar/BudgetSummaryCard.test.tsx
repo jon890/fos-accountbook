@@ -66,7 +66,7 @@ describe("BudgetSummaryCard", () => {
 
     const living = screen.getByText("생활비").closest("div")!.parentElement!;
     expect(within(living).getByText("₩50,000")).toHaveClass("text-expense");
-    expect(within(living).getByText("초과")).toHaveClass("text-expense");
+    expect(within(living).getByText("초과")).toHaveClass("text-workspace-danger");
     expect(within(living).getByRole("progressbar")).toBeInTheDocument();
   });
 
@@ -78,7 +78,7 @@ describe("BudgetSummaryCard", () => {
     );
 
     const living = screen.getByText("생활비").closest("div")!.parentElement!;
-    expect(within(living).getByText("0%")).not.toHaveClass("text-expense");
+    expect(within(living).getByText("0%")).not.toHaveClass("text-workspace-danger");
   });
 
   it("한도 있는 줄만 progressbar 를 그린다", () => {

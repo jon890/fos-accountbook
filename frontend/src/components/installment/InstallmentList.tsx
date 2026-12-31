@@ -37,23 +37,23 @@ export function InstallmentList({
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <Card className="border-0 gradient-expense text-expense-fg shadow-xl">
-        <CardContent className="flex items-start justify-between gap-3 p-4 md:p-6">
+      <Card className="workspace-panel">
+        <CardContent className="flex flex-wrap items-start justify-between gap-4 p-4 md:p-6">
           <div>
-            <p className="text-sm opacity-90">이번 달 할부</p>
-            <p className="mt-1 text-2xl font-bold md:text-3xl">
+            <p className="text-sm text-workspace-muted">이번 달 할부</p>
+            <p className="workspace-display mt-2">
               {formatCurrency(thisMonthTotal)}
             </p>
-            <p className="mt-2 text-sm opacity-90">
+            <p className="mt-2 text-sm text-workspace-muted">
               남은 할부 {formatCurrency(remainingTotal)}
             </p>
-            <p className="mt-1 text-xs opacity-80">
+            <p className="mt-1 text-xs text-workspace-muted">
               예산과 합계에는 포함되지 않아요
             </p>
           </div>
           <Button
-            variant="secondary"
-            size="sm"
+            variant="default"
+            className="workspace-button"
             onClick={() => setDialog({ open: true })}
           >
             <Plus className="size-4" />
@@ -71,9 +71,9 @@ export function InstallmentList({
       ) : (
         <>
           {active.length > 0 && (
-            <Card className="border border-border bg-bg-elev shadow-xl">
+            <Card className="workspace-panel">
               <CardContent className="p-3 md:p-6">
-                <h3 className="mb-1 text-sm font-semibold text-fg">진행 중과 예정</h3>
+                <h3 className="workspace-section-title mb-3">진행 중과 예정</h3>
                 <div className="divide-y divide-border">
                   {active.map((installment) => (
                     <InstallmentItem
@@ -87,9 +87,9 @@ export function InstallmentList({
             </Card>
           )}
           {completed.length > 0 && (
-            <Card className="border border-border bg-bg-elev shadow-xl">
+            <Card className="workspace-panel">
               <CardContent className="p-3 md:p-6">
-                <h3 className="mb-1 text-sm font-semibold text-fg">완료</h3>
+                <h3 className="workspace-section-title mb-3">완료</h3>
                 <div className="divide-y divide-border">
                   {completed.map((installment) => (
                     <InstallmentItem

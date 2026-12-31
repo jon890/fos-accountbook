@@ -74,7 +74,7 @@ export function CategoryPageClient({
           onChange={setCategoryType}
           ariaLabel="카테고리 종류 선택"
         />
-        <Button onClick={() => setAddDialogOpen(true)}>
+        <Button className="workspace-button" onClick={() => setAddDialogOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
           카테고리 추가
         </Button>

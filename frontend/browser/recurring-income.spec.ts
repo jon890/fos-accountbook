@@ -99,7 +99,7 @@ test("정기 수입은 말일로 바꾸고 종료할 수 있다", async ({ page,
 
 test("메뉴의 정기 등록과 분석의 고정지출 링크는 기존 반복 지출을 열고 수입 쪽으로 바꿀 수 있다", async ({ page }) => {
   await page.goto("/menu");
-  await page.getByRole("link", { name: "정기 등록" }).click();
+  await page.getByRole("main").getByRole("link", { name: "정기 등록" }).click();
   await expect(page).toHaveURL(/\/transactions\?tab=recurring$/);
   await expect(page.getByRole("tab", { name: "정기 등록" })).toHaveAttribute("aria-selected", "true");
   const kindTabs = page.getByRole("tablist", { name: "정기 등록 종류" });
@@ -111,7 +111,7 @@ test("메뉴의 정기 등록과 분석의 고정지출 링크는 기존 반복 
   await expect(page.getByText("등록된 정기 수입이 없습니다")).toBeVisible();
 
   await page.goto("/analytics");
-  await page.locator('a[href="/transactions?tab=recurring"]').first().click();
+  await page.getByRole("main").getByRole("link", { name: /이달 고정비/ }).click();
   await expect(page).toHaveURL(/\/transactions\?tab=recurring$/);
   await expect(page.getByRole("button", { name: /월세/ })).toBeVisible();
 });

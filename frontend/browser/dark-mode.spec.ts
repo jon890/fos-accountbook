@@ -2,13 +2,13 @@ import { expect, test } from "./fixtures";
 import { BACKEND_BASE_URL } from "./settings";
 
 const darkTokens = {
-  "--color-brand-tint": "oklch(0.205 0.030 257)",
-  "--color-brand-50": "oklch(0.255 0.045 257)",
-  "--color-brand-100": "oklch(0.300 0.065 257)",
-  "--color-brand-200": "oklch(0.380 0.095 257)",
-  "--color-brand-700": "oklch(0.800 0.110 257)",
-  "--color-brand-800": "oklch(0.860 0.080 257)",
-  "--color-brand-900": "oklch(0.920 0.045 257)",
+  "--color-brand-tint": "oklch(0.295 0.042 168)",
+  "--color-brand-50": "oklch(0.295 0.042 168)",
+  "--color-brand-100": "oklch(0.320 0.055 168)",
+  "--color-brand-200": "oklch(0.370 0.065 168)",
+  "--color-brand-700": "oklch(0.795 0.090 168)",
+  "--color-brand-800": "oklch(0.955 0.004 95)",
+  "--color-brand-900": "oklch(0.955 0.004 95)",
   "--color-cat-food-bg": "oklch(0.300 0.060 35)",
   "--color-cat-food-fg": "oklch(0.800 0.110 35)",
   "--color-cat-cafe-bg": "oklch(0.300 0.060 60)",
@@ -33,13 +33,13 @@ const darkTokens = {
 } as const;
 
 const lightTokens = {
-  "--color-brand-tint": "oklch(0.975 0.030 257)",
-  "--color-brand-50": "oklch(0.975 0.020 257)",
-  "--color-brand-100": "oklch(0.945 0.048 257)",
-  "--color-brand-200": "oklch(0.890 0.090 257)",
-  "--color-brand-700": "oklch(0.470 0.165 257)",
-  "--color-brand-800": "oklch(0.385 0.130 257)",
-  "--color-brand-900": "oklch(0.300 0.095 257)",
+  "--color-brand-tint": "oklch(0.945 0.025 168)",
+  "--color-brand-50": "oklch(0.945 0.025 168)",
+  "--color-brand-100": "oklch(0.905 0.045 168)",
+  "--color-brand-200": "oklch(0.835 0.060 168)",
+  "--color-brand-700": "oklch(0.390 0.075 168)",
+  "--color-brand-800": "oklch(0.205 0.014 180)",
+  "--color-brand-900": "oklch(0.205 0.014 180)",
   "--color-cat-food-bg": "oklch(0.945 0.045 35)",
   "--color-cat-food-fg": "oklch(0.560 0.140 35)",
   "--color-cat-cafe-bg": "oklch(0.945 0.045 60)",
@@ -63,12 +63,9 @@ const lightTokens = {
   "--color-category-fallback-bg": "oklch(0.540 0.130 250 / 0.12)",
 } as const;
 
-const fixedTokens = {
-  "--color-brand-300": "oklch(0.810 0.135 257)",
-  "--color-brand-400": "oklch(0.720 0.175 257)",
-  "--color-brand-500": "oklch(0.640 0.190 257)",
-  "--color-brand-600": "oklch(0.555 0.195 257)",
-  "--color-brand-ink": "oklch(0.470 0.165 257)",
+const workspaceTokens = {
+  dark: { "--ab-canvas": "oklch(0.165 0.008 180)", "--ab-surface": "oklch(0.205 0.009 180)", "--ab-accent": "oklch(0.795 0.090 168)", "--ab-on-accent": "oklch(0.205 0.014 180)" },
+  light: { "--ab-canvas": "oklch(0.975 0.004 95)", "--ab-surface": "oklch(1 0 0)", "--ab-accent": "oklch(0.390 0.075 168)", "--ab-on-accent": "oklch(0.99 0.001 168)" },
 } as const;
 
 const themedClasses = [
@@ -101,18 +98,16 @@ test("다크 테마에서 옅은 토큰과 화면 배경을 어둡게 표시한�
   const selectedFamily = page.getByRole("radio", { name: "브라우저 테스트 가족", checked: true })
     .locator("xpath=ancestor::div[1]");
   await expectBackgroundBelow(selectedFamily, 0.45);
-  const settingsCard = page.getByText("기본 가족 설정", { exact: true })
-    .locator("xpath=ancestor::div[contains(@class, 'bg-bg-elev')]");
+  const settingsCard = page.getByRole("region", { name: "기본 가족 설정" });
   await expectBackgroundBelow(settingsCard.locator(".bg-brand-50").first(), 0.45);
 
   await page.goto("/categories");
-  const categoryCard = page.getByText("식비", { exact: true })
-    .locator("xpath=ancestor::div[@data-slot='card']")
-    .first();
+  const categoryCard = page.getByRole("list", { name: "카테고리 목록" });
   await expectBackgroundBelow(categoryCard, 0.45);
 
   await assertTokenValues(page, darkTokens);
-  await assertFixedTokensDoNotChange(page);
+  await assertTokenValues(page, workspaceTokens.dark);
+  await assertWorkspaceContrast(page);
   await assertThemedClassStylesChange(page);
   await assertSelectedCategoryColors(page, "dark");
   await assertBudgetSurfaces(page, "dark");
@@ -132,17 +127,16 @@ test.describe("라이트 테마", () => {
     const selectedFamily = page.getByRole("radio", { name: "브라우저 테스트 가족", checked: true })
       .locator("xpath=ancestor::div[1]");
     await expectBackgroundAbove(selectedFamily, 0.85);
-    const settingsCard = page.getByText("기본 가족 설정", { exact: true })
-      .locator("xpath=ancestor::div[contains(@class, 'bg-bg-elev')]");
+    const settingsCard = page.getByRole("region", { name: "기본 가족 설정" });
     await expectBackgroundAbove(settingsCard.locator(".bg-brand-50").first(), 0.85);
 
     await page.goto("/categories");
-    const categoryCard = page.getByText("식비", { exact: true })
-      .locator("xpath=ancestor::div[@data-slot='card']")
-      .first();
+    const categoryCard = page.getByRole("list", { name: "카테고리 목록" });
     await expectBackgroundAbove(categoryCard, 0.85);
 
     await assertTokenValues(page, lightTokens);
+    await assertTokenValues(page, workspaceTokens.light);
+    await assertWorkspaceContrast(page);
     await assertSelectedCategoryColors(page, "light");
     await assertBudgetSurfaces(page, "light");
   });
@@ -154,34 +148,30 @@ async function assertBudgetSurfaces(
 ) {
   await page.goto("/budget");
 
-  const budgetCard = page.locator("[data-slot='card'].gradient-primary")
-    .filter({ hasText: "예산 남은 금액" })
-    .first();
+  const budgetCard = page.getByRole("region", { name: "이번 달 예산" });
   await expect(budgetCard).toBeVisible();
-  await expect(budgetCard).toHaveClass(/gradient-primary/);
-  await expectGradientForegroundContrast(budgetCard, 3);
+  await expectSolidForegroundContrast(budgetCard, 4.5);
 
   const progress = budgetCard.locator("[data-slot='progress']");
-  await expect(progress).toHaveClass(/bg-\[var\(--color-hero-track\)\]/);
+  await expect(progress).toBeVisible();
   const progressColors = await progress.evaluate((element) => {
     const indicator = element.querySelector("[data-slot='progress-indicator']");
     if (!indicator) throw new Error("예산 진행 막대 채움이 없습니다");
 
     return {
       fill: getComputedStyle(indicator).backgroundColor,
-      primary: getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
+      track: getComputedStyle(element).backgroundColor,
     };
   });
   expect(await normalizeColor(page, progressColors.fill)).not.toEqual(
-    await normalizeColor(page, progressColors.primary),
+    await normalizeColor(page, progressColors.track),
   );
 
   await page.goto("/transactions?tab=recurring");
   const recurringList = page.getByRole("button", { name: /월세/ })
     .locator("xpath=ancestor::*[@data-slot='card']");
   await expect(recurringList).toBeVisible();
-  await expect(recurringList).toHaveClass(/bg-bg-elev/);
-  await expect(recurringList).toHaveClass(/border-border/);
+  await expect(recurringList).toHaveClass(/workspace-panel/);
   if (theme === "dark") {
     await expectBackgroundBelow(recurringList, 0.45);
   }
@@ -202,8 +192,8 @@ async function assertBudgetSurfaces(
 
   await page.goto("/budget");
   const budgetSetupButton = page.getByRole("button", { name: "예산 설정하기" });
-  await expect(budgetSetupButton).toHaveClass(/gradient-primary/);
-  await expectGradientForegroundContrast(budgetSetupButton, 3);
+  await expect(budgetSetupButton).toHaveClass(/workspace-button/);
+  await expectSolidForegroundContrast(budgetSetupButton, 4.5);
 }
 
 async function assertTokenValues(
@@ -237,29 +227,15 @@ async function assertTokenValues(
   expectColorMapsClose(normalizedTokens.actual, normalizedTokens.expected);
 }
 
-async function assertFixedTokensDoNotChange(page: import("@playwright/test").Page) {
-  await assertTokenValues(page, fixedTokens);
-  const darkValues = await getTokenValues(page, Object.keys(fixedTokens));
-
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.reload();
-  await assertTokenValues(page, fixedTokens);
-  const lightValues = await getTokenValues(page, Object.keys(fixedTokens));
-
-  expect(darkValues).toEqual(lightValues);
-
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.reload();
-}
-
-async function getTokenValues(
-  page: import("@playwright/test").Page,
-  tokens: readonly string[],
-) {
-  return page.locator("html").evaluate((element, tokenNames) => {
-    const styles = getComputedStyle(element);
-    return Object.fromEntries(tokenNames.map((token) => [token, styles.getPropertyValue(token).trim()]));
-  }, [...tokens]);
+async function assertWorkspaceContrast(page: import("@playwright/test").Page) {
+  const pairs = [["--ab-ink", "--ab-surface"], ["--ab-muted", "--ab-surface"], ["--ab-ink", "--ab-canvas"], ["--ab-on-accent", "--ab-accent"], ["--ab-danger", "--ab-surface"], ["--ab-positive", "--ab-surface"]];
+  const values = await page.evaluate((names) => {
+    const style = getComputedStyle(document.documentElement);
+    return names.map(([fg, bg]) => [style.getPropertyValue(fg).trim(), style.getPropertyValue(bg).trim()]);
+  }, pairs);
+  for (const [index, [fg, bg]] of values.entries()) {
+    expect(contrastRatio(await normalizeColor(page, fg), await normalizeColor(page, bg)), pairs[index].join(" / ")).toBeGreaterThanOrEqual(4.5);
+  }
 }
 
 async function assertThemedClassStylesChange(page: import("@playwright/test").Page) {
@@ -371,29 +347,13 @@ async function normalizeColor(page: import("@playwright/test").Page, color: stri
   }, color);
 }
 
-async function expectGradientForegroundContrast(
-  locator: import("@playwright/test").Locator,
-  minimumContrast: number,
-) {
-  const colors = await locator.evaluate((element) => {
+async function expectSolidForegroundContrast(locator: import("@playwright/test").Locator, minimumContrast: number) {
+  const colors = await locator.evaluate(element => {
     const styles = getComputedStyle(element);
-    const stops = [...styles.backgroundImage.matchAll(/(?:oklch|oklab|lab)\([^)]*\)/g)]
-      .map((match) => match[0]);
-    if (stops.length === 0) throw new Error("그라디언트 정지점을 찾을 수 없습니다");
-
-    return { foreground: styles.color, stops };
+    return { foreground: styles.color, background: styles.backgroundColor };
   });
-
   const page = locator.page();
-  const foreground = await normalizeColor(page, colors.foreground);
-  const contrasts = await Promise.all(colors.stops.map(async (stop) => {
-    const background = await normalizeColor(page, stop);
-    return contrastRatio(foreground, background);
-  }));
-
-  for (const contrast of contrasts) {
-    expect(contrast).toBeGreaterThanOrEqual(minimumContrast);
-  }
+  expect(contrastRatio(await normalizeColor(page, colors.foreground), await normalizeColor(page, colors.background))).toBeGreaterThanOrEqual(minimumContrast);
 }
 
 function expectColorMapsClose(
@@ -418,18 +378,19 @@ function colorChannels(color: string): number[] {
 }
 
 function contrastRatio(foreground: string, background: string): number {
-  const foregroundLuminance = relativeLuminance(colorChannels(foreground));
-  const backgroundLuminance = relativeLuminance(colorChannels(background));
+  const foregroundLuminance = relativeLuminance(foreground);
+  const backgroundLuminance = relativeLuminance(background);
   const lighter = Math.max(foregroundLuminance, backgroundLuminance);
   const darker = Math.min(foregroundLuminance, backgroundLuminance);
 
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function relativeLuminance(channels: number[]): number {
-  const normalized = channels.slice(0, 3).map((channel) => (
-    channel > 1 ? channel / 255 : channel
-  ));
+function relativeLuminance(color: string): number {
+  // color(srgb ...)에는 부동소수점 오차로 1.00000보다 조금 큰 값이 올 수 있다.
+  // rgb()는 0~255, color(srgb)는 0~1로 정규화한 뒤 gamut을 클램프한다.
+  const scale = /^rgba?\(/.test(color) ? 255 : 1;
+  const normalized = colorChannels(color).slice(0, 3).map((channel) => Math.max(0, Math.min(1, channel / scale)));
   const linear = normalized.map((channel) => (
     channel <= 0.04045
       ? channel / 12.92

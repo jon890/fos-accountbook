@@ -12,7 +12,7 @@ test("달력은 지출과 카테고리의 예산 제외 상태를 행에 표시�
   await expect(regularExpense.getByText("예산 제외", { exact: true })).toHaveCount(0);
 });
 
-test("달력 위쪽에 생활비와 예산 항목의 쓴 금액과 한도를 보인다", async ({ page }) => {
+test("달력의 예산 요약에 생활비와 예산 항목의 쓴 금액과 한도를 보인다", async ({ page }) => {
   await page.goto("/calendar?month=2026-10&date=2026-10-01");
 
   const summary = page.getByRole("link", { name: "예산 요약, 예산 화면으로 이동" });
@@ -34,11 +34,16 @@ test("달력 위쪽에 구성원 색 범례를 금액 없이 보인다", async (
   await expect(legend).not.toContainText("₩3,000,000");
 });
 
-test("날짜를 누르면 가려진 날짜 목록 제목까지 스크롤하고 포커스를 준다", async ({ page }) => {
+test("날짜를 누르면 가려진 날짜 목록 제목까지 스크롤하고 포커스를 준다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "모바일에선 날짜 목록이 달력 아래이고 데스크톱에선 옆에 보인다");
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/calendar?month=2026-10&date=2026-10-01");
   const heading = page.getByRole("heading", { level: 2, name: /^10월 1일/ });
   await expect(heading).toBeVisible();
   const scrollBefore = await page.evaluate(() => window.scrollY);
+  const headingBox = await heading.boundingBox();
+  expect(headingBox!.y + headingBox!.height).toBeGreaterThan(560 - 112);
 
   await page.getByRole("button", { name: /^10월 20일/ }).click();
 
@@ -58,7 +63,7 @@ test("날짜를 누르면 가려진 날짜 목록 제목까지 스크롤하고 �
 
 test("날짜 목록 제목이 이미 다 보이면 스크롤하지 않고 포커스만 준다", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "제목이 처음부터 보이는 큰 화면에서 한 번만 확인한다");
-  await page.setViewportSize({ width: 1280, height: 1800 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   // 부드러운 스크롤은 다음 프레임부터 움직여 잘못 스크롤해도 바로는 0 이다. 즉시 이동하게 해 판정을 확실히 한다
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/calendar?month=2026-10&date=2026-10-01");

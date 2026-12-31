@@ -33,24 +33,32 @@ export function DayTransactionList({ headingRef, selectedDate, expenseTotal, exp
   transactions.sort((left, right) => left.transaction.date.localeCompare(right.transaction.date));
 
   return (
-    <section className="space-y-3 border-t border-border pt-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="scroll-mt-[4.5rem] scroll-mb-[7rem] text-base font-bold text-fg focus:outline-none md:scroll-mt-[5rem]"
-        >
-          {month}월 {day}일 ({weekday})
-        </h2>
-        <span className="flex items-center gap-2 text-xs text-fg-muted">
-          <span>지출 <span className="num font-semibold text-expense">{formatCurrency(expenseTotal)}</span></span>
-          {incomeTotal > 0 && <span>수입 <span className="num font-semibold text-income">+{formatCurrency(incomeTotal)}</span></span>}
-        </span>
+    <section className="workspace-panel overflow-hidden">
+      <div className="workspace-padding border-b border-workspace-line">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="workspace-kicker mb-1">선택한 날짜</p>
+            <h2 ref={headingRef} tabIndex={-1} className="workspace-section-title scroll-mt-[4.5rem] scroll-mb-[7rem] focus:outline-none md:scroll-mt-[5rem]">
+              {month}월 {day}일 ({weekday})
+            </h2>
+          </div>
+          <Button className="workspace-control text-workspace-accent" variant="outline" onClick={onAdd}><Plus className="size-4" />이 날짜에 추가</Button>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-workspace-line">
+          <div className="pr-3">
+            <p className="workspace-kicker">지출</p>
+            <p className="workspace-amount mt-0.5 text-base text-workspace-danger min-[360px]:text-lg md:text-xl">{formatCurrency(expenseTotal)}</p>
+          </div>
+          {incomeTotal > 0 && <div className="pl-4">
+            <p className="workspace-kicker">수입</p>
+            <p className="workspace-amount mt-0.5 text-base text-workspace-positive min-[360px]:text-lg md:text-xl">+{formatCurrency(incomeTotal)}</p>
+          </div>}
+        </div>
       </div>
       {transactions.length === 0 ? (
         <EmptyState icon={CalendarDays} title="이 날 기록이 없어요" description="지출이나 수입을 기록해 보세요." />
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-workspace-line px-4 md:px-6">
           {transactions.map((item) => {
             const member = getMemberColor(colors, item.transaction.userUuid);
             const excludeFromBudget =
@@ -78,7 +86,6 @@ export function DayTransactionList({ headingRef, selectedDate, expenseTotal, exp
           })}
         </ul>
       )}
-      <Button className="h-11 w-full" onClick={onAdd}><Plus className="size-4" />이 날짜에 추가</Button>
     </section>
   );
 }

@@ -48,7 +48,7 @@ export function TransactionsTabs({ activeTab, onChange }: TransactionsTabsProps)
     <div
       role="tablist"
       aria-label="거래 내역 탭"
-      className="flex bg-bg-muted rounded-md p-1"
+      className="flex border-b border-workspace-line"
     >
       {TABS.map((tab) => (
         <button
@@ -58,10 +58,10 @@ export function TransactionsTabs({ activeTab, onChange }: TransactionsTabsProps)
           disabled={isNavigationPending}
           onClick={() => handleTabChange(tab.id)}
           className={cn(
-            "flex-1 text-center py-2 text-sm font-semibold rounded-sm transition-all duration-150",
+            "flex-1 min-h-11 border-b-2 border-transparent text-center text-sm font-semibold transition-colors",
             activeTab === tab.id
-              ? "bg-bg-elev shadow-[var(--shadow-subtle)] text-fg"
-              : "text-fg-muted hover:text-fg"
+              ? "border-workspace-accent text-workspace-accent"
+              : "text-workspace-muted hover:text-workspace-ink"
           )}
         >
           {tab.label}

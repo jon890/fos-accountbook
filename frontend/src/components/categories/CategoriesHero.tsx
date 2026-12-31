@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import { FolderTree } from "lucide-react";
 
 interface CategoriesHeroProps {
@@ -11,23 +10,13 @@ export function CategoriesHero({
   categoryCount,
 }: CategoriesHeroProps) {
   return (
-    <Card className="overflow-hidden border-0 gradient-category text-brand-fg">
-      <div className="p-4 md:p-6">
-        <p className="text-xs md:text-sm text-brand-fg/80 mb-1">카테고리 관리</p>
-        <h1 className="text-xl md:text-2xl font-bold mb-3">
-          {familyName ?? "가족"}
-          <span className="block text-sm md:text-base font-normal text-brand-fg/80 mt-0.5">
-            지출 카테고리를 추가, 수정, 삭제할 수 있습니다
-          </span>
-        </h1>
-        <div className="flex items-center gap-2 text-sm md:text-base">
-          <FolderTree className="w-4 h-4 text-brand-fg/80" />
-          <span className="num font-medium">
-            {categoryCount}
-          </span>
-          <span className="text-xs text-brand-fg/70">개 등록됨</span>
-        </div>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="workspace-kicker mb-1">{familyName ?? "가족"} · 관리</p>
+        <h1 className="workspace-page-title">카테고리 관리</h1>
+        <p className="mt-1 text-sm text-workspace-muted">지출과 수입을 분류하는 카테고리를 관리해요</p>
       </div>
-    </Card>
+      <div className="workspace-badge"><FolderTree className="size-4" /> <span className="num">{categoryCount}개 등록됨</span></div>
+    </div>
   );
 }

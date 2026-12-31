@@ -54,7 +54,7 @@ describe("선택 날짜 거래 목록", () => {
     render(<DayTransactionList {...props} />);
     expect(screen.getByText("9월 14일 (월)")).toBeInTheDocument();
     expect(screen.getByText("₩43,000")).toBeInTheDocument();
-    expect(screen.getAllByText("+₩50,000").some((element) => element.classList.contains("text-income"))).toBe(true);
+    expect(screen.getAllByText("+₩50,000").some((element) => element.classList.contains("text-workspace-positive"))).toBe(true);
     expect(screen.queryByText("다음 날 식사")).not.toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
     expect(within(items[0]).getByText("보너스")).toBeInTheDocument();

@@ -23,11 +23,11 @@ describe("TransactionRow", () => {
   it("수입은 부호와 수입 색을, 지출은 부호 없이 지출 색을 표시한다", () => {
     const { rerender } = render(<TransactionRow variant="compact" kind="income" tx={transaction} />);
 
-    expect(screen.getByText("+₩12,000")).toHaveClass("text-income");
+    expect(screen.getByText("+₩12,000")).toHaveClass("text-workspace-positive");
 
     rerender(<TransactionRow variant="compact" kind="expense" tx={transaction} />);
 
-    expect(screen.getByText("₩12,000")).toHaveClass("text-expense");
+    expect(screen.getByText("₩12,000")).toHaveClass("text-workspace-danger");
   });
 
   it("작성자를 보조 줄에 표시하고 Enter로 수정 동작을 실행한다", async () => {
@@ -94,7 +94,7 @@ describe("TransactionRow", () => {
       />,
     );
 
-    expect(screen.getByText("₩20,000")).toHaveClass("text-expense", "font-bold");
+    expect(screen.getByText("₩20,000")).toHaveClass("text-workspace-danger", "workspace-amount");
     expect(screen.getByText("69,200원 중 49,200원 환급")).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe("TransactionRow", () => {
       />,
     );
 
-    expect(screen.getByText("₩0")).toBeInTheDocument();
+    expect(screen.getByText("₩0")).toHaveClass("workspace-amount", "text-workspace-ink");
     expect(screen.getByText("69,200원 중 69,200원 환급")).toBeInTheDocument();
   });
 

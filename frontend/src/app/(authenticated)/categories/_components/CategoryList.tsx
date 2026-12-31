@@ -65,7 +65,7 @@ export function CategoryList({
 
   return (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
+      <ul aria-label="카테고리 목록" className="workspace-panel divide-y divide-workspace-line overflow-hidden">
         {categories.map((category) => (
           <CategoryItem
             key={category.uuid}
@@ -74,7 +74,7 @@ export function CategoryList({
             onDelete={handleDeleteClick}
           />
         ))}
-      </div>
+      </ul>
 
       <DeleteCategoryDialog
         open={deleteConfirmOpen}

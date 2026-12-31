@@ -91,7 +91,7 @@ export function SettingsPageClient({
 
   return (
     <>
-    <div className="max-w-4xl mx-auto space-y-4 md:space-y-6">
+    <div data-workspace-view="settings" className="space-y-5 md:space-y-6">
       {/* 헤더 */}
       <SettingsHero
         userName={userName}
@@ -101,13 +101,13 @@ export function SettingsPageClient({
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* 기본 가족 설정 — full width */}
         <SettingsCard
           icon={Users}
           title="기본 가족 설정"
           subtitle="앱 시작 시 보여줄 가족을 선택하세요"
-          className="md:col-span-2"
+          className="lg:col-span-2"
         >
           <div className="px-2 pt-2 pb-3">
             <RadioGroup
@@ -247,7 +247,7 @@ export function SettingsPageClient({
           icon={KeyRound}
           title="외부 연동"
           subtitle="fos-assistant 같은 에이전트가 가계부를 기록할 때 쓰는 토큰이에요"
-          className="md:col-span-2"
+          className="lg:col-span-2"
         >
           <ApiTokenSettingsCard initialTokens={apiTokens} />
         </SettingsCard>

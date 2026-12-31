@@ -107,33 +107,32 @@ export function Header({ session, selectedFamilyUuid }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-bg-elev/95 border-b border-border shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-50 border-b border-workspace-line bg-workspace-surface">
+        <div className="mx-auto px-4 sm:px-6 lg:px-7">
           <div className="flex justify-between items-center h-14 md:h-16">
-            {showBackButton ? (
+            <div className="flex min-w-0 items-center gap-2">
+            {showBackButton && (
               <Button
                 variant="ghost"
                 aria-label="뒤로 가기"
                 onClick={handleBack}
-                className="size-11 p-0"
+                className="size-11 p-0 lg:order-2"
               >
                 <ArrowLeft className="size-6" />
               </Button>
-            ) : (
-              <Link
-                href="/calendar"
-                className="flex items-center space-x-2 md:space-x-3 cursor-pointer hover:opacity-80 transition-opacity"
-              >
-                <div className="w-8 h-8 md:w-10 md:h-10 bg-brand-500 rounded-xl flex items-center justify-center">
-                  <Wallet className="w-4 h-4 md:w-5 md:h-5 text-brand-fg" />
-                </div>
-                <h1 className="text-base md:text-xl font-bold text-fg tracking-tight">
-                  우리집 가계부
-                </h1>
-              </Link>
             )}
+            <Link
+              href="/calendar"
+              className={`flex items-center gap-2.5 font-semibold tracking-tight text-workspace-ink lg:order-1 hover:text-workspace-accent ${showBackButton ? "hidden lg:flex" : ""}`}
+            >
+              <span className="flex size-8 items-center justify-center rounded-lg bg-workspace-accent text-workspace-on-accent md:size-9">
+                <Wallet className="size-4 md:size-5" strokeWidth={1.8} />
+              </span>
+              <span className="text-base md:text-lg">우리집 가계부</span>
+            </Link>
+            </div>
 
-            <div className="flex items-center space-x-1.5 md:space-x-3">
+            <div className="flex items-center gap-2 md:gap-3">
               <div className="hidden md:block">
                 <FamilySelectorDropdown selectedFamilyUuid={selectedFamilyUuid} />
               </div>
@@ -148,7 +147,7 @@ export function Header({ session, selectedFamilyUuid }: HeaderProps) {
                   >
                     <Avatar className="w-8 h-8 md:w-9 md:h-9 ring-2 ring-brand-100">
                       <AvatarImage src={session.user?.image || ""} />
-                      <AvatarFallback className="bg-brand-500 text-brand-fg font-semibold text-xs md:text-sm">
+                      <AvatarFallback className="bg-workspace-accent-soft text-workspace-accent font-semibold text-xs md:text-sm">
                         {session.user?.name?.[0] || "U"}
                       </AvatarFallback>
                     </Avatar>

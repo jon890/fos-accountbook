@@ -1,3 +1,5 @@
+import { ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/client/utils";
 import { formatCurrency } from "@/lib/utils/format";
 
 interface BudgetHeroCardProps {
@@ -20,36 +22,27 @@ export function BudgetHeroCard({
   const isExceeded = remainingBudget < 0;
 
   return (
-    <div className="gradient-primary rounded-[var(--radius-xl)] p-5 md:p-6 text-brand-fg mb-4 overflow-hidden">
-      <p className="text-xs md:text-sm font-medium opacity-85">
-        이번 달 남은 예산
-      </p>
-
-      <p className="num text-[38px] md:text-[44px] font-bold leading-none mt-1 tracking-tight">
-        {isExceeded ? `-${formatCurrency(Math.abs(remainingBudget))}` : formatCurrency(Math.abs(remainingBudget))}
-      </p>
-
+    <div className="flex h-full flex-col justify-between gap-4">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="workspace-kicker">이번 달 남은 예산</p>
+          <ArrowUpRight aria-hidden="true" className="size-5 text-workspace-muted" />
+        </div>
+        <p className={cn("workspace-display mt-2", isExceeded && "text-workspace-danger")}>
+          {isExceeded ? `-${formatCurrency(Math.abs(remainingBudget))}` : formatCurrency(Math.abs(remainingBudget))}
+        </p>
+      </div>
       {hasBudget ? (
-        <>
-          <div className="mt-3 mb-2 h-1.5 rounded-full bg-[var(--color-hero-track)] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[var(--color-hero-fill)] transition-all"
-              style={{ width: `${pct}%` }}
-            />
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-workspace-muted">
+            <span><span className="num font-semibold text-workspace-ink">{formatCurrency(monthlyExpense)}</span><span> / {formatCurrency(budget)} 사용</span></span>
+            <span className="workspace-badge">{daysRemaining}일 남음</span>
           </div>
-          <div className="flex items-center justify-between text-xs opacity-85">
-            <span>
-              <span className="num">{formatCurrency(monthlyExpense)}</span>
-              <span className="opacity-70"> / {formatCurrency(budget)} 사용</span>
-            </span>
-            <span className="bg-[var(--color-hero-track)] rounded-full px-2.5 py-0.5 text-[11px] font-medium">
-              {daysRemaining}일 남음
-            </span>
+          <div className="h-2.5 overflow-hidden rounded-full bg-workspace-subtle">
+            <div className={cn("h-full rounded-full transition-all", isExceeded ? "bg-workspace-danger" : "bg-workspace-accent")} style={{ width: `${pct}%` }} />
           </div>
-        </>
-      ) : (
-        <p className="mt-2 text-xs opacity-75">예산 미설정</p>
-      )}
+        </div>
+      ) : <p className="text-sm text-workspace-muted">예산 미설정</p>}
     </div>
   );
 }
