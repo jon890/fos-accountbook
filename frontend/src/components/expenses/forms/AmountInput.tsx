@@ -52,9 +52,9 @@ export function AmountInput({
   const displayValue = value.toLocaleString("ko-KR");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 rounded-workspace border border-workspace-line bg-workspace-canvas p-4">
       {/* 라벨 */}
-      <p className="text-[12px] text-[var(--color-fg-muted)]">{promptByType[type]}</p>
+      <p className="workspace-kicker">{promptByType[type]}</p>
 
       {/* 금액 디스플레이 영역 */}
       <div
@@ -62,7 +62,7 @@ export function AmountInput({
         onClick={handleDisplayClick}
       >
         {/* ₩ prefix */}
-        <span className="text-[28px] md:text-[32px] font-bold text-[var(--color-fg-muted)] leading-none">
+        <span className="num text-[24px] font-semibold leading-none text-workspace-muted md:text-[30px]">
           ₩
         </span>
 
@@ -70,8 +70,8 @@ export function AmountInput({
         <span
           className={cn(
             "num",
-            "text-[56px] md:text-[64px] font-bold leading-none",
-            "overflow-hidden text-ellipsis whitespace-nowrap max-w-[280px] md:max-w-[360px]",
+            "text-[44px] font-bold leading-none text-workspace-ink md:text-[58px]",
+            "overflow-hidden text-ellipsis whitespace-nowrap max-w-full",
             "[letter-spacing:-0.035em]"
           )}
           aria-live="polite"
@@ -104,7 +104,7 @@ export function AmountInput({
       )}
 
       {/* 빠른 추가 칩 row */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {MOBILE_CHIPS.map((delta) => (
           <button
             key={delta}
@@ -113,7 +113,7 @@ export function AmountInput({
             disabled={disabled}
             className={cn(
               "inline-flex items-center justify-center",
-              "rounded-full border border-[var(--color-border)] bg-[var(--color-bg-elev)]",
+              "rounded-workspace-control border border-workspace-line bg-workspace-surface",
               "min-h-11 px-3 text-sm font-medium text-[var(--color-fg)]",
               "transition-transform active:scale-95",
               "disabled:opacity-50 disabled:cursor-not-allowed"
@@ -130,7 +130,7 @@ export function AmountInput({
           disabled={disabled}
           className={cn(
             "hidden md:inline-flex items-center justify-center",
-            "rounded-full border border-[var(--color-border)] bg-[var(--color-bg-elev)]",
+            "rounded-workspace-control border border-workspace-line bg-workspace-surface",
             "min-h-11 px-3 text-sm font-medium text-[var(--color-fg)]",
             "transition-transform active:scale-95",
             "disabled:opacity-50 disabled:cursor-not-allowed"

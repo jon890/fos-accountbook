@@ -30,12 +30,13 @@ test("다크 테마에서 거래 추가 표면과 정기 등록 강조를 표시
 
   const recurringTypeRadio = page.getByRole("radio", { name: "정기 등록", exact: true });
   await recurringTypeRadio.click();
-  await expect(recurringTypeRadio).toHaveClass(/gradient-primary/);
-  await expect(recurringTypeRadio).toHaveClass(/text-brand-fg/);
+  await expect(recurringTypeRadio).toHaveAttribute("aria-checked", "true");
+  await expect(recurringTypeRadio).toHaveClass(/bg-workspace-surface/);
+  await expect(recurringTypeRadio).toHaveClass(/text-workspace-ink/);
 
   const submitButton = page.getByRole("button", { name: "정기 지출 추가" });
-  await expect(submitButton).toHaveClass(/gradient-primary/);
-  await expect(submitButton).toHaveClass(/text-brand-fg/);
+  await expect(submitButton).toHaveClass(/workspace-button/);
+  await expectNonWhiteBackground(submitButton);
 
   await page.keyboard.press("Escape");
   await page.goto("/categories");

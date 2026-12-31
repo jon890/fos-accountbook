@@ -31,8 +31,8 @@ export function BudgetCumulativeLine({
 }: BudgetCumulativeLineProps) {
   if (dailyExpenses === null) {
     return (
-      <div className="bg-bg-elev border border-border rounded-2xl p-5 md:p-6">
-        <p className="text-sm font-semibold text-fg">이번 달 누적 지출</p>
+      <div className="workspace-panel workspace-padding">
+        <p className="workspace-section-title">이번 달 누적 지출</p>
         <p className="py-6 text-center text-sm text-fg-muted">
           누적 지출을 불러오지 못했어요
         </p>
@@ -68,10 +68,10 @@ export function BudgetCumulativeLine({
   }
 
   return (
-    <div className="bg-bg-elev border border-border rounded-2xl p-5 md:p-6">
+    <div className="workspace-panel workspace-padding">
       {/* 헤더 */}
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm font-semibold text-fg">이번 달 누적 지출</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="workspace-section-title">이번 달 누적 지출</p>
         <div className="flex items-center gap-3 text-xs text-fg-muted">
           <span className="flex items-center gap-1">
             <span

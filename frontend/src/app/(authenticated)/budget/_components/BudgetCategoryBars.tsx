@@ -25,8 +25,8 @@ export function BudgetCategoryBars({
 
   if (top5.length === 0) {
     return (
-      <div className="bg-bg-elev border border-border rounded-2xl p-5 md:p-6">
-        <p className="text-sm font-semibold text-fg mb-1">카테고리 top 5</p>
+      <div className="workspace-panel workspace-padding">
+        <p className="workspace-section-title mb-1">카테고리별 상위 지출</p>
         <p className="text-xs text-fg-muted mb-4">이번 달 지출이 큰 순</p>
         <p className="text-sm text-fg-muted text-center py-6">
           {items === null
@@ -38,8 +38,8 @@ export function BudgetCategoryBars({
   }
 
   return (
-    <div className="bg-bg-elev border border-border rounded-2xl p-5 md:p-6">
-      <p className="text-sm font-semibold text-fg mb-0.5">카테고리 top 5</p>
+    <div className="workspace-panel workspace-padding">
+      <p className="workspace-section-title mb-1">카테고리별 상위 지출</p>
       <p className="text-xs text-fg-muted mb-4">이번 달 지출이 큰 순</p>
 
       <div className="space-y-4">
@@ -85,7 +85,7 @@ export function BudgetCategoryBars({
                   <div className="mt-1 flex justify-between text-xs text-fg-muted">
                     <span>예산의 {budgetPct}%</span>
                     {budgetPct >= WARNING_BUDGET_PCT && (
-                      <span className="text-expense font-semibold">↑ 많음</span>
+                      <span className="text-workspace-danger font-semibold">↑ 많음</span>
                     )}
                   </div>
                 )}

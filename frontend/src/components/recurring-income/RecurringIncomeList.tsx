@@ -16,8 +16,9 @@ export function RecurringIncomeList({ data, month }: RecurringIncomeListProps) {
   const monthLabel = `${Number(month.slice(5, 7))}월`;
 
   return (
-    <Card className="border border-border bg-bg-elev shadow-xl">
-      <CardContent className="p-3 md:p-6">
+    <Card className="workspace-panel">
+      <CardContent className="p-4 md:p-6">
+        <h2 className="workspace-section-title mb-3">등록한 정기 수입</h2>
         {data.items.length === 0 ? (
           <EmptyState
             icon={Inbox}

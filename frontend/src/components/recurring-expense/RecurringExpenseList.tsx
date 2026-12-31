@@ -28,18 +28,19 @@ export function RecurringExpenseList({
       <PendingConfirmationList items={data.pendingConfirmations} />
 
       {/* 조회한 달의 합계 카드 */}
-      <Card className="border-0 gradient-expense text-expense-fg shadow-xl">
+      <Card className="workspace-panel">
         <CardContent className="p-4 md:p-6">
-          <p className="text-sm opacity-90">{monthLabel(month)} 고정비</p>
-          <p className="text-2xl md:text-3xl font-bold mt-1">
+          <p className="workspace-kicker">{monthLabel(month)} 고정비</p>
+          <p className="workspace-display mt-2">
             ₩{data.totalMonthlyAmount.toLocaleString()}
           </p>
         </CardContent>
       </Card>
 
       {/* 목록 */}
-      <Card className="border border-border bg-bg-elev shadow-xl">
-        <CardContent className="p-3 md:p-6">
+      <Card className="workspace-panel">
+        <CardContent className="p-4 md:p-6">
+          <h2 className="workspace-section-title mb-3">등록한 고정지출</h2>
           {data.items.length === 0 ? (
             <EmptyState
               icon={Inbox}

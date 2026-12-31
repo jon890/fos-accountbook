@@ -153,7 +153,7 @@ export function EditTransactionDialog({
   if (isDesktop) {
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-h-[90dvh] max-w-[720px] flex flex-col overflow-hidden bg-bg-elev">
+        <DialogContent className="max-h-[90dvh] max-w-[640px] flex flex-col overflow-hidden bg-workspace-surface">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
@@ -168,9 +168,9 @@ export function EditTransactionDialog({
       <SheetContent
         side="bottom"
         style={sheetStyle}
-        className="h-[100dvh] p-0 gap-0 bg-bg-elev"
+        className="h-[100dvh] gap-0 bg-workspace-surface p-0"
       >
-        <SheetHeader className="px-5 py-3 border-b border-border">
+        <SheetHeader className="border-b border-workspace-line px-5 py-4">
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
@@ -387,7 +387,7 @@ function EditTransactionDialogBody({
   return (
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
       <fieldset disabled={isPending} className="contents">
-        <div className="space-y-5 overflow-y-auto min-h-0 flex-1 px-5 py-4 md:p-0">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 md:p-0">
           {/* 창을 연 채 화면이 다른 가족으로 바뀌어도 고치는 거래의 가족을 보낸다 */}
           <input
             type="hidden"
@@ -410,7 +410,7 @@ function EditTransactionDialogBody({
             form={DETACHED_FORM}
             value={type}
             aria-label="거래 종류"
-            className="flex gap-1 rounded-xl bg-bg-muted p-1"
+            className="flex gap-1 rounded-workspace-control bg-workspace-subtle p-1"
           >
             <RadioGroupItem
               value="expense"
@@ -418,7 +418,7 @@ function EditTransactionDialogBody({
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 type === "expense"
-                  ? "gradient-expense text-expense-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted opacity-40 cursor-not-allowed",
               )}
             >
@@ -431,7 +431,7 @@ function EditTransactionDialogBody({
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 type === "income"
-                  ? "gradient-income text-income-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted opacity-40 cursor-not-allowed",
               )}
             >
@@ -444,7 +444,7 @@ function EditTransactionDialogBody({
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 type === "recurring"
-                  ? "gradient-primary text-brand-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted opacity-40 cursor-not-allowed",
               )}
             >
@@ -491,7 +491,7 @@ function EditTransactionDialogBody({
             </p>
           )}
         </div>
-        <div className="sticky bottom-0 shrink-0 bg-bg-elev px-5 pt-4 safe-area-pb md:static md:px-0">
+        <div className="sticky bottom-0 shrink-0 border-t border-workspace-line bg-workspace-surface px-4 pt-4 safe-area-pb md:static md:px-0">
           {missingField && (
             <p
               id="transaction-form-missing-field"
@@ -524,11 +524,7 @@ function EditTransactionDialogBody({
               aria-describedby={
                 missingField ? "transaction-form-missing-field" : undefined
               }
-              className={cn("flex-1 hover:opacity-90", {
-                "gradient-expense text-expense-fg": type === "expense",
-                "gradient-income text-income-fg": type === "income",
-                "gradient-primary text-brand-fg": type !== "expense" && type !== "income",
-              })}
+              className="workspace-button flex-1 hover:bg-workspace-accent/90"
               pendingText="수정 중..."
             >
               {ctaLabel} 수정

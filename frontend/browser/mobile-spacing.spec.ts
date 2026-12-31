@@ -7,7 +7,7 @@ function expectedSpacing(projectName: string) {
 
   return {
     alertDialogWidth: isMobile ? 358 : 512,
-    cardContentPadding: isMobile ? "12px" : "16px",
+    cardContentPadding: "16px",
     dialogPadding: isMobile ? "16px" : "24px",
     emptyState: {
       icon: isMobile ? "32px" : "48px",
@@ -16,7 +16,6 @@ function expectedSpacing(projectName: string) {
       paddingLeft: isMobile ? "16px" : "24px",
       paddingTop: isMobile ? "32px" : "52px",
     },
-    heroPaddingLeft: isMobile ? "16px" : "24px",
     notificationItemPaddingTop: isMobile ? "12px" : "16px",
   };
 }
@@ -34,16 +33,16 @@ async function computedStyles(locator: Locator) {
   });
 }
 
-test("카드와 카테고리 창의 폭별 안쪽 여백을 표시한다", async ({ page }, testInfo) => {
+test("카테고리 목록과 창의 폭별 안쪽 여백을 표시한다", async ({ page }, testInfo) => {
   const expected = expectedSpacing(testInfo.project.name);
   await page.goto("/categories");
 
-  const firstCard = page.locator('[data-slot="card"]').first();
+  const firstCard = page.getByRole("list", { name: "카테고리 목록" });
   await expect(firstCard).toBeVisible();
   expect(await firstCard.evaluate((element) => getComputedStyle(element).paddingTop)).toBe("0px");
 
-  const categoryCard = page.locator('[data-slot="card"]', { hasText: "식비" });
-  const categoryContent = categoryCard.locator('[data-slot="card-content"]');
+  const categoryCard = firstCard.getByRole("listitem").filter({ hasText: "식비" });
+  const categoryContent = categoryCard;
   await expect(categoryContent).toBeVisible();
   expect(await categoryContent.evaluate((element) => getComputedStyle(element).paddingTop)).toBe(
     expected.cardContentPadding,
@@ -65,7 +64,7 @@ test("카드와 카테고리 창의 폭별 안쪽 여백을 표시한다", async
   }
   await page.getByRole("button", { name: "Close" }).click();
 
-  await categoryCard.getByRole("button").nth(1).click();
+  await categoryCard.getByRole("button", { name: "식비 삭제" }).click();
   const alertDialog = page.getByRole("alertdialog");
   await expect(alertDialog).toBeVisible();
   const alertDialogStyles = await computedStyles(alertDialog);
@@ -77,7 +76,7 @@ test("카드와 카테고리 창의 폭별 안쪽 여백을 표시한다", async
     }
     return alertDialogBox.width;
   }).toBe(expected.alertDialogWidth);
-  expect(alertDialogStyles.borderRadius).toBe("16px");
+  expect(alertDialogStyles.borderRadius).toBe("12px");
 });
 
 test("빈 카테고리 상태의 폭별 여백과 아이콘 크기를 표시한다", async ({ page, request }, testInfo) => {
@@ -105,7 +104,7 @@ test("빈 카테고리 상태의 폭별 여백과 아이콘 크기를 표시한�
 test("카테고리의 바깥 여백을 폭별로 표시한다", async ({ page }, testInfo) => {
   await page.goto("/categories");
 
-  const firstCard = page.locator('[data-slot="card"]').first();
+  const firstCard = page.getByRole("list", { name: "카테고리 목록" });
   await expect(firstCard).toBeVisible();
   const firstCardBox = await firstCard.boundingBox();
   if (!firstCardBox) {
@@ -113,12 +112,12 @@ test("카테고리의 바깥 여백을 폭별로 표시한다", async ({ page },
   }
 
   if (testInfo.project.name === "mobile") {
-    expect(firstCardBox.x).toBe(12);
+    expect(firstCardBox.x).toBe(16);
   } else {
     const mainPaddingLeft = await page.locator("main").evaluate((element) =>
       Number.parseFloat(getComputedStyle(element).paddingLeft),
     );
-    expect(firstCardBox.x).toBe(208);
+    expect(firstCardBox.x).toBe(252);
     expect(firstCardBox.x).toBeGreaterThanOrEqual(mainPaddingLeft);
   }
 });
@@ -134,26 +133,17 @@ test("알림 항목과 카테고리 히어로의 폭별 안쪽 여백을 표시�
   );
 
   await page.goto("/categories");
-  const hero = page
-    .getByRole("main")
-    .locator('[data-slot="card"]', { hasText: "카테고리 관리" });
-  await expect(hero).toHaveCount(1);
-  const heroContent = hero.locator(":scope > div");
-  await expect(heroContent).toBeVisible();
-  expect(await heroContent.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe(
-    expected.heroPaddingLeft,
-  );
+  const hero = page.getByRole("heading", { name: "카테고리 관리" });
+  await expect(hero).toBeVisible();
+  const main = await page.locator("main").boundingBox();
+  const headline = await hero.boundingBox();
+  expect(headline!.x - main!.x).toBe(testInfo.project.name === "mobile" ? 16 : 32);
 });
 
 test("클라이언트 탐색 중 알림의 바깥 여백을 표시한다", async ({ page, request }, testInfo) => {
   const isMobile = testInfo.project.name === "mobile";
-  const expectedOuterX = isMobile ? 12 : 304;
-  const expectedListX = isMobile ? 12 : 328;
-
-  const holdResponse = await request.post(`${BACKEND_BASE_URL}/__test/notifications-delay`, {
-    data: { hold: true },
-  });
-  expect(holdResponse.ok()).toBeTruthy();
+  const expectedOuterX = isMobile ? 16 : 414;
+  const expectedListX = isMobile ? 16 : 438;
 
   await page.route("**/notifications**", async (route) => {
     const prefetchHeader = await route.request().headerValue("next-router-prefetch");
@@ -167,22 +157,25 @@ test("클라이언트 탐색 중 알림의 바깥 여백을 표시한다", async
   await page.goto("/menu");
   await expect(page.getByRole("link", { name: "알림", exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "알림", exact: true }).click();
+  const holdResponse = await request.post(`${BACKEND_BASE_URL}/__test/notifications-delay`, { data: { hold: true } });
+  expect(holdResponse.ok()).toBeTruthy();
 
-  const notificationsLoading = page.locator("main > div").filter({
-    has: page.locator(".ab-skel"),
-  });
-  await expect(notificationsLoading).toBeVisible();
-  const loadingBox = await notificationsLoading.boundingBox();
-  if (!loadingBox) {
-    throw new Error("Notifications loading bounding box is unavailable");
+  try {
+    await page.getByRole("link", { name: "알림", exact: true }).click();
+
+    const notificationsLoading = page.locator("main > div").filter({
+      has: page.locator(".ab-skel"),
+    });
+    await expect(notificationsLoading).toBeVisible();
+    const loadingBox = await notificationsLoading.boundingBox();
+    if (!loadingBox) {
+      throw new Error("Notifications loading bounding box is unavailable");
+    }
+    expect(loadingBox.x).toBe(expectedOuterX);
+  } finally {
+    const releaseResponse = await request.post(`${BACKEND_BASE_URL}/__test/notifications-delay`, { data: { hold: false } });
+    expect(releaseResponse.ok()).toBeTruthy();
   }
-  expect(loadingBox.x).toBe(expectedOuterX);
-
-  const releaseResponse = await request.post(`${BACKEND_BASE_URL}/__test/notifications-delay`, {
-    data: { hold: false },
-  });
-  expect(releaseResponse.ok()).toBeTruthy();
 
   const notificationList = page.locator(".divide-y.divide-border.rounded-xl");
   await expect(notificationList).toBeVisible();
@@ -199,23 +192,20 @@ test("클라이언트 탐색 중 알림의 바깥 여백을 표시한다", async
   expect(notificationListBox.x).toBe(expectedListX);
 });
 
-test("목록 마지막 내용이 하단 탭과 가운데 버튼에 가리지 않는다", async ({ page }) => {
+test("목록 마지막 내용이 화면 메뉴와 가운데 버튼에 가리지 않는다", async ({ page }, testInfo) => {
   await page.goto("/transactions");
-  const addButton = page.locator('nav[aria-label="주 메뉴"] button');
+  const nav = page.getByRole("navigation", { name: "주 메뉴" });
+  const addButton = nav.getByRole("button", { name: "거래 추가" });
   await expect(addButton).toBeVisible();
-
-  const spacing = await page.evaluate(() => {
-    const main = document.querySelector("main");
-    const button = document.querySelector('nav[aria-label="주 메뉴"] button');
-    if (!main || !button) {
-      throw new Error("main or add button is missing");
-    }
-    return {
-      mainPaddingBottom: parseFloat(getComputedStyle(main).paddingBottom),
-      coveredFromBottom: window.innerHeight - button.getBoundingClientRect().top,
-    };
-  });
-
-  // 스크롤을 끝까지 내렸을 때 마지막 내용과 가운데 버튼 사이에 12px 이상 남아야 한다.
-  expect(spacing.mainPaddingBottom - spacing.coveredFromBottom).toBeGreaterThanOrEqual(12);
+  const main = page.getByRole("main");
+  if (testInfo.project.name === "mobile") {
+    const spacing = await main.evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
+    const box = await addButton.boundingBox();
+    expect(spacing - (page.viewportSize()!.height - box!.y)).toBeGreaterThanOrEqual(12);
+  } else {
+    const navBox = await nav.boundingBox();
+    const mainBox = await main.boundingBox();
+    expect(mainBox!.x).toBeGreaterThanOrEqual(navBox!.x + navBox!.width);
+    expect(await main.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
 });

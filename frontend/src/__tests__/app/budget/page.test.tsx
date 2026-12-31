@@ -86,11 +86,12 @@ it.each([
   render(await BudgetPage());
 
   expect(screen.getByText(`2026년 ${month}월`)).toBeInTheDocument();
-  expect(screen.getByText(`총 예산 ₩93,000 / ${remainingDays}일 남음`)).toBeInTheDocument();
-  expect(screen.getByText("일 평균 지출").parentElement).toHaveTextContent(dailyAverage);
+  expect(screen.getByText("총 예산 ₩93,000")).toBeInTheDocument();
+  expect(screen.getByText(`${remainingDays}일 남음`)).toBeInTheDocument();
+  expect(screen.getByText("일 평균 지출").closest("dt")!.parentElement).toHaveTextContent(dailyAverage);
   expect(screen.getByText(`${day}일 기준`)).toBeInTheDocument();
-  expect(screen.getByText("남은 일수").parentElement).toHaveTextContent(`${remainingDays}일`);
-  expect(screen.getByText("권장 일 예산").parentElement).toHaveTextContent(recommended);
+  expect(screen.getByText("남은 일수").closest("dt")!.parentElement).toHaveTextContent(`${remainingDays}일`);
+  expect(screen.getByText("권장 일 예산").closest("dt")!.parentElement).toHaveTextContent(recommended);
 });
 
 const failure = { success: false as const, error: { code: "C001" as const, message: "조회 실패" } };
@@ -156,7 +157,8 @@ it("날짜별 지출 조회가 실패하면 누적 지출 0원 대신 실패를 
 
   expect(screen.getByText("누적 지출을 불러오지 못했어요")).toBeInTheDocument();
   expect(screen.queryByText(/오늘까지/)).not.toBeInTheDocument();
-  expect(screen.getByText("총 예산 ₩100,000 / 30일 남음")).toBeInTheDocument();
+  expect(screen.getByText("총 예산 ₩100,000")).toBeInTheDocument();
+  expect(screen.getByText("30일 남음")).toBeInTheDocument();
   expect(screen.getByText("예산의 10%")).toBeInTheDocument();
 });
 

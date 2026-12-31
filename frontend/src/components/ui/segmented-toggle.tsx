@@ -35,7 +35,7 @@ export function SegmentedToggle<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex gap-1 bg-bg-muted p-1 rounded-xl"
+      className="inline-flex max-w-full flex-wrap gap-1 rounded-workspace-control bg-workspace-subtle p-1"
     >
       {options.map((opt) => {
         const isActive = opt.key === value;
@@ -50,11 +50,11 @@ export function SegmentedToggle<T extends string>({
             onClick={() => onChange(opt.key)}
             onKeyDown={handleKeyDown}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap",
+              "min-h-9 rounded-md px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors",
               "disabled:opacity-50 disabled:cursor-not-allowed",
               isActive
-                ? "bg-bg-elev text-fg shadow-[var(--shadow-subtle)]"
-                : "text-fg-muted hover:text-fg",
+                ? "bg-workspace-surface text-workspace-accent"
+                : "text-workspace-muted hover:text-workspace-ink",
             )}
           >
             {opt.label}

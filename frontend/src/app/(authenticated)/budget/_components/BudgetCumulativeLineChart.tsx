@@ -102,6 +102,7 @@ export default function BudgetCumulativeLineChart({
           axisLine={false}
         />
         <YAxis
+          domain={[0, (maximum: number) => Math.max(maximum, budget ?? 0)]}
           tickFormatter={(value: number) => `${Math.round(value / 10000)}만`}
           tick={{ fill: "var(--color-fg-muted)", fontSize: 11 }}
           tickLine={false}

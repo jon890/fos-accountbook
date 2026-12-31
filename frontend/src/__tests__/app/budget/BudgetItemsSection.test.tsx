@@ -93,7 +93,7 @@ describe("BudgetItemsSection", () => {
     );
 
     expect(screen.queryByText(/^생활비/)).not.toBeInTheDocument();
-    expect(screen.getByText(/항목 한도가 예산을 넘었어요/)).toHaveClass("text-expense");
+    expect(screen.getByText(/항목 한도가 예산을 넘었어요/)).toHaveClass("text-workspace-danger");
   });
 
   it("월 예산이 0 이면 생활비 한도 줄을 그리지 않는다", () => {

@@ -15,7 +15,7 @@ const AnalyticsCategoryDonutChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-[172px] h-[172px] md:w-[160px] md:h-[160px]">
+      <div className="size-[184px]">
         <div className="ab-skel [--skel-h:100%]" />
       </div>
     ),
@@ -31,10 +31,10 @@ function DeltaBadge({ delta }: { delta: number }) {
   let color = "text-fg-muted";
   let arrow = "·";
   if (delta > 0) {
-    color = "text-expense";
+    color = "text-workspace-danger";
     arrow = "↑";
   } else if (delta < 0) {
-    color = "text-income";
+    color = "text-workspace-positive";
     arrow = "↓";
   }
 
@@ -55,24 +55,26 @@ export function AnalyticsCategoryDonut({
   const colors = getCategoryChartColors(items);
 
   return (
-    <div className="bg-bg-elev rounded-[var(--radius-xl)] p-4 md:p-6 shadow-[var(--shadow-default)]">
+    <div className="workspace-panel workspace-padding">
+      <h2 className="workspace-section-title">카테고리 분포</h2>
+      <p className="mb-4 mt-1 text-xs text-workspace-muted">이번 달 지출 비중</p>
       {isEmpty ? (
         <p className="text-sm text-fg-muted text-center py-8">이번 달 지출 없음</p>
       ) : (
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-center md:items-start">
-          <div className="relative shrink-0 w-[172px] h-[172px] md:w-[160px] md:h-[160px]">
+        <div className="flex flex-col gap-4 items-center 2xl:flex-row 2xl:items-center">
+          <div className="relative shrink-0 size-[184px]">
             <AnalyticsCategoryDonutChart breakdown={breakdown} />
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none gap-0.5">
               <span className="text-[11px] text-fg-muted">{MONTH_LABEL[month - 1]} 지출</span>
-              <span className="num text-[22px] md:text-xl font-bold text-fg leading-tight">
+              <span className="workspace-amount max-w-[122px] text-center text-lg leading-tight text-workspace-ink">
                 {formatCurrency(totalExpense)}
               </span>
               {totalDelta !== null && <DeltaBadge delta={totalDelta} />}
             </div>
           </div>
 
-          <div className="flex-1 w-full md:min-w-0 grid grid-cols-2 gap-2 md:flex md:flex-col md:gap-2.5">
+          <div className="grid w-full min-w-0 flex-1 grid-cols-2 gap-3 2xl:flex 2xl:flex-col">
             {topItems.map((item) => {
               return (
                 <div key={item.categoryUuid} className="flex items-center gap-2">

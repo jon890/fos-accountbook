@@ -161,7 +161,7 @@ export function AddTransactionDialog({
   if (isDesktop) {
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-h-[90dvh] max-w-[720px] flex flex-col overflow-hidden bg-bg-elev">
+        <DialogContent className="max-h-[90dvh] max-w-[640px] flex flex-col overflow-hidden bg-workspace-surface">
           <DialogHeader>
             <DialogTitle>거래 추가</DialogTitle>
           </DialogHeader>
@@ -176,9 +176,9 @@ export function AddTransactionDialog({
       <SheetContent
         side="bottom"
         style={sheetStyle}
-        className="h-[100dvh] p-0 gap-0 bg-bg-elev"
+        className="h-[100dvh] gap-0 bg-workspace-surface p-0"
       >
-        <SheetHeader className="px-5 py-3 border-b border-border">
+        <SheetHeader className="border-b border-workspace-line px-5 py-4">
           <SheetTitle>거래 추가</SheetTitle>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
@@ -368,7 +368,7 @@ function AddTransactionDialogBody({
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
       <input type="hidden" name="familyUuid" value={familyUuid} />
       <fieldset disabled={isPending} className="contents">
-        <div className="space-y-5 overflow-y-auto min-h-0 flex-1 px-5 py-4 md:p-0">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 md:p-0">
           {/* 3 segmented 토글 */}
           <RadioGroup
             form={DETACHED_FORM}
@@ -377,14 +377,14 @@ function AddTransactionDialogBody({
               handleTypeChange(value as TransactionType)
             }
             aria-label="거래 종류"
-            className="flex gap-1 rounded-xl bg-bg-muted p-1"
+            className="flex gap-1 rounded-workspace-control bg-workspace-subtle p-1"
           >
             <RadioGroupItem
               value="expense"
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 activeType === "expense"
-                  ? "gradient-expense text-expense-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted hover:text-fg",
               )}
             >
@@ -396,7 +396,7 @@ function AddTransactionDialogBody({
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 activeType === "income"
-                  ? "gradient-income text-income-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted hover:text-fg",
               )}
             >
@@ -408,7 +408,7 @@ function AddTransactionDialogBody({
               className={cn(
                 "aspect-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border-0 py-2 text-sm font-semibold shadow-none transition-all",
                 activeType === "recurring"
-                  ? "gradient-primary text-brand-fg shadow-sm"
+                  ? "bg-workspace-surface text-workspace-ink"
                   : "text-fg-muted hover:text-fg",
               )}
             >
@@ -423,7 +423,7 @@ function AddTransactionDialogBody({
               value={recurringKind}
               onValueChange={(value) => handleRecurringKindChange(value as RecurringKind)}
               aria-label="정기 등록 종류"
-              className="flex gap-1 rounded-xl bg-bg-muted p-1"
+              className="flex gap-1 rounded-workspace-control bg-workspace-subtle p-1"
             >
               <RadioGroupItem
                 value="expense"
@@ -484,7 +484,7 @@ function AddTransactionDialogBody({
             </p>
           )}
         </div>
-        <div className="sticky bottom-0 shrink-0 bg-bg-elev px-5 pt-4 safe-area-pb md:static md:px-0">
+        <div className="sticky bottom-0 shrink-0 border-t border-workspace-line bg-workspace-surface px-4 pt-4 safe-area-pb md:static md:px-0">
           {missingField && (
             <p
               id="transaction-form-missing-field"
@@ -507,11 +507,7 @@ function AddTransactionDialogBody({
               aria-describedby={
                 missingField ? "transaction-form-missing-field" : undefined
               }
-              className={cn("flex-1 hover:opacity-90", {
-                "gradient-expense text-expense-fg": activeType === "expense",
-                "gradient-income text-income-fg": activeType === "income",
-                "gradient-primary text-brand-fg": activeType !== "expense" && activeType !== "income",
-              })}
+              className="workspace-button flex-1 hover:bg-workspace-accent/90"
               pendingText="추가 중..."
             >
               {ctaLabel} 추가

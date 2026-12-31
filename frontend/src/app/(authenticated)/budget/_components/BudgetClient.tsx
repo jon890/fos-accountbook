@@ -1,13 +1,11 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/client/utils";
 import { formatCurrency } from "@/lib/utils/format";
 import type { CategoryBreakdownItem, DashboardStats } from "@/types/dashboard";
-import { AlertTriangle, PiggyBank, Settings } from "lucide-react";
+import { AlertTriangle, Settings, ArrowUpRight } from "lucide-react";
 import { useAppRouter } from "@/lib/client/navigation";
 import type { BudgetItem } from "@/types/budget-item";
 import type { CategoryResponse } from "@/types/category";
@@ -71,226 +69,79 @@ export function BudgetClient({
       : 0;
 
   return (
-    <div className="md:p-6 space-y-4 md:space-y-6">
-      {/* 헤더 */}
-      <div className="flex items-center justify-between">
+    <div data-workspace-view="budget" className="space-y-6 md:space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-fg">예산 관리</h1>
-          <p className="text-sm text-fg-muted mt-0.5">
-            {year}년 {month}월
-          </p>
-        </div>
-        <div className="p-3 gradient-primary rounded-xl shadow-md">
-          <PiggyBank className="w-5 h-5 md:w-6 md:h-6 text-brand-fg" />
+          <p className="workspace-kicker mb-1">이번 달 · <span>{year}년 {month}월</span></p>
+          <h1 className="workspace-page-title">예산 관리</h1>
+          <p className="mt-1 text-sm text-workspace-muted">예산 사용 현황과 남은 생활비</p>
         </div>
       </div>
 
-      {/* 예산과 지출 조회 실패 */}
       {!stats && (
-        <Card className="bg-bg-elev border-border">
-          <CardContent>
-            <p className="py-6 text-center text-sm text-fg-muted">
-              예산과 이번 달 지출을 불러오지 못했어요
-            </p>
-          </CardContent>
-        </Card>
+        <section className="workspace-panel workspace-padding text-center text-sm text-workspace-muted">예산과 이번 달 지출을 불러오지 못했어요</section>
       )}
 
-      {/* 예산 미설정 빈 상태 */}
       {stats && !hasBudget && (
-        <Card className="border-dashed border-2 border-border bg-bg-elev">
-          <CardContent className="flex flex-col items-center justify-center py-8 text-center md:py-12">
-            <div className="p-4 bg-brand-50 rounded-full mb-4">
-              <PiggyBank className="w-8 h-8 text-brand-500 opacity-85" />
-            </div>
-            <p className="text-[17px] font-bold text-fg mb-1">
-              예산이 설정되지 않았습니다
-            </p>
-            <p className="text-[13px] text-fg-muted mb-6">
-              월별 예산을 설정하면 지출을 효과적으로 관리할 수 있어요
-            </p>
-            <Button
-              variant="default"
-              onClick={() => router.push("/settings")}
-              className="gradient-primary text-brand-fg shadow-sm hover:opacity-90 transition-opacity"
-            >
-              <Settings className="w-4 h-4" />
-              예산 설정하기
-            </Button>
-          </CardContent>
-        </Card>
+        <section className="workspace-panel workspace-padding flex flex-col items-start gap-3">
+          <h2 className="workspace-section-title">예산이 설정되지 않았습니다</h2>
+          <p className="text-sm text-workspace-muted">월별 예산을 설정하면 지출을 효과적으로 관리할 수 있어요</p>
+          <Button className="workspace-button" onClick={() => router.push("/settings")}><Settings className="size-4" />예산 설정하기</Button>
+        </section>
       )}
 
-      {/* 예산 현황 카드 */}
       {hasBudget && (
-        <Card
-          className={cn(
-            "relative overflow-hidden border-0 shadow-lg",
-            isBudgetExceeded
-              ? "gradient-expense text-expense-fg"
-              : "gradient-primary text-brand-fg"
-          )}
-        >
-          <CardContent className="p-4 md:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-medium gradient-card-label">
-                {isBudgetExceeded ? "예산 초과" : "예산 남은 금액"}
-              </p>
-              {isBudgetExceeded && (
-                <Badge className="gradient-card-overlay text-expense-fg border-0 text-xs">
-                  <AlertTriangle className="w-3 h-3 mr-1" />
-                  초과
-                </Badge>
-              )}
-            </div>
-
-            <p className="num text-4xl md:text-5xl font-bold mb-1">
-              {isBudgetExceeded ? "-" : ""}
-              {formatCurrency(Math.abs(remainingBudget))}
-            </p>
-            <p className="text-xs mb-4 gradient-card-sublabel">
-              총 예산 {formatCurrency(budget)} / {daysRemaining}일 남음
-            </p>
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs gradient-card-sublabel">
-                <span>사용률</span>
-                <span>{usagePercent}%</span>
+        <section aria-label="이번 달 예산" className="workspace-panel overflow-hidden">
+          <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(240px,1fr)]">
+            <div className="workspace-padding">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="workspace-kicker">{isBudgetExceeded ? "예산 초과" : "예산 남은 금액"}</p>
+                {isBudgetExceeded ? <span className="workspace-badge bg-workspace-danger-soft text-workspace-danger"><AlertTriangle className="size-3" />초과</span> :
+                  <span className="workspace-badge bg-workspace-accent-soft text-workspace-accent">{daysRemaining}일 남음</span>}
               </div>
-              <Progress
-                value={isBudgetExceeded ? 100 : usagePercent}
-                className="h-2 bg-[var(--color-hero-track)] [&_[data-slot=progress-indicator]]:bg-[var(--color-hero-fill)]"
-              />
+              <p className={cn("workspace-display mt-2 mb-1", isBudgetExceeded && "text-workspace-danger")}>
+                {isBudgetExceeded ? "-" : ""}{formatCurrency(Math.abs(remainingBudget))}
+              </p>
+              <p className="num text-sm text-workspace-muted">총 예산 {formatCurrency(budget)}</p>
+              <div className="mt-5 mb-3 flex items-baseline justify-between text-sm">
+                <span className="text-workspace-muted">사용률</span>
+                <span className={cn("workspace-amount", isBudgetExceeded ? "text-workspace-danger" : "text-workspace-accent")}>{usagePercent}%</span>
+              </div>
+              <Progress value={isBudgetExceeded ? 100 : usagePercent} className={cn("h-2.5 bg-workspace-subtle [&_[data-slot=progress-indicator]]:bg-workspace-accent", isBudgetExceeded && "[&_[data-slot=progress-indicator]]:bg-workspace-danger")} />
+              <div className="mt-5 grid grid-cols-2 divide-x divide-workspace-line border-t border-workspace-line pt-4">
+                <div className="pr-3"><p className="workspace-kicker">이번 달 지출 · 예산 대비 {usagePercent}%</p><p className="workspace-amount mt-1 text-xl text-workspace-danger">{formatCurrency(monthlyExpense)}</p></div>
+                <div className="pl-4"><p className="workspace-kicker">{isBudgetExceeded ? "초과 금액" : "남은 예산"} · 남은 비율 {isBudgetExceeded ? 0 : remainingPercent}%</p><p className={cn("workspace-amount mt-1 text-xl", isBudgetExceeded ? "text-workspace-danger" : "text-workspace-ink")}>{isBudgetExceeded ? "-" : ""}{formatCurrency(Math.abs(remainingBudget))}</p></div>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 3-col 통계 단락 */}
-      {hasBudget && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
-          <Card className="bg-bg-elev border-border rounded-xl">
-            <CardContent className="p-4 md:p-4">
-              <p className="text-xs text-fg-muted mb-1">일 평균 지출</p>
-              <p className="num text-xl md:text-2xl font-bold text-fg">
-                {formatCurrency(dailyAverage)}
-              </p>
-              <p className="text-xs text-fg-muted mt-1">{dayOfMonth}일 기준</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-bg-elev border-border rounded-xl">
-            <CardContent className="p-4 md:p-4">
-              <p className="text-xs text-fg-muted mb-1">남은 일수</p>
-              <p className="num text-xl md:text-2xl font-bold text-fg">
-                {daysRemaining}일
-              </p>
-              <p className="text-xs text-fg-muted mt-1">{daysInMonth}일 중</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-bg-elev border-border rounded-xl">
-            <CardContent className="p-4 md:p-4">
-              <p className="text-xs text-fg-muted mb-1">권장 일 예산</p>
-              <p className="num text-xl md:text-2xl font-bold text-fg">
-                {formatCurrency(recommendedDailyBudget)}
-              </p>
-              <p className="text-xs text-fg-muted mt-1">
-                남은 예산 ÷ 남은 일수
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* 세부 내역 */}
-      {hasBudget && (
-        <div className="grid grid-cols-2 gap-3 md:gap-4">
-          {/* 이번 달 지출 */}
-          <Card className="bg-bg-elev border-border">
-            <CardHeader className="p-4 pb-1 md:p-4 md:pb-1">
-              <CardTitle className="text-xs text-fg-muted font-medium">
-                이번 달 지출
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-4 md:pt-0">
-              <p className="text-lg md:text-xl font-bold text-fg">
-                {formatCurrency(monthlyExpense)}
-              </p>
-              <div className="mt-2 space-y-1">
-                <div className="flex justify-between text-xs text-fg-muted">
-                  <span>예산 대비</span>
-                  <span>{usagePercent}%</span>
+            <div className="workspace-padding border-t border-workspace-line bg-workspace-canvas lg:border-l lg:border-t-0">
+              <h2 className="workspace-section-title mb-4">소비 속도</h2>
+              <dl className="divide-y divide-workspace-line">
+                <div className="flex items-baseline justify-between gap-3 pb-3">
+                  <dt><span className="block text-sm text-workspace-muted">일 평균 지출</span><span className="block text-xs text-workspace-muted">{dayOfMonth}일 기준</span></dt>
+                  <dd className="workspace-amount text-lg text-workspace-ink">{formatCurrency(dailyAverage)}</dd>
                 </div>
-                <Progress value={usagePercent} className="h-1.5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 남은 예산 */}
-          <Card className="bg-bg-elev border-border">
-            <CardHeader className="p-4 pb-1 md:p-4 md:pb-1">
-              <CardTitle className="text-xs text-fg-muted font-medium">
-                {isBudgetExceeded ? "초과 금액" : "남은 예산"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-4 md:pt-0">
-              <p
-                className={cn(
-                  "text-lg md:text-xl font-bold",
-                  isBudgetExceeded ? "text-expense" : "text-fg"
-                )}
-              >
-                {isBudgetExceeded ? "-" : ""}
-                {formatCurrency(Math.abs(remainingBudget))}
-              </p>
-              <div className="mt-2 space-y-1">
-                <div className="flex justify-between text-xs text-fg-muted">
-                  <span>남은 비율</span>
-                  <span>{isBudgetExceeded ? 0 : remainingPercent}%</span>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt><span className="block text-sm text-workspace-muted">남은 일수</span><span className="block text-xs text-workspace-muted">{daysInMonth}일 중</span></dt>
+                  <dd className="workspace-amount text-lg text-workspace-ink">{daysRemaining}일</dd>
                 </div>
-                <Progress
-                  value={isBudgetExceeded ? 0 : remainingPercent}
-                  className="h-1.5"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                <div className="flex items-baseline justify-between gap-3 pt-3">
+                  <dt><span className="block text-sm text-workspace-muted">권장 일 예산</span><span className="block text-xs text-workspace-muted">남은 예산 ÷ 남은 일수</span></dt>
+                  <dd className="workspace-amount text-lg text-workspace-accent">{formatCurrency(recommendedDailyBudget)}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* 라인 차트. 예산 조회만 실패하면 예산 선 없이 지출만 그린다 */}
-      {(hasBudget || !stats) && (
-        <BudgetCumulativeLine
-          dailyExpenses={dailyExpenses}
-          budget={stats ? budget : null}
-          daysInMonth={daysInMonth}
-        />
-      )}
-
-      {/* 카테고리 top 5 */}
-      <BudgetCategoryBars
-        items={categoryItems}
-        budget={stats ? budget : null}
-      />
-
-      {/* 예산 항목 */}
-      <BudgetItemsSection
-        items={budgetItems}
-        monthlyBudget={budget}
-        expenseCategories={expenseCategories}
-        failed={budgetItemsFailed}
-      />
-
-      {/* 예산 수정 링크 */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        {(hasBudget || !stats) && <BudgetCumulativeLine dailyExpenses={dailyExpenses} budget={stats ? budget : null} daysInMonth={daysInMonth} />}
+        <BudgetCategoryBars items={categoryItems} budget={stats ? budget : null} />
+      </div>
+      <BudgetItemsSection items={budgetItems} monthlyBudget={budget} expenseCategories={expenseCategories} failed={budgetItemsFailed} />
       {hasBudget && (
-        <Button
-          variant="outline"
-          onClick={() => router.push("/settings")}
-          className="w-full rounded-xl text-fg-muted"
-        >
-          <Settings className="w-4 h-4" />
-          예산 수정하기
+        <Button variant="ghost" onClick={() => router.push("/settings")} className="workspace-control w-full text-workspace-accent">
+          <ArrowUpRight className="size-4" /> 예산 수정하기
         </Button>
       )}
     </div>

@@ -37,14 +37,14 @@ export function AnalyticsTopExpenses({
   const hasMoreExpenses = totalElements > expenses.length;
 
   return (
-    <div className="bg-bg-elev rounded-2xl p-4 shadow-sm border border-border">
+    <div className="workspace-panel workspace-padding">
       <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-bold text-fg">지출 TOP 5</h2>
+        <h2 className="workspace-section-title">지출 TOP 5</h2>
         {hasMoreExpenses && (
           <span className="text-xs text-fg-muted">최근 1000건 안에서 골랐어요</span>
         )}
       </div>
-      <div className="space-y-2.5">
+      <div className="divide-y divide-workspace-line">
         {topExpenses.map((expense, index) => {
           const category = categoriesByUuid.get(expense.categoryUuid);
           const categoryName = category?.name ?? "기타";
@@ -52,7 +52,7 @@ export function AnalyticsTopExpenses({
           const categoryToneStyle = getCategoryToneStyle(categoryName);
 
           return (
-            <div key={expense.uuid} className="flex items-center gap-3">
+            <div key={expense.uuid} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <span className="w-5 h-5 rounded-full bg-bg-muted text-[10px] font-bold text-fg-subtle flex items-center justify-center shrink-0">
                 {index + 1}
               </span>
@@ -63,16 +63,16 @@ export function AnalyticsTopExpenses({
                 {categoryIcon}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-fg truncate">
+                <p className="truncate text-sm font-semibold text-fg">
                   {expense.description || categoryName}
                 </p>
-                <p className="text-[10px] text-fg-subtle">
+                <p className="num text-xs text-workspace-muted">
                   {expense.description ? `${categoryName} · ` : ""}
                   {expense.date.split("T")[0]}
                 </p>
               </div>
-              <p className="text-sm font-bold text-expense shrink-0">
-                -₩{formatAmount(getNetAmount(expense))}
+              <p className={`workspace-amount shrink-0 text-right text-sm ${getNetAmount(expense) === 0 ? "text-workspace-ink" : "text-workspace-danger"}`}>
+                {getNetAmount(expense) === 0 ? "" : "-"}₩{formatAmount(getNetAmount(expense))}
               </p>
             </div>
           );

@@ -89,7 +89,13 @@ describe("달력 홈", () => {
     const { container } = render(<CalendarHome {...props} />);
 
     const pendingRegion = container.querySelector('[aria-busy="true"]');
-    expect(pendingRegion).toHaveClass("opacity-60", "pointer-events-none");
+    expect(pendingRegion).toBeInTheDocument();
+    const calendar = screen.getByRole("region", { name: "월별 거래 달력" });
+    const selectedDay = screen.getByRole("heading", { name: /9월 14일/ }).closest("section")!.parentElement;
+    expect(pendingRegion).toContainElement(calendar);
+    expect(pendingRegion).toContainElement(selectedDay);
+    expect(calendar).toHaveClass("opacity-60", "pointer-events-none");
+    expect(selectedDay).toHaveClass("opacity-60", "pointer-events-none");
   });
 
   it("월 전환 중에는 이전 달과 다음 달 버튼을 비활성화하고 이동을 추가로 호출하지 않는다", async () => {

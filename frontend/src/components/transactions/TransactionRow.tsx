@@ -100,7 +100,7 @@ export function TransactionRow({
 
     return (
       <p
-        className={`text-xs text-fg-muted ${
+        className={`text-xs text-fg-muted leading-relaxed col-start-2 col-span-2 break-words ${
           variant === "full" && !displayDetail ? "md:hidden" : ""
         }`}
       >
@@ -136,7 +136,7 @@ export function TransactionRow({
 
   return (
     <div
-      className={`flex min-h-14 items-center gap-3 px-0 py-2.5 active:bg-bg-muted focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:outline-offset-2 ${
+      className={`min-h-14 items-center gap-x-3 gap-y-1 px-0 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto] active:bg-bg-muted focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:outline-offset-2 ${
         variant === "full"
           ? "md:grid md:grid-cols-[44px_1fr_110px_28px_140px] md:gap-4 md:py-3"
           : ""
@@ -147,16 +147,16 @@ export function TransactionRow({
       tabIndex={isClickable ? 0 : undefined}
     >
       <div
-        className="flex size-10 shrink-0 items-center justify-center rounded-xl text-base md:size-[38px]"
+        className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-base md:size-[38px] col-start-1 row-start-1 row-span-3 self-start ${variant === "full" ? "md:col-auto md:row-auto md:row-span-1 md:self-center" : ""}`}
         style={toneStyle}
       >
         {categoryIcon}
       </div>
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-fg">{title}</p>
+      <div className={`contents ${variant === "full" ? "md:block md:min-w-0" : ""}`}>
+        <p className={`truncate text-[15px] font-semibold text-workspace-ink col-start-2 row-start-1`}>{title}</p>
         {renderDetails()}
-        {refundNote && <p className="text-xs text-fg-muted">{refundNote}</p>}
+        {refundNote && <p className={`workspace-badge mt-0.5 w-fit max-w-full bg-workspace-positive-soft text-workspace-positive break-words col-start-2 col-span-2`}>{refundNote}</p>}
       </div>
 
       {variant === "full" && (
@@ -181,8 +181,8 @@ export function TransactionRow({
         </div>
       )}
 
-      <div className="flex shrink-0 flex-col items-end">
-        <span className={`num text-[15px] font-bold ${isIncome ? "text-income" : "text-expense"}`}>
+      <div className={`flex shrink-0 flex-col items-end col-start-3 row-start-1 ${variant === "full" ? "md:col-auto md:row-auto" : ""}`}>
+        <span className={`workspace-amount text-right text-base ${getNetAmount(tx) === 0 ? "text-workspace-ink" : isIncome ? "text-workspace-positive" : "text-workspace-danger"}`}>
           {amount}
         </span>
         {trailing}

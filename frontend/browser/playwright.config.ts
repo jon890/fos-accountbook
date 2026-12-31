@@ -25,6 +25,8 @@ export default defineConfig({
   outputDir: resolve(__dirname, "../test-results"),
   use: {
     baseURL: WEB_BASE_URL,
+    // 고정 fixture 날짜(UTC)의 날짜별 합계를 실행 컴퓨터 시간대와 무관하게 확인한다.
+    timezoneId: "UTC",
     trace: "retain-on-failure",
   },
   projects: [

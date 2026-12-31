@@ -25,8 +25,8 @@ export default function AnalyticsCategoryDonutChart({
           data={chartData}
           cx="50%"
           cy="50%"
-          innerRadius="60%"
-          outerRadius="85%"
+          innerRadius="69%"
+          outerRadius="88%"
           dataKey="totalAmount"
           stroke="none"
           paddingAngle={2}

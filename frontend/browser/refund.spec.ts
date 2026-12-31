@@ -82,3 +82,24 @@ test("결제 금액이 소수인 지출도 환급을 적어 저장하고, 저장
   const writes = await (await request.get(`${BACKEND_BASE_URL}/__test/created-transactions`)).json();
   expect(writes.at(-1).body).toMatchObject({ amount: 155610.5, refundAmount: 10000 });
 });
+
+// 세탁 세제의 18:00Z는 한국 시간의 다음 날이다. 당일 실부담은
+// UTC fixture의 16,200원과 달라도 점심 식사 환급만큼만 줄어야 한다.
+test.describe("한국 시간의 날짜 그룹", () => {
+  test.use({ timezoneId: "Asia/Seoul" });
+  test("전액 환급은 당일 합계와 0원을 정확히 표시한다", async ({ page, request }) => {
+    await page.goto("/transactions");
+    const row = page.getByRole("button", { name: /점심 식사/ });
+    const dayTotal = page.locator('a[href="/calendar?month=2026-10&date=2026-10-01"]');
+    await expect(dayTotal).toContainText("₩13,900");
+    await row.click();
+    await page.getByLabel("환급받은 금액(선택)").fill("12500");
+    await page.getByRole("button", { name: "지출 수정" }).click();
+    await expect(page.getByRole("heading", { name: "지출 수정" })).toHaveCount(0);
+    await expect(row).toContainText("12,500원 중 12,500원 환급");
+    await expect(row.getByText("₩0", { exact: true })).toHaveClass(/text-workspace-ink/);
+    await expect(dayTotal).toContainText("₩1,400");
+    const updates = await (await request.get(`${BACKEND_BASE_URL}/__test/created-transactions`)).json();
+    expect(updates.at(-1).body).toMatchObject({ amount: 12500, refundAmount: 12500 });
+  });
+});

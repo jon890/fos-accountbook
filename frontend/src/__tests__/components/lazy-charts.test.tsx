@@ -69,8 +69,8 @@ describe("차트 지연 로드", () => {
     {
       index: 1,
       name: "분석 분포",
-      mobile: "h-[172px]",
-      desktop: "md:h-[160px]",
+      mobile: "size-[184px]",
+      desktop: "size-[184px]",
     },
     {
       index: 2,
@@ -79,7 +79,7 @@ describe("차트 지연 로드", () => {
       desktop: "md:h-64",
     },
   ])(
-    "$name 차트는 SSR을 끄고 기존 높이의 로딩 화면을 제공한다",
+    "$name 차트는 SSR을 끄고 차트 높이와 같은 로딩 화면을 제공한다",
     ({ index, mobile, desktop }) => {
       const options = mockDynamic.mock.calls[index][1] as LoadingOptions;
       const Loading = options.loading;

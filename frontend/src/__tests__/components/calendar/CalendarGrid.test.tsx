@@ -21,7 +21,7 @@ describe("달력 날짜 칸", () => {
     expect(cell.querySelector(".bg-member-1")).toBeInTheDocument();
     expect(cell.querySelector(".bg-member-2")).toBeInTheDocument();
     expect(cell).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "9월 15일" }).querySelector(".border-brand-500")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "9월 15일" }).querySelector(".border-workspace-accent")).toBeInTheDocument();
   });
 
   it("날짜를 누르면 선택한 실제 날짜를 전달한다", async () => {

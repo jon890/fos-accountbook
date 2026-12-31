@@ -96,16 +96,16 @@ export function MenuPageClient({
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 md:space-y-6 md:pb-6">
+    <div className="space-y-5 md:space-y-6">
       <div className="px-1 pt-3">
-        <h1 className="text-2xl font-bold text-fg">전체 메뉴</h1>
+        <h1 className="workspace-page-title">전체 메뉴</h1>
         <p className="mt-3 font-semibold text-fg">{familyName}</p>
         <p className="mt-1 text-sm text-fg-muted">{userName}님</p>
       </div>
       {groups.map(({ title, items }) => (
         <section key={title} aria-label={title}>
           <h2 className="mb-2 px-1 text-xs font-semibold text-fg-muted">{title}</h2>
-          <div className="overflow-hidden rounded-xl border border-border bg-bg-elev divide-y divide-border">
+          <div className="workspace-panel divide-y divide-workspace-line overflow-hidden">
             {title === "가족" && (
               <>
                 <Button

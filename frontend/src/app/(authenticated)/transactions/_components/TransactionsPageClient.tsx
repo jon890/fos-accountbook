@@ -47,14 +47,19 @@ export function TransactionsPageClient({
   const isNavigationPending = useNavigationPending();
 
   return (
-    <div className="space-y-4">
+    <div data-workspace-view={activeTab === "recurring" ? "recurring" : activeTab === "installments" ? "installments" : "transactions"} className="space-y-5 md:space-y-6">
+      <div>
+        <p className="workspace-kicker mb-1">가계부 · 거래 기록</p>
+        <h1 className="workspace-page-title">{activeTab === "recurring" ? "정기 등록" : activeTab === "installments" ? "할부 관리" : "거래 내역"}</h1>
+        <p className="mt-1 text-sm text-workspace-muted">{activeTab === "recurring" ? "반복되는 지출과 수입을 모아 관리해요" : activeTab === "installments" ? "남은 할부와 이번 달 납부액을 확인해요" : "날짜별 기록과 실부담액을 확인해요"}</p>
+      </div>
       <fieldset disabled={isNavigationPending} className="min-w-0">
         <TransactionsTabs activeTab={activeTab} />
       </fieldset>
 
       {/* 필터 + 검색 (지출, 수입 탭에서만 보임) */}
       {(activeTab === "expenses" || activeTab === "incomes") && (
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="workspace-panel flex min-w-0 items-start gap-3 p-3 md:p-4">
           <fieldset disabled={isNavigationPending} className="flex-1 min-w-0">
             {/* 폭 판정을 JS 로 하면 서버 렌더가 모바일로 그려져 데스크톱 첫 화면에 「필터」 버튼이 잠깐 뜬다.
                 둘 다 그리고 CSS 로 하나만 보인다. */}

@@ -18,11 +18,11 @@ export function MonthlyTrendBar({ trend }: MonthlyTrendBarProps) {
   const max = Math.max(...points.map((p) => p.totalExpense), 1);
 
   return (
-    <div className="bg-bg-elev rounded-[var(--radius-xl)] p-4 md:p-6 shadow-[var(--shadow-default)]">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-bold text-fg">월별 지출 추이</h2>
+    <div className="workspace-panel workspace-padding">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="workspace-section-title">월별 지출 추이</h2>
         {average > 0 && (
-          <span className="hidden md:inline text-xs text-fg-muted">
+          <span className="num text-xs text-workspace-muted">
             평균 ₩{formatShortAmount(average)}
           </span>
         )}
@@ -36,7 +36,7 @@ export function MonthlyTrendBar({ trend }: MonthlyTrendBarProps) {
             <div key={`${point.year}-${point.month}`} className="h-full flex-1 flex flex-col items-center gap-1 min-w-0">
               <span
                 className={cn(
-                  "hidden md:block text-[10px] text-brand-700",
+                  "hidden md:block text-[10px] text-workspace-accent",
                   isLast ? "font-bold" : "font-medium text-fg-muted",
                 )}
               >
@@ -46,7 +46,7 @@ export function MonthlyTrendBar({ trend }: MonthlyTrendBarProps) {
                 <div
                   className={cn(
                     "w-full rounded-t-md transition-all",
-                    isLast ? "bg-brand-500" : "bg-brand-100",
+                    isLast ? "bg-workspace-accent" : "bg-workspace-accent-soft",
                   )}
                   style={{ height: `${heightPct}%` }}
                   aria-label={`${point.year}년 ${point.month}월 지출 ${formatShortAmount(point.totalExpense)}`}

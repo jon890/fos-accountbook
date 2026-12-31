@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { BACKEND_BASE_URL, FAMILY_UUID } from "./settings";
+import type { Page } from "@playwright/test";
 
 const delayMs = 1500;
 const familyApiPath = `/api/v1/families/${FAMILY_UUID}`;
@@ -15,20 +16,31 @@ async function setDelay(
   expect(response.ok()).toBe(true);
 }
 
-test("수입 탭 전환 중 진행 막대와 목록 대기 상태를 표시한다", async ({ page, request }) => {
+// 실제 응답을 보류해 VM 부하와 무관하게 대기 상태를 검사한다.
+async function holdResponse(page: Page, match: (url: URL) => boolean) {
+  let release!: () => void;
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(match, async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  return release;
+}
+
+test("수입 탭 전환 중 진행 막대와 목록 대기 상태를 표시한다", async ({ page }) => {
   await page.goto("/transactions");
   await expect(page.getByRole("tab", { name: "지출", selected: true })).toBeVisible();
 
-  const membersPath = `${familyApiPath}/members`;
-  await setDelay(request, membersPath, delayMs);
+  const release = await holdResponse(page, (url) => url.pathname === "/transactions" && url.searchParams.get("tab") === "incomes");
 
   try {
     await page.getByRole("tab", { name: "수입" }).click();
-
     await expect(page.getByRole("progressbar", { name: "화면을 불러오는 중" })).toBeVisible();
     await expect(page.locator('[aria-busy="true"]')).toBeVisible();
     await expect(page.getByRole("tab", { name: "지출", exact: true })).toBeDisabled();
     await expect(page.getByRole("tab", { name: "수입", exact: true })).toBeDisabled();
+    release();
 
     await expect(page).toHaveURL(/\/transactions\?.*tab=incomes/);
     await expect(page.getByRole("tab", { name: "수입", selected: true })).toBeVisible();
@@ -36,16 +48,15 @@ test("수입 탭 전환 중 진행 막대와 목록 대기 상태를 표시한�
     await expect(page.getByRole("progressbar")).toHaveCount(0);
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   } finally {
-    await setDelay(request, membersPath, 0);
+    release();
   }
 });
 
-test("다음 달 전환 중 진행 막대와 달력 대기 상태를 표시한다", async ({ page, request }) => {
+test("다음 달 전환 중 진행 막대와 달력 대기 상태를 표시한다", async ({ page }) => {
   await page.goto("/calendar?month=2026-10");
   await expect(page.getByRole("heading", { name: /2026년 10월/ })).toBeVisible();
 
-  const dailyStatsPath = `${familyApiPath}/dashboard/daily-stats`;
-  await setDelay(request, dailyStatsPath, delayMs);
+  const release = await holdResponse(page, (url) => url.pathname === "/calendar" && url.searchParams.get("month") === "2026-11");
 
   try {
     await page.getByRole("button", { name: "다음 달" }).click();
@@ -54,6 +65,7 @@ test("다음 달 전환 중 진행 막대와 달력 대기 상태를 표시한�
     await expect(page.locator('[aria-busy="true"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "이전 달" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "다음 달" })).toBeDisabled();
+    release();
 
     await expect(page).toHaveURL(/\/calendar\?month=2026-11/);
     await expect(page.getByRole("heading", { name: /2026년 11월/ })).toBeVisible();
@@ -61,7 +73,7 @@ test("다음 달 전환 중 진행 막대와 달력 대기 상태를 표시한�
     await expect(page.getByRole("progressbar", { name: "화면을 불러오는 중" })).toHaveCount(0);
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   } finally {
-    await setDelay(request, dailyStatsPath, 0);
+    release();
   }
 });
 

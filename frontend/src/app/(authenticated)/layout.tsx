@@ -38,11 +38,11 @@ export default async function AuthenticatedLayout({
 
   return (
     <TimeZoneProvider timezone={timezone}>
-      <div className="min-h-screen bg-bg">
+      <div data-accountbook-workspace className="min-h-screen bg-workspace-canvas">
         <Header session={session} selectedFamilyUuid={selectedFamilyUuid} />
 
-        {/* 아래 여백 104px = 하단 탭 64px + 가운데 추가 버튼 돌출 20px + 여유 20px (BottomNavigation 의 h-16, bottom-7, size-14) */}
-        <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 md:pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+        {/* 화면 폭에 맞는 하단 탭 또는 고정 사이드 메뉴 여백은 공통 화면 틀이 맡는다. */}
+        <main className="workspace-main">
           {children}
         </main>
 

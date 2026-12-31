@@ -12,7 +12,8 @@ export function RefundFormFields({ refund, errors }: RefundFormFieldsProps) {
   const hasRefund = refund.refundAmount > 0;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4 rounded-workspace border border-workspace-line bg-workspace-canvas p-4">
+      <div><p className="workspace-section-title">환급</p><p className="mt-1 text-xs text-workspace-muted">환급받은 금액은 실부담액에서 제외돼요.</p></div>
       <div className="space-y-2">
         <Label htmlFor="refundAmountInput">환급받은 금액(선택)</Label>
         <Input
@@ -52,6 +53,6 @@ export function RefundFormFields({ refund, errors }: RefundFormFieldsProps) {
       {refund.changed && hasRefund && (
         <input type="hidden" name="refundedOn" value={refund.refundedOn} />
       )}
-    </div>
+    </section>
   );
 }

@@ -86,10 +86,10 @@ export function BudgetItemsSection({
   };
 
   return (
-    <Card className="bg-bg-elev border-border">
+    <Card className="workspace-panel">
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-fg">예산 항목</h2>
+          <h2 className="workspace-section-title">예산 항목</h2>
           {!failed && (
             <Button
               size="sm"
@@ -123,7 +123,7 @@ export function BudgetItemsSection({
         )}
 
         {!failed && monthlyBudget > 0 && itemLimitSum > monthlyBudget && (
-          <p className="num text-xs text-expense">
+          <p className="num text-xs text-workspace-danger">
             항목 한도가 예산을 넘었어요. 예산 {formatCurrency(monthlyBudget)}, 항목{" "}
             {formatCurrency(itemLimitSum)}
           </p>
@@ -136,7 +136,7 @@ export function BudgetItemsSection({
         )}
 
         {!failed && items.length > 0 && (
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-workspace-line">
             {items.map((item) => {
               const names = item.categoryUuids
                 .map((uuid) => categoryNames.get(uuid))

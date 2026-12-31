@@ -1,0 +1,239 @@
+/* Accountbook visual system: palette -> semantic tokens -> component contracts.
+   An alternative theme changes these palette values, never data, routes or actions. */
+@theme inline {
+  --color-workspace-canvas: var(--ab-canvas);
+  --color-workspace-surface: var(--ab-surface);
+  --color-workspace-subtle: var(--ab-subtle);
+  --color-workspace-ink: var(--ab-ink);
+  --color-workspace-muted: var(--ab-muted);
+  --color-workspace-line: var(--ab-line);
+  --color-workspace-accent: var(--ab-accent);
+  --color-workspace-accent-soft: var(--ab-accent-soft);
+  --color-workspace-on-accent: var(--ab-on-accent);
+  --color-workspace-danger: var(--ab-danger);
+  --color-workspace-danger-soft: var(--ab-danger-soft);
+  --color-workspace-positive: var(--ab-positive);
+  --color-workspace-positive-soft: var(--ab-positive-soft);
+  --radius-workspace: var(--ab-radius);
+  --radius-workspace-control: var(--ab-control-radius);
+}
+
+html:has([data-accountbook-workspace]) {
+  --ab-canvas: oklch(0.975 0.004 95);
+  --ab-surface: oklch(1 0 0);
+  --ab-subtle: oklch(0.955 0.006 95);
+  --ab-ink: oklch(0.205 0.014 180);
+  --ab-muted: oklch(0.495 0.017 175);
+  --ab-line: oklch(0.925 0.007 95);
+  --ab-accent: oklch(0.390 0.075 168);
+  --ab-accent-soft: oklch(0.945 0.025 168);
+  --ab-on-accent: oklch(0.99 0.001 168);
+  --ab-danger: oklch(0.485 0.145 30);
+  --ab-danger-soft: oklch(0.965 0.024 30);
+  --ab-positive: oklch(0.420 0.095 165);
+  --ab-positive-soft: oklch(0.945 0.027 165);
+  --ab-radius: 14px;
+  --ab-control-radius: 10px;
+  --ab-space-section: 1.5rem;
+  --ab-space-panel: 1rem;
+  --ab-display: clamp(2rem, 4vw, 3.25rem);
+  --ab-headline: clamp(1.5rem, 2.5vw, 2rem);
+
+  --color-bg: var(--ab-canvas);
+  --color-bg-elev: var(--ab-surface);
+  --color-bg-muted: var(--ab-subtle);
+  --color-fg: var(--ab-ink);
+  --color-fg-muted: var(--ab-muted);
+  --color-fg-subtle: var(--ab-muted);
+  --color-border-strong: var(--ab-line);
+  --color-brand-tint: var(--ab-accent-soft);
+  --color-brand-50: var(--ab-accent-soft);
+  --color-brand-100: oklch(0.905 0.045 168);
+  --color-brand-200: oklch(0.835 0.060 168);
+  --color-brand-300: oklch(0.745 0.080 168);
+  --color-brand-400: oklch(0.645 0.090 168);
+  --color-brand-500: var(--ab-accent);
+  --color-brand-600: var(--ab-accent);
+  --color-brand-700: var(--ab-accent);
+  --color-brand-800: var(--ab-ink);
+  --color-brand-900: var(--ab-ink);
+  --color-brand-ink: var(--ab-accent);
+  --color-brand-fg: var(--ab-on-accent);
+  --color-income: var(--ab-positive);
+  --color-expense: var(--ab-danger);
+  --color-expense-fg: oklch(0.99 0.002 30);
+  --color-income-fg: oklch(0.99 0.002 165);
+
+  --background: var(--ab-canvas);
+  --foreground: var(--ab-ink);
+  --primary: var(--ab-accent);
+  --primary-foreground: var(--ab-on-accent);
+  --secondary: var(--ab-subtle);
+  --secondary-foreground: var(--ab-ink);
+  --muted: var(--ab-subtle);
+  --muted-foreground: var(--ab-muted);
+  --accent: var(--ab-accent-soft);
+  --accent-foreground: var(--ab-accent);
+  --destructive: var(--ab-danger);
+  --destructive-foreground: var(--color-expense-fg);
+  --card: var(--ab-surface);
+  --card-foreground: var(--ab-ink);
+  --popover: var(--ab-surface);
+  --popover-foreground: var(--ab-ink);
+  --border: var(--ab-line);
+  --input: var(--ab-line);
+  --ring: var(--ab-accent);
+  --radius-sm: 6px;
+  --radius-md: var(--ab-control-radius);
+  --radius-lg: 12px;
+  --radius-xl: var(--ab-radius);
+  --shadow-subtle: 0 1px 2px oklch(0.2 0.01 180 / 0.035);
+  --shadow-default: var(--shadow-subtle);
+  --shadow-brand-btn: none;
+  --shadow-fab: 0 2px 8px oklch(0.2 0.01 180 / 0.13);
+}
+
+html[data-theme="dark"]:has([data-accountbook-workspace]) {
+  --ab-canvas: oklch(0.165 0.008 180);
+  --ab-surface: oklch(0.205 0.009 180);
+  --ab-subtle: oklch(0.255 0.010 180);
+  --ab-ink: oklch(0.955 0.004 95);
+  --ab-muted: oklch(0.745 0.012 175);
+  --ab-line: oklch(0.305 0.015 180);
+  --ab-accent: oklch(0.795 0.090 168);
+  --ab-accent-soft: oklch(0.295 0.042 168);
+  --ab-on-accent: oklch(0.205 0.014 180);
+  --ab-danger: oklch(0.805 0.110 30);
+  --ab-danger-soft: oklch(0.285 0.035 30);
+  --ab-positive: oklch(0.790 0.087 165);
+  --ab-positive-soft: oklch(0.275 0.040 165);
+  --color-brand-100: oklch(0.320 0.055 168);
+  --color-brand-200: oklch(0.370 0.065 168);
+  --color-brand-300: oklch(0.580 0.070 168);
+  --color-brand-400: oklch(0.690 0.08 168);
+  --color-expense-fg: oklch(0.205 0.014 180);
+  --color-income-fg: oklch(0.205 0.014 180);
+}
+@media (width >= 768px) {
+  html:has([data-accountbook-workspace]) { --ab-space-panel: 1.5rem; }
+}
+@utility workspace-panel {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: var(--ab-radius);
+  min-width: 0;
+  box-shadow: none;
+}
+@utility workspace-padding { padding: var(--ab-space-panel); }
+@utility workspace-page-title {
+  font-size: var(--ab-headline);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  color: var(--ab-ink);
+}
+@utility workspace-section-title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  color: var(--ab-ink);
+}
+@utility workspace-kicker {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ab-muted);
+}
+@utility workspace-display {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ab-display);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  color: var(--ab-ink);
+}
+@utility workspace-amount {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+@utility workspace-button {
+  min-height: 44px;
+  border-radius: var(--ab-control-radius);
+  background: var(--ab-accent);
+  color: var(--ab-on-accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+@utility workspace-control {
+  min-height: 44px;
+  border-radius: var(--ab-control-radius);
+  border: 1px solid var(--ab-line);
+  background: var(--ab-surface);
+  color: var(--ab-ink);
+  box-shadow: none;
+}
+@utility workspace-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 5px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 600;
+  background-color: var(--ab-subtle);
+  color: var(--ab-muted);
+}
+@utility workspace-divider { border-bottom: 1px solid var(--ab-line); }
+
+html:has([data-accountbook-workspace]) [data-slot="card"] {
+  box-shadow: none;
+  border-radius: var(--ab-radius);
+}
+html:has([data-accountbook-workspace]) [data-slot="button"] { box-shadow: none; }
+html:has([data-accountbook-workspace]) [data-slot="dialog-content"],
+html:has([data-accountbook-workspace]) [data-slot="sheet-content"] {
+  border-color: var(--ab-line);
+  background: var(--ab-surface);
+}
+html:has([data-accountbook-workspace]) [data-slot="dialog-title"],
+html:has([data-accountbook-workspace]) [data-slot="sheet-title"] {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+html:has([data-accountbook-workspace]) [data-slot="input"] {
+  border-radius: var(--ab-control-radius);
+  box-shadow: none;
+}
+html:has([data-accountbook-workspace]) .gradient-primary,
+html:has([data-accountbook-workspace]) .gradient-family,
+html:has([data-accountbook-workspace]) .gradient-category {
+  background: var(--ab-accent);
+  color: var(--ab-on-accent);
+}
+html:has([data-accountbook-workspace]) .gradient-expense { background: var(--ab-danger); }
+html:has([data-accountbook-workspace]) .gradient-income { background: var(--ab-positive); }
+html:has([data-accountbook-workspace]) .gradient-card-label,
+html:has([data-accountbook-workspace]) .gradient-card-sublabel { color: var(--ab-on-accent); }
+html:has([data-accountbook-workspace]) .gradient-card-overlay { background: color-mix(in oklch, var(--ab-on-accent) 15%, transparent); }
+
+.workspace-main { max-width: 1280px; margin-inline: auto; padding: 1.25rem 1rem calc(6.5rem + env(safe-area-inset-bottom)); min-width: 0; }
+@media (width >= 768px) {
+  .workspace-main { padding: 2rem 2rem calc(6.5rem + env(safe-area-inset-bottom)); }
+}
+@media (width >= 1024px) {
+  [data-accountbook-workspace]:has([data-workspace-navigation]) .workspace-main {
+    /* 작업 공간 자체에 최대 폭을 주어, 기존 하위 화면의 max-width를 덮지 않는다. */
+    margin-left: max(220px, calc((100% - 1344px + 220px) / 2));
+    max-width: 1344px;
+    padding: 2rem 2rem 3rem;
+  }
+}
