@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
-import { authConfig } from "./config";
+import { saveBackendTokenCookies } from "./backend-token-cookies";
+import { authConfig, withBackendTokenRefresh } from "./config";
 
 /**
  * Auth.js v5 exports
@@ -8,4 +9,5 @@ import { authConfig } from "./config";
  * - signIn: 로그인 함수
  * - signOut: 로그아웃 함수
  */
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);
+export const { auth, signIn, signOut } = NextAuth(authConfig);
+export const { handlers } = NextAuth(withBackendTokenRefresh(saveBackendTokenCookies));

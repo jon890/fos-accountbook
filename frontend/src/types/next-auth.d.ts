@@ -33,7 +33,7 @@ declare module "next-auth/jwt" {
     backendTokenIssuedAt: string;
     /** 사용자 프로필 정보 (jwt callback에서 캐싱) */
     profile: UserProfile | null;
-    /** refresh 실패 표시 — 설정되면 jwt callback이 추가 refresh 재시도를 건너뜀 */
-    error?: "RefreshAccessTokenError";
+    /** 이전 세션의 오류 값은 원인을 구분하지 않았으므로 다음 요청에서 다시 확인한다. */
+    error?: "RefreshAccessTokenError" | "RefreshTokenRejected";
   }
 }
