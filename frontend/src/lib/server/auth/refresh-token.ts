@@ -1,15 +1,18 @@
 import type { JWT } from "next-auth/jwt";
 import { refreshBackendToken } from "./backend-auth";
+import type { SaveBackendTokens } from "./backend-token-cookies";
 
 /**
  * refresh 실패 가드를 포함한 토큰 갱신 로직
  *
- * - token.error === "RefreshAccessTokenError" 이면 재시도하지 않고 바로 반환 (docs/flow.md 「로그인 만료」)
- * - 만료 5분 전부터 갱신 시도; 실패 시 token.error 설정
+ * 만료 5분 전부터 갱신한다. 거절된 토큰은 다시 보내지 않고
+ * 일시적인 실패 뒤에는 다음 요청에서 다시 시도한다.
  */
-export async function refreshTokenIfNeeded(token: JWT): Promise<JWT> {
-  // 이미 refresh 실패한 토큰이면 재시도하지 않음 (401 경로가 처리)
-  if (token.error === "RefreshAccessTokenError") {
+export async function refreshTokenIfNeeded(
+  token: JWT,
+  saveTokens: SaveBackendTokens
+): Promise<JWT> {
+  if (token.error === "RefreshTokenRejected") {
     return token;
   }
 
@@ -23,9 +26,10 @@ export async function refreshTokenIfNeeded(token: JWT): Promise<JWT> {
     const bufferTime = 5 * 60 * 1000; // 5분 전에 갱신
 
     if (now.getTime() >= expiredAt.getTime() - bufferTime) {
-      const refreshedResponse = await refreshBackendToken({
-        refreshToken: token.backendRefreshToken,
-      });
+      const refreshedResponse = await refreshBackendToken(
+        { refreshToken: token.backendRefreshToken },
+        saveTokens
+      );
 
       if (refreshedResponse.success) {
         token.backendAccessToken = refreshedResponse.data.accessToken;
@@ -33,9 +37,9 @@ export async function refreshTokenIfNeeded(token: JWT): Promise<JWT> {
         token.backendTokenExpiredAt = refreshedResponse.data.expiredAt;
         token.backendTokenIssuedAt = refreshedResponse.data.issuedAt;
         delete token.error;
-      } else {
-        // 갱신 실패 — token.error 플래그만 설정. 다음 API 호출 401 시 로그인 만료 흐름(A002 → redirect)이 사용자 인지 처리.
-        token.error = "RefreshAccessTokenError";
+      } else if (refreshedResponse.rejected) {
+        // 보호 API 호출에서 401을 받으면 기존 로그인 만료 흐름으로 보낸다.
+        token.error = "RefreshTokenRejected";
       }
     }
   }

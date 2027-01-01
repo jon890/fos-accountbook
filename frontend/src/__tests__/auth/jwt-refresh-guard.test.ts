@@ -21,6 +21,7 @@ import type { JWT } from "next-auth/jwt";
 const mockRefreshBackendToken = refreshBackendToken as jest.MockedFunction<
   typeof refreshBackendToken
 >;
+const saveTokens = jest.fn();
 
 function makeToken(overrides: Partial<JWT> = {}): JWT {
   const futureExpiry = new Date(Date.now() + 3600000).toISOString();
@@ -42,28 +43,29 @@ function makeExpiredToken(overrides: Partial<JWT> = {}): JWT {
 
 describe("refreshTokenIfNeeded — refresh 실패 가드", () => {
   beforeEach(() => {
-    mockRefreshBackendToken.mockClear();
+    mockRefreshBackendToken.mockReset();
   });
 
-  it("refresh 실패 시 token.error를 RefreshAccessTokenError로 설정한다", async () => {
+  it("백엔드가 갱신 토큰을 거절하면 다음 요청에서 다시 보내지 않는다", async () => {
     mockRefreshBackendToken.mockResolvedValue({
       success: false,
-      error: "Unauthorized",
+      rejected: true,
     });
 
     const token = makeExpiredToken();
-    const result = await refreshTokenIfNeeded(token);
+    const result = await refreshTokenIfNeeded(token, saveTokens);
+    await refreshTokenIfNeeded(result, saveTokens);
 
-    expect(result.error).toBe("RefreshAccessTokenError");
+    expect(result.error).toBe("RefreshTokenRejected");
     expect(mockRefreshBackendToken).toHaveBeenCalledTimes(1);
   });
 
-  it("token.error가 이미 설정된 경우 refreshBackendToken을 호출하지 않는다 (재시도 스킵)", async () => {
+  it("이전 세션의 원인이 불분명한 실패 표시는 다음 요청에서 다시 확인한다", async () => {
+    mockRefreshBackendToken.mockResolvedValue({ success: false, rejected: false });
     const token = makeExpiredToken({ error: "RefreshAccessTokenError" });
-    const result = await refreshTokenIfNeeded(token);
+    await refreshTokenIfNeeded(token, saveTokens);
 
-    expect(mockRefreshBackendToken).not.toHaveBeenCalled();
-    expect(result.error).toBe("RefreshAccessTokenError");
+    expect(mockRefreshBackendToken).toHaveBeenCalledTimes(1);
   });
 
   it("refresh 성공 시 토큰을 갱신하고 token.error가 undefined로 초기화된다", async () => {
@@ -79,7 +81,7 @@ describe("refreshTokenIfNeeded — refresh 실패 가드", () => {
     });
 
     const token = makeExpiredToken({ error: undefined });
-    const result = await refreshTokenIfNeeded(token);
+    const result = await refreshTokenIfNeeded(token, saveTokens);
 
     expect(result.backendAccessToken).toBe("new-access-token");
     expect(result.error).toBeUndefined();
@@ -88,7 +90,7 @@ describe("refreshTokenIfNeeded — refresh 실패 가드", () => {
 
   it("만료 임박하지 않은 토큰은 refresh를 시도하지 않는다", async () => {
     const token = makeToken();
-    await refreshTokenIfNeeded(token);
+    await refreshTokenIfNeeded(token, saveTokens);
 
     expect(mockRefreshBackendToken).not.toHaveBeenCalled();
   });

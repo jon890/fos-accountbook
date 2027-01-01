@@ -1,5 +1,7 @@
-import { auth } from "@/lib/server/auth";
-import { NextResponse } from "next/server";
+import { backendTokenCookies } from "@/lib/server/auth/backend-token-cookies";
+import { withBackendTokenRefresh } from "@/lib/server/auth/config";
+import NextAuth, { type NextAuthRequest } from "next-auth";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 /**
  * Proxy 설정 (Next.js 16+)
@@ -10,17 +12,40 @@ import { NextResponse } from "next/server";
  * matcher를 사용하여 proxy가 실행될 경로를 지정합니다.
  * 정적 파일(_next/static, _next/image 등)은 제외됩니다.
  */
-export const proxy = auth((request) => {
-  const { pathname } = request.nextUrl;
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  let refreshedCookies: ReturnType<typeof backendTokenCookies> = [];
+  const { auth } = NextAuth(withBackendTokenRefresh((tokens) => {
+    refreshedCookies = backendTokenCookies(tokens);
+  }));
 
-  // 인증 레이아웃은 요청 경로를 몰라 첫 화면으로만 보낸다. 초대 링크는 로그인 뒤 돌아와야 하므로 여기서 주소를 남긴다.
-  // server action(POST)은 액션이 로그인이 필요하다고 알리므로 화면 요청만 보낸다.
-  if (!request.auth && request.method === "GET" && pathname.startsWith("/invite/")) {
-    const signInUrl = new URL("/auth/signin", request.nextUrl);
-    signInUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(signInUrl);
-  }
-});
+  const handleRequest: (
+    request: NextAuthRequest,
+    event: NextFetchEvent,
+  ) => NextResponse = (authenticatedRequest) => {
+    const { pathname } = authenticatedRequest.nextUrl;
+    // 초대 링크는 로그인 뒤 돌아와야 하므로 화면 요청에 주소를 남긴다.
+    if (!authenticatedRequest.auth && authenticatedRequest.method === "GET" && pathname.startsWith("/invite/")) {
+      const signInUrl = new URL("/auth/signin", authenticatedRequest.nextUrl);
+      signInUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(signInUrl);
+    }
+    if (!refreshedCookies.length) return NextResponse.next();
+
+    // 이번 요청의 조회도 새 토큰을 쓰도록 이어지는 요청에 쿠키를 넘긴다.
+    for (const { name, value } of refreshedCookies) {
+      authenticatedRequest.cookies.set(name, value);
+    }
+    const response = NextResponse.next({
+      request: { headers: new Headers(authenticatedRequest.headers) },
+    });
+    // Auth.js가 같은 응답에 갱신한 세션 쿠키를 덧붙인다.
+    for (const cookie of refreshedCookies) {
+      response.cookies.set(cookie);
+    }
+    return response;
+  };
+  return auth(handleRequest)(request, event);
+}
 
 export const config = {
   matcher: [
@@ -28,9 +53,10 @@ export const config = {
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
+     * - api/auth (라우트 핸들러에서 세션을 갱신)
      * - favicon.ico (favicon file)
      * - public folder
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|api/auth(?:/|$)|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

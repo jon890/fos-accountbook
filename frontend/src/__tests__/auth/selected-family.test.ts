@@ -16,7 +16,7 @@ jest.mock("@/lib/server/auth/profile-fetcher", () => ({ fetchUserProfile: jest.f
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 
 import { refreshBackendToken, requestSocialLogin } from "@/lib/server/auth/backend-auth";
-import { authConfig } from "@/lib/server/auth/config";
+import { authConfig, withBackendTokenRefresh } from "@/lib/server/auth/config";
 import { fetchUserProfile } from "@/lib/server/auth/profile-fetcher";
 import { saveSelectedFamily } from "@/lib/server/auth/selected-family-cookie";
 import type { JWT } from "next-auth/jwt";
@@ -108,7 +108,11 @@ describe("선택한 가족", () => {
   it("토큰을 갱신하거나 세션을 갱신하는 응답은 고른 가족을 건드리지 않는다", async () => {
     jest.mocked(refreshBackendToken).mockResolvedValue({
       success: true,
-      data: { accessToken: "new" },
+      data: {
+        accessToken: "new",
+        refreshToken: "new-refresh",
+        expiredAt: "2099-01-01T00:00:00.000Z",
+      },
     } as never);
     const expired = {
       profile,
@@ -117,11 +121,24 @@ describe("선택한 가족", () => {
       backendTokenExpiredAt: "2020-01-01T00:00:00.000Z",
     };
 
-    await runJwt({ token: { ...expired } });
-    await runJwt({ token: { ...expired }, trigger: "update" });
+    const jwt = withBackendTokenRefresh(jest.fn()).callbacks!.jwt!;
+    const token = await jwt({ token: expired } as Parameters<typeof jwt>[0]);
+    await jwt({ token, trigger: "update" } as Parameters<typeof jwt>[0]);
 
     expect(refreshBackendToken).toHaveBeenCalledTimes(1);
     expect(store.set).not.toHaveBeenCalled();
     expect(store.delete).not.toHaveBeenCalled();
+  });
+
+  it("서버 컴포넌트에서 세션을 읽을 때는 만료가 임박해도 토큰을 갱신하지 않는다", async () => {
+    await runJwt({
+      token: {
+        backendAccessToken: "old",
+        backendRefreshToken: "refresh",
+        backendTokenExpiredAt: "2020-01-01T00:00:00.000Z",
+      },
+    });
+
+    expect(refreshBackendToken).not.toHaveBeenCalled();
   });
 });

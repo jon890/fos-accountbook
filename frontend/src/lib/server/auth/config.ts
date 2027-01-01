@@ -2,6 +2,7 @@ import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import Naver from "next-auth/providers/naver";
 import { requestSocialLogin } from "./backend-auth";
+import type { SaveBackendTokens } from "./backend-token-cookies";
 import { fetchUserProfile } from "./profile-fetcher";
 import { refreshTokenIfNeeded } from "./refresh-token";
 import { clearSelectedFamily, readSelectedFamily } from "./selected-family-cookie";
@@ -66,7 +67,7 @@ export const authConfig = {
         return token;
       }
 
-      return refreshTokenIfNeeded(token);
+      return token;
     },
 
     /**
@@ -108,3 +109,19 @@ export const authConfig = {
     updateAge: 24 * 60 * 60, // 1 day
   },
 } satisfies NextAuthConfig;
+
+/** 토큰은 갱신 결과를 응답 쿠키에 쓸 수 있는 요청에서만 갱신한다. */
+export function withBackendTokenRefresh(saveTokens: SaveBackendTokens): NextAuthConfig {
+  return {
+    ...authConfig,
+    callbacks: {
+      ...authConfig.callbacks,
+      async jwt(params) {
+        const token = params.user && params.account
+          ? params.token
+          : await refreshTokenIfNeeded(params.token, saveTokens);
+        return authConfig.callbacks.jwt({ ...params, token });
+      },
+    },
+  };
+}

@@ -15,6 +15,9 @@ let extraNotificationCount = 0;
 let notificationHold;
 let budgetIsConfigured = true;
 let recurringIncomeNotificationIsShown = false;
+const refreshedAccessToken = "browser-test-refreshed-access-token";
+let authRefreshStatus = null;
+let authRefreshRequests = 0;
 let families = [];
 let defaultFamilyUuid = FAMILY_UUID;
 const responseDelays = new Map();
@@ -431,6 +434,8 @@ const server = createServer(async (request, response) => {
     expenses = transactions.expenses;
     paymentMethods = [];
     recurringIncomeNotificationIsShown = false;
+    authRefreshStatus = null;
+    authRefreshRequests = 0;
     families = [family];
     defaultFamilyUuid = FAMILY_UUID;
     responseDelays.clear();
@@ -438,6 +443,45 @@ const server = createServer(async (request, response) => {
     setNotificationsHeld(false);
     sendJson(response, 200, { success: true });
     return;
+  }
+  if (pathname === "/__test/auth-refresh") {
+    if (method === "POST") {
+      const { status } = await readJson(request);
+      authRefreshStatus = status;
+    }
+    sendJson(response, 200, { requests: authRefreshRequests });
+    return;
+  }
+  if (authRefreshStatus !== null && pathname.startsWith("/api/v1/")) {
+    if (method === "POST" && pathname === "/api/v1/auth/refresh") {
+      authRefreshRequests += 1;
+      if (authRefreshStatus === 200) {
+        sendJson(response, 200, {
+          success: true,
+          data: {
+            accessToken: refreshedAccessToken,
+            refreshToken: "browser-test-refreshed-refresh-token",
+            issuedAt: new Date().toISOString(),
+            expiredAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+          },
+        });
+      } else {
+        sendJson(response, authRefreshStatus, {
+          success: false,
+          code: authRefreshStatus === 401 ? "A002" : "C003",
+          message: "토큰을 갱신하지 못했습니다",
+        });
+      }
+      return;
+    }
+    if (request.headers.authorization !== `Bearer ${refreshedAccessToken}`) {
+      sendJson(response, 401, {
+        success: false,
+        code: "A002",
+        message: "세션이 만료되었습니다",
+      });
+      return;
+    }
   }
   if (method === "GET" && pathname === "/__test/created-transactions") {
     sendJson(response, 200, createdTransactions);

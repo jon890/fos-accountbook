@@ -44,11 +44,15 @@ export const test = base.extend<{ fakeBackend: void }>({
 export { expect };
 
 /** 로그인한 세션을 만든다. 가족이 없는 신규 사용자는 defaultFamilyUuid 가 null 이다. */
-export async function signIn(context: BrowserContext, defaultFamilyUuid: string | null) {
+export async function signIn(
+  context: BrowserContext,
+  defaultFamilyUuid: string | null,
+  backendTokenExpiredAt = "2099-01-01T00:00:00.000Z",
+) {
   await context.addCookies([
     {
       name: sessionCookieName,
-      value: await createSessionToken(defaultFamilyUuid),
+      value: await createSessionToken(defaultFamilyUuid, backendTokenExpiredAt),
       url: WEB_BASE_URL,
       httpOnly: true,
       sameSite: "Lax",
@@ -56,7 +60,10 @@ export async function signIn(context: BrowserContext, defaultFamilyUuid: string 
   ]);
 }
 
-async function createSessionToken(defaultFamilyUuid: string | null): Promise<string> {
+async function createSessionToken(
+  defaultFamilyUuid: string | null,
+  backendTokenExpiredAt: string,
+): Promise<string> {
   return encode({
     salt: sessionCookieName,
     secret: AUTH_SECRET,
@@ -71,7 +78,7 @@ async function createSessionToken(defaultFamilyUuid: string | null): Promise<str
       },
       backendAccessToken: "browser-test-backend-access-token",
       backendRefreshToken: "browser-test-backend-refresh-token",
-      backendTokenExpiredAt: "2099-01-01T00:00:00.000Z",
+      backendTokenExpiredAt,
       backendTokenIssuedAt: "2026-01-01T00:00:00.000Z",
     },
   });
